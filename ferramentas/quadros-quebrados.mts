@@ -20,6 +20,11 @@ const ALTURA = 160;
 const PULO = 12;
 // Quantos quadros quebrados seguidos ainda contam como piscada
 const ATE = 4;
+// Parecença do desenho (correlação, -1 a 1) acima da qual o pulo é só de luz.
+// O relâmpago do Silhueta (tempestade) clareia 2 quadros a cada 96 e o detector
+// dava "quadros quebrados" e mandava não enviar (Aviso Amigo, 30/11/2026). No
+// clarão o desenho fica igual (0,95 a 0,98); no mosaico quebrado cai (0 a 0,25).
+const MESMO_DESENHO = 0.9;
 
 function cinzas(arquivo: string): Float32Array {
   const png = PNG.sync.read(readFileSync(arquivo));
@@ -34,6 +39,30 @@ function diferenca(a: Float32Array, b: Float32Array): number {
   return soma / a.length;
 }
 
+/** O quanto os dois quadros têm o mesmo desenho, sem contar a luz (correlação de Pearson) */
+export function parecenca(a: Float32Array, b: Float32Array): number {
+  let ma = 0;
+  let mb = 0;
+  for (let i = 0; i < a.length; i++) {
+    ma += a[i];
+    mb += b[i];
+  }
+  ma /= a.length;
+  mb /= b.length;
+  let c = 0;
+  let va = 0;
+  let vb = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i] - ma;
+    const y = b[i] - mb;
+    c += x * y;
+    va += x * x;
+    vb += y * y;
+  }
+  // Quadro liso (tela de uma cor só): sem desenho para comparar, conta como diferente
+  return va && vb ? c / Math.sqrt(va * vb) : 0;
+}
+
 /** Os números (a partir de 0) dos quadros que piscam; lista vazia se o vídeo está bom */
 type Quadros = Float32Array[] | { length: number; quadro: (i: number) => Float32Array };
 const pegar = (q: Quadros, i: number) => (Array.isArray(q) ? q[i] : q.quadro(i));
@@ -44,6 +73,8 @@ export function acharNosQuadros(quadros: Quadros): number[] {
     const antes = pegar(quadros, i - 1);
     const pulo = diferenca(antes, pegar(quadros, i));
     if (pulo < PULO) continue;
+    // Mudou só a luz (relâmpago, clarão, fade de cor), não o desenho: não é quebra
+    if (parecenca(antes, pegar(quadros, i)) >= MESMO_DESENHO) continue;
     // Volta a algo parecido com o anterior em até ATE quadros?
     for (let j = i + 1; j <= Math.min(i + ATE, quadros.length - 1); j++) {
       const deVolta = diferenca(antes, pegar(quadros, j));

@@ -238,5 +238,6 @@ do modelo ou em amarelo, quando a cor da marca não lê bem no fundo escuro; sem
 - **Post:** `post.titulo` com até 70 caracteres (o título do YouTube: a palavra-chave e o mais curioso nas
   primeiras palavras, porque a busca e a tela inicial cortam o resto) e
   `post.legenda` com 2 ou 3 parágrafos sobre o vídeo, as fontes principais e, por último, a linha
-  "Imagens: obras em domínio público (Wikimedia Commons e Openverse)." Até 1.800 caracteres: o `aprovar` acrescenta
-  os capítulos.
+  "Imagens: ..." (o `renderizar` troca essa linha pelas fontes de verdade, lidas do CREDITOS.md de cada pasta:
+  domínio público com o acervo, Pixabay, o crédito do Unsplash, ilustrações geradas com IA). Até 1.800 caracteres:
+  o `aprovar` acrescenta os capítulos.

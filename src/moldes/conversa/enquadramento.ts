@@ -28,6 +28,21 @@ export function enquadrar(plano: Plano, rosto: { x: number; y: number } | null, 
   return dentro({ z, x: 540 + (rosto.x - 540) * 0.92, y: rosto.y + 160 / z });
 }
 
+/**
+ * A câmera sem pôr o alto da cabeça mais alta (`altoDaCabeca`, y no cenário) acima de `limite`
+ * (y na tela). 30/11/2026: com o cartão fixo na tela (ele não entra no zoom), o close subia a
+ * testa da criatura para baixo dele. Abre aos poucos, na direção do quadro aberto, até caber.
+ */
+export function semSubirAcimaDe(c: Camera, altoDaCabeca: number, limite: number): Camera {
+  const naTela = (cam: Camera) => 960 + cam.z * (altoDaCabeca - cam.y);
+  if (c.z <= 1.001 || naTela(c) >= limite) return c;
+  for (let t = 0.9; t > 0.05; t -= 0.1) {
+    const cam = dentro({ z: 1 + (c.z - 1) * t, x: 540 + (c.x - 540) * t, y: 960 + (c.y - 960) * t });
+    if (naTela(cam) >= limite) return cam;
+  }
+  return CAMERA_ABERTA;
+}
+
 // ---- O outro no close: inteiro dentro ou inteiro fora ----
 
 /** Meia largura de quem está na cena, com os braços abertos e uma folga para o respiro da câmera (px na tela, sem câmera) */

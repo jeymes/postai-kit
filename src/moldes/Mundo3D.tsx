@@ -47,6 +47,7 @@ import { cameraDoFim, escolherFimDo3D, filaDoFim, FINS_DO_3D, GESTOS_DA_GRUA, GE
 import { TextoDoFim3D } from "./mundo3d/FimDoVideo";
 import { cores, fontes, marca } from "../nucleo/marca";
 import { ESTRADA } from "./mundo3d/estrada";
+import { marcarDestaque } from "../componentes/texto/destaque";
 import { duracaoDoMolde, FPS, MUNDO3D } from "./tempos";
 
 // PROTÓTIPO (18/11/2026, branch prototipo-mundo3d): personagens de palito
@@ -437,7 +438,9 @@ const Titulo: React.FC<{ texto: string; destaque?: string; fixo?: boolean; balao
   // O balão sai depois do título: o título some (transparente) e guarda o lugar
   if (frame > 84 && !fixo && !balao) return null;
   const opacidade = fixo ? 1 : Math.max(0, Math.min(1, (84 - frame) / 10));
-  const marcar = (destaque ?? "").toLowerCase();
+  // Mesma comparação da capa e do Conversa (30/11/2026: "1ª cidade" e "Não apareceu mais" saíam brancos)
+  const palavras = texto.split(" ");
+  const marcadas = marcarDestaque(palavras, destaque);
   return (
     <div style={{ position: "absolute", top: 190, left: 70, right: 70, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
     <div
@@ -451,11 +454,11 @@ const Titulo: React.FC<{ texto: string; destaque?: string; fixo?: boolean; balao
         opacity: opacidade,
       }}
     >
-      {texto.split(" ").map((p, i) => (
+      {palavras.map((p, i) => (
         <React.Fragment key={i}>
           <span
             style={{
-              color: p.toLowerCase().replace(/[^\p{L}]/gu, "") === marcar ? "#FFD23F" : "#FFFFFF",
+              color: marcadas[i] ? "#FFD23F" : "#FFFFFF",
               WebkitTextStroke: "13px #15121C",
               paintOrder: "stroke fill",
             }}

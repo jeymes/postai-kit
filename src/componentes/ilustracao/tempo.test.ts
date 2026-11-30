@@ -76,7 +76,10 @@ test("plano: entra antes da palavra, sai no ate ou antes do fim, fica no mínimo
   assert.equal(n.entra, 30 - TEMPO.antecipa);
   assert.equal(n.sai, 7 * 15 - TEMPO.antecipa);
   assert.equal(t.entra, 8 * 15 - TEMPO.antecipa);
-  assert.equal(t.sai, 200 - TEMPO.saida);
+  // Sem "ate": fica inteiro até a troca de cena e sai rápido, terminando nela
+  assert.equal(t.sai, 200 - TEMPO.saidaNoFim);
+  assert.equal(t.saida, TEMPO.saidaNoFim);
+  assert.equal(n.saida, TEMPO.saida);
   // "ate" igual ao "em": não achou depois, fica até o fim (e no mínimo o tempo mínimo)
   assert.equal(c.achouAte, false);
   assert.ok(c.sai - c.entra >= TEMPO.minimoNaTela);
@@ -90,6 +93,8 @@ test("plano: a faixa cheia tira o item mais antigo antes do novo entrar", () => 
   ];
   const [g, c] = planejarIlustracoes(ilustra, p, { fim: 300 });
   assert.ok(g.sai <= c.entra - TEMPO.folgaDaTroca + 1, `o gráfico sai (${g.sai}) antes da conta entrar (${c.entra})`);
+  // Saiu para dar lugar: a saída de sempre (não a rápida da troca de cena)
+  assert.equal(g.saida, TEMPO.saida);
   // Dois pequenos cabem juntos
   const [a, b] = planejarIlustracoes(
     [
@@ -139,6 +144,19 @@ test("presença: 0 antes, sobe, fica 1, desce e some", () => {
   assert.equal(presencaLinear(p, 59), 1);
   assert.ok(presencaLinear(p, 63) < 1 && presencaLinear(p, 63) > 0);
   assert.equal(presencaLinear(p, 60 + TEMPO.saida), 0);
+  // A saída rápida da troca de cena
+  const r = { entra: 10, sai: 60, saida: TEMPO.saidaNoFim };
+  assert.equal(presencaLinear(r, 59), 1);
+  assert.equal(presencaLinear(r, 60 + TEMPO.saidaNoFim), 0);
+});
+
+test("plano: o gráfico da última palavra fica inteiro até perto da troca de cena", () => {
+  // A palavra forte é a última; a cena acaba 10 quadros depois dela (o respiro do Mundo3D)
+  const p = fala("no fim sobrou quase nada", 12);
+  const fimDaFala = p[p.length - 1].fim;
+  const [g] = planejarIlustracoes([{ tipo: "grafico", grafico: { tipo: "numero", valor: 10 }, em: "sobrou" }], p, { fim: fimDaFala + 10 });
+  assert.equal(presencaLinear(g, fimDaFala), 1, "inteiro quando a última palavra acaba");
+  assert.equal(presencaLinear(g, fimDaFala + 10), 0, "fora na troca de cena");
 });
 
 test("pilha: as colunas esquerda e direita ficam lado a lado", () => {

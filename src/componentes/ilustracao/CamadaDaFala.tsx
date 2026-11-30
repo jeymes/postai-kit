@@ -63,11 +63,11 @@ export interface PropsDaCamada {
   semBaixo?: boolean;
 }
 
-/** A entrada (mola sem quique) e a saída (12 quadros, suave) de um item, de 0 a 1 */
+/** A entrada (mola sem quique) e a saída (12 quadros, suave; 6 na troca de cena) de um item, de 0 a 1 */
 function presenca(p: ItemPlanejado, t: number) {
-  if (t < p.entra || t >= p.sai + TEMPO.saida) return { e: 0, s: 1, peso: 0 };
+  if (t < p.entra || t >= p.sai + p.saida) return { e: 0, s: 1, peso: 0 };
   const e = mola(t, p.entra, TEMPO.entrada + 4);
-  const s = interpolate(t, [p.sai, p.sai + TEMPO.saida], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
+  const s = interpolate(t, [p.sai, p.sai + p.saida], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
   return { e, s, peso: e * (1 - s) };
 }
 
@@ -272,7 +272,7 @@ export const CamadaDaFala: React.FC<PropsDaCamada> = ({ ilustra, palavras, fim, 
     [ilustra, palavras, fim, inicio, personagens, faixas, semBaixo],
   );
   if (!planos.length) return null;
-  const naTela = planos.filter((p) => t >= p.entra && t < p.sai + TEMPO.saida);
+  const naTela = planos.filter((p) => t >= p.entra && t < p.sai + p.saida);
   if (!naTela.length) return null;
 
   // O balão de pensamento empurra o fim da faixa do alto para cima dele (sem cobrir)

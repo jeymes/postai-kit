@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { basename, join } from "node:path";
+import { arquivosDaPeca, comCreditos, fontesDosArquivos, linhaDeCreditos } from "./creditos-das-imagens.ts";
 import { duracaoDoMolde, FPS, iniciosDasCenas, MOLDES_3D, MOLDES_DE_VIDEO, QUADROS_DA_IMAGEM, quadrosDaPrevia } from "../src/moldes/tempos.ts";
 import { escolherFimDo3D, proximoEpisodio } from "../src/moldes/mundo3d/fim.ts";
 import { avisoDeDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
@@ -703,7 +704,13 @@ if (molde === "Carrossel") {
 }
 
 rmSync(arquivoDeProps, { force: true });
-const info = { molde, previa, ...(previaMudou ? { previaMudou } : {}), duracaoSeg, arquivos, post: post ?? null, ...(capitulos ? { capitulos } : {}), ...(desempenho ? { render: desempenho } : {}) };
+// Canal dark: a linha "Imagens: ..." do post sai pelas fontes de verdade (CREDITOS.md de cada
+// pasta): antes era sempre "Wikimedia Commons e Openverse", mesmo com imagem de IA e do Pixabay
+const postFinal =
+  post?.legenda && (molde === "Documentario" || molde === "CorteVertical")
+    ? { ...post, legenda: comCreditos(post.legenda, linhaDeCreditos(fontesDosArquivos(arquivosDaPeca({ cenas: props.cenas, capa })), props.idioma)) }
+    : post;
+const info = { molde, previa, ...(previaMudou ? { previaMudou } : {}), duracaoSeg, arquivos, post: postFinal ?? null, ...(capitulos ? { capitulos } : {}), ...(desempenho ? { render: desempenho } : {}) };
 writeFileSync(join(saida, "info.json"), JSON.stringify(info, null, 2));
 console.log(`\nPronto: ${saida}/`);
 console.log(JSON.stringify(info, null, 2));

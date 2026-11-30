@@ -9,6 +9,7 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame } from "remotion";
 import { Som } from "../../componentes/audio/Som";
 import { useConferirTexto } from "../../componentes/conferir";
+import { mesmoTexto } from "../../componentes/texto/destaque";
 import { PainelDoQr } from "../../componentes/midia/QrCode";
 import { cores, fontes, marca } from "../../nucleo/marca";
 import type { FimDo3D } from "./fim";
@@ -199,7 +200,10 @@ const FimPose: React.FC<{ chamada: string; botao?: string; qr: Qr }> = ({ chamad
 };
 
 /** O texto do fim (no relógio do fim: o quadro 0 é o primeiro do fim) */
-export const TextoDoFim3D: React.FC<{ fim: FimDo3D; chamada: string; botao?: string; qr: Qr }> = ({ fim, chamada, botao, qr }) => {
+export const TextoDoFim3D: React.FC<{ fim: FimDo3D; chamada: string; botao?: string; qr: Qr }> = ({ fim, chamada, botao: pedido, qr }) => {
+  // A chamada e o botão com o mesmo texto (30/11/2026: saíam repetidos): fica só a chamada
+  // (no fim "placa", a chamada está no letreiro 3D)
+  const botao = mesmoTexto(chamada, pedido) ? undefined : pedido;
   if (fim === "grua") return <FimGrua chamada={chamada} botao={botao} qr={qr} />;
   if (fim === "placa") return <FimPlaca botao={botao} qr={qr} />;
   if (fim === "cinema") return <FimCinema chamada={chamada} botao={botao} qr={qr} />;

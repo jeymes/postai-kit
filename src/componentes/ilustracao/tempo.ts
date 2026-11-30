@@ -90,8 +90,13 @@ export function quadroDaPalavra(palavras: ReadonlyArray<PalavraNoTempo>, alvo: s
 
 // ---- O plano: quando cada item entra, sai e onde fica ----
 
-/** Quadros: entra um tico antes da palavra (o olho chega junto com o ouvido), a entrada, a saída e o mínimo na tela */
-export const TEMPO = { antecipa: 3, entrada: 14, saida: 12, minimoNaTela: 36, folgaDaTroca: 6 } as const;
+/**
+ * Quadros: entra um tico antes da palavra (o olho chega junto com o ouvido), a entrada, a saída e o mínimo na tela.
+ * `saidaNoFim`: quem fica até o fim da fala (sem `ate`) sai rápido, já na troca de cena (30/11/2026: com a
+ * saída de 12 quadros terminando no fim da cena, o gráfico esmaecia junto com a última palavra, a forte, e
+ * no Mundo3D, com só 10 quadros de respiro, começava a sumir antes dela acabar).
+ */
+export const TEMPO = { antecipa: 3, entrada: 14, saida: 12, saidaNoFim: 6, minimoNaTela: 36, folgaDaTroca: 6 } as const;
 
 /** As três faixas da tela em que os itens se empilham (esquerda e direita são as metades do topo) */
 export type Faixa = "topo" | "meio" | "baixo";
@@ -105,6 +110,8 @@ export interface ItemPlanejado {
   /** Quadro em que começa a entrar e em que começa a sair (a saída leva TEMPO.saida) */
   entra: number;
   sai: number;
+  /** Quantos quadros a saída leva (TEMPO.saida; quem fica até o fim da fala: TEMPO.saidaNoFim) */
+  saida: number;
   destino: Destino;
   /** A altura reservada na faixa, em px (0 fora das faixas) */
   altura: number;
@@ -216,8 +223,11 @@ export function planejarIlustracoes(ilustra: ReadonlyArray<Ilustracao> | undefin
     // A saída: na palavra `ate` (procurada depois da `em`) ou no fim da fala
     const ate = item.ate ? quadroDaPalavra(palavras, item.ate, em.indice + 1) : undefined;
     const achouAte = !ate || (ate.achou && ate.quadro > em.quadro);
-    let sai = ate && achouAte ? ate.quadro - TEMPO.antecipa : fim - TEMPO.saida;
-    sai = Math.min(fim - TEMPO.saida, Math.max(sai, entra + TEMPO.minimoNaTela));
+    // Sem `ate` (ou sem achar): fica inteiro até a troca de cena e sai rápido, já nela
+    const ateOFim = !(ate && achouAte);
+    const saida: number = ateOFim ? TEMPO.saidaNoFim : TEMPO.saida;
+    let sai = ateOFim ? fim - saida : ate.quadro - TEMPO.antecipa;
+    sai = Math.min(fim - saida, Math.max(sai, entra + TEMPO.minimoNaTela));
     sai = Math.max(sai, entra + TEMPO.entrada);
     // Os pedaços: na palavra de cada um, ou espalhados pelo tempo na tela
     const marcas = item.tipo === "icone" && item.icones ? item.icones.map((i) => i.em) : item.tipo === "conta" ? item.passos.map(emDoPasso) : [];
@@ -241,7 +251,7 @@ export function planejarIlustracoes(ilustra: ReadonlyArray<Ilustracao> | undefin
         anterior = q;
       });
     }
-    return { item, indice, entra, sai, destino: destinoDe(item, personagens, opcoes.semBaixo), altura: alturaDe(item), pedacos, achouEm: em.achou, achouAte };
+    return { item, indice, entra, sai, saida, destino: destinoDe(item, personagens, opcoes.semBaixo), altura: alturaDe(item), pedacos, achouEm: em.achou, achouAte };
   });
   // Faixa cheia: quando um item novo não cabe, os mais antigos da mesma faixa saem antes dele entrar
   const porEntrada = [...planos].sort((a, b) => a.entra - b.entra || a.indice - b.indice);
@@ -251,17 +261,21 @@ export function planejarIlustracoes(ilustra: ReadonlyArray<Ilustracao> | undefin
     const naTela = porEntrada.slice(0, k).filter((p) => "faixa" in p.destino && p.destino.faixa === faixa && p.sai > novo.entra);
     while (naTela.length && alturaDaPilha([...naTela, novo]) > capacidade[faixa]) {
       const velho = naTela.shift()!;
+      const antes = velho.sai;
       velho.sai = Math.min(velho.sai, Math.max(velho.entra + 24, novo.entra - TEMPO.folgaDaTroca));
+      // Saiu antes, para dar lugar ao novo: a saída de sempre (a rápida é só a da troca de cena)
+      if (velho.sai < antes) velho.saida = TEMPO.saida;
     }
   });
   return planos;
 }
 
 /** Quanto o item está na tela no quadro `t`: 0 (fora) → 1 (inteiro). Sem curva; o render põe a mola */
-export function presencaLinear(p: Pick<ItemPlanejado, "entra" | "sai">, t: number) {
-  if (t < p.entra || t >= p.sai + TEMPO.saida) return 0;
+export function presencaLinear(p: Pick<ItemPlanejado, "entra" | "sai"> & { saida?: number }, t: number) {
+  const saida = p.saida ?? TEMPO.saida;
+  if (t < p.entra || t >= p.sai + saida) return 0;
   const entrou = Math.min(1, (t - p.entra) / TEMPO.entrada);
-  const saiu = t < p.sai ? 0 : Math.min(1, (t - p.sai) / TEMPO.saida);
+  const saiu = t < p.sai ? 0 : Math.min(1, (t - p.sai) / saida);
   return Math.max(0, entrou - saiu);
 }
 

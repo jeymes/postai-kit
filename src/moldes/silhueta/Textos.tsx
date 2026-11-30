@@ -8,7 +8,8 @@ import React from "react";
 import { Easing, interpolate } from "remotion";
 import { SeloDaMarca } from "../../componentes/cenas/ChamadaAnimada";
 import { quadroDaPalavra, type PalavraNoTempo } from "../../componentes/ilustracao/tempo";
-import { paginar } from "../../componentes/texto/paginar";
+import { marcarDestaque } from "../../componentes/texto/destaque";
+import { espalharPalavras, paginar } from "../../componentes/texto/paginar";
 import { normalizarPalavra } from "../documentario/infografico/numeros";
 import type { CoresDaCena } from "./cores";
 import type { DiagramaDaSilhueta } from "./schema";
@@ -76,8 +77,9 @@ export const Titulo: React.FC<{
   escalaExtra?: number;
   abaixo?: React.ReactNode;
 }> = ({ titulo, sobretitulo, destaque, cores, t, grande, opacidade = 1, topo = 230, escalaExtra = 1, abaixo }) => {
-  const marcadas = new Set((destaque ?? "").split(/\s+/).map(limpa).filter(Boolean));
   const palavras = titulo.split(/\s+/).filter(Boolean);
+  // O destaque em sequência no título (30/11/2026: antes cada palavra dele valia solta, e "a" ou "de" saíam dourados)
+  const marcadas = marcarDestaque(palavras, destaque);
   const tamanho = tamanhoDoTitulo(titulo) * escalaExtra;
   const escala = 0.42 + 0.58 * grande;
   const y = interpolate(grande, [0, 1], [86, topo]);
@@ -91,7 +93,7 @@ export const Titulo: React.FC<{
         {sobretitulo && <Versal texto={sobretitulo} cor={cores.tintaSuave} fio={cores.ouro} opacidade={entrar(t, 0, 12) * interpolate(grande, [0.4, 0.9], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />}
         <div style={{ fontFamily: SERIFA, fontWeight: 600, fontSize: tamanho, lineHeight: 1.04, textAlign: "center", color: cores.tinta, textShadow: sombra, letterSpacing: "-0.005em" }}>
           {palavras.map((p, i) => {
-            const dourada = marcadas.has(limpa(p));
+            const dourada = marcadas[i];
             const e = entrar(t, 4 + i * 3, 12);
             return (
               <React.Fragment key={i}>
@@ -165,7 +167,9 @@ const LETRAS_POR_PAGINA = 24;
 /** Silêncio até o qual a página fica na tela esperando a próxima */
 const EMENDAR_MS = 1400;
 
-export function paginasDaLegenda(palavras: PalavraDaLegenda[]): Array<Pagina & { destaques: boolean[] }> {
+export function paginasDaLegenda(todas: PalavraDaLegenda[]): Array<Pagina & { destaques: boolean[] }> {
+  // As palavras que o Whisper deu coladas (número por extenso) ganham tempo antes de virar páginas
+  const palavras = espalharPalavras(todas);
   const destaques = new Map(palavras.map((p) => [`${p.inicioMs}:${p.texto}`, Boolean(p.destaque)]));
   return paginar(palavras, LETRAS_POR_PAGINA).map((pg) => ({ ...pg, destaques: pg.tokens.map((tk) => destaques.get(`${tk.fromMs}:${tk.text}`) ?? false) }));
 }

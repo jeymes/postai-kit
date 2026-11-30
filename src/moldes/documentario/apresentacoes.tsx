@@ -88,6 +88,13 @@ export const Fita: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
 const CAIXA = { esquerda: 0.15, topo: 0.12, largura: 0.7, altura: 0.76 };
 /** Quadros da chegada do recorte (deslize) e das tiras */
 const CHEGADA = 15;
+
+/**
+ * O brilho da própria imagem desfocada que preenche os lados de um retrato em pé
+ * (ou imagem 9:16) no vídeo deitado: perto do original. Com 0,4 a 0,55 os lados
+ * viravam faixas cinza-escuras (30/11/2026); a sombra da imagem do meio a separa do fundo.
+ */
+export const BRILHO_DOS_LADOS = 0.85;
 const TIRAS = 3;
 const CHEGADA_DAS_TIRAS = 22;
 /** Quadros do papel de duas cenas atrás saindo da mesa */
@@ -183,7 +190,7 @@ const PapelDaColagem: React.FC<{
         {inteira && (
           <Img
             src={arquivo(src)}
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: `blur(24px) brightness(0.55) ${filtro}`, scale: "1.15" }}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: `blur(24px) brightness(${BRILHO_DOS_LADOS}) saturate(1.1) ${filtro}`, scale: "1.15" }}
           />
         )}
         <Img
@@ -363,7 +370,9 @@ export const Recorte: React.FC<{
   debaixo?: RecorteDeBaixo[];
   /** Em que quadro do vídeo a cena começa: os retalhos da mesa andam com o vídeo, sem pular no corte */
   inicio?: number;
-}> = ({ src, duracao, indice, filtro, destaque, ritmo, inteira, parada, detalhe, palavra, fonte, foco, debaixo = [], inicio = 0 }) => {
+  /** Quadros que a palavra e o detalhe esperam (o cartão do capítulo sair): eles entram depois dele */
+  esperar?: number;
+}> = ({ src, duracao, indice, filtro, destaque, ritmo, inteira, parada, detalhe, palavra, fonte, foco, debaixo = [], inicio = 0, esperar = 0 }) => {
   const frameReal = useCurrentFrame();
   // O papel "respira" como animação quadro a quadro (stop-motion): o movimento
   // anda de 3 em 3 quadros e cada passo tem um tremido leve
@@ -387,6 +396,10 @@ export const Recorte: React.FC<{
       : interpolate(frame, [0, CHEGADA], [0, 1], { ...preso, easing: Easing.out(Easing.back(1.25)) });
   // As peças da cena (linha, palavra, detalhe) saem nos últimos quadros: o próximo recorte chega na mesa limpa
   const pecas = parada ? 1 : interpolate(frame, [duracao - 12, duracao - 3], [1, 0], preso);
+  // A palavra e o detalhe entram depois do cartão do capítulo (30/11/2026: entravam junto
+  // e a palavra ficava cortada atrás dele); sem tempo para entrar depois, ficam de fora
+  const framePecas = parada ? frame : frame - esperar;
+  const cabemPecas = parada || duracao - 12 - esperar >= 45;
   const semente = `recorte-${indice}`;
   const pose = poseDoRecorte(indice);
   const lado = pose.lado;
@@ -434,18 +447,18 @@ export const Recorte: React.FC<{
         {/* O círculo de marca-texto em volta do detalhe, desenhado à mão */}
         {detalhe && !inteira && (
           <div style={{ position: "absolute", inset: 0, opacity: pecas }}>
-            <CirculoDeMarcaTexto x={detalhe[0]} y={detalhe[1]} cor={destaque} frame={frame} parada={parada} semente={semente} />
+            {cabemPecas && <CirculoDeMarcaTexto x={detalhe[0]} y={detalhe[1]} cor={destaque} frame={framePecas} parada={parada} semente={semente} />}
           </div>
         )}
       </PapelDaColagem>
-      {detalhe && !inteira && (
+      {detalhe && !inteira && cabemPecas && (
         <div style={{ position: "absolute", inset: 0, opacity: pecas }}>
-          <DetalheAmpliado src={src} filtro={filtro} x={detalhe[0]} y={detalhe[1]} lado={lado} pose={pose} cor={destaque} frame={frame} parada={parada} semente={semente} tremido={tremido} />
+          <DetalheAmpliado src={src} filtro={filtro} x={detalhe[0]} y={detalhe[1]} lado={lado} pose={pose} cor={destaque} frame={framePecas} parada={parada} semente={semente} tremido={tremido} />
         </div>
       )}
-      {palavra && (
+      {palavra && cabemPecas && (
         <div style={{ position: "absolute", inset: 0, opacity: pecas }}>
-          <PalavraRecortada texto={palavra} fonte={fonte} cor={destaque} frame={frame} parada={parada} semente={semente} lado={lado} />
+          <PalavraRecortada texto={palavra} fonte={fonte} cor={destaque} frame={framePecas} parada={parada} semente={semente} lado={lado} />
         </div>
       )}
     </AbsoluteFill>
@@ -632,7 +645,14 @@ const PalavraRecortada: React.FC<{ texto: string; fonte?: string; cor: string; f
 };
 
 /** O cartão do capítulo na Colagem: uma tira de papel preto rasgado, colada torta com fita, e o risco vermelho embaixo do título */
-export const CapituloDeColagem: React.FC<{ titulo: string; fonte: string; peso: number; cor: string; textoClaro: string }> = ({ titulo, fonte, peso, cor, textoClaro }) => {
+export const CapituloDeColagem: React.FC<{ titulo: string; fonte: string; peso: number; cor: string; textoClaro: string; noAlto?: boolean }> = ({
+  titulo,
+  fonte,
+  peso,
+  cor,
+  textoClaro,
+  noAlto = false,
+}) => {
   const frameReal = useCurrentFrame();
   const frame = Math.floor(frameReal / 3) * 3;
   const borda = useMemo(() => bordaRasgada(`capitulo-${titulo}`, 18, 2.4), [titulo]);
@@ -642,8 +662,15 @@ export const CapituloDeColagem: React.FC<{ titulo: string; fonte: string; peso: 
   const veu = interpolate(frameReal, [0, 10, 76, 90], [0, 1, 1, 0], preso);
   const giro = (random(`capitulo-${titulo}-giro`) - 0.5) * 3 - 1.5;
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-      <AbsoluteFill style={{ backgroundColor: "rgba(24,16,8,0.45)", opacity: veu }} />
+    // No terço de baixo (ou de cima, quando o que importa na imagem está embaixo), menor:
+    // no meio ele tapava o rosto do retrato (30/11/2026). O véu escurece só desse lado
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: noAlto ? "flex-start" : "flex-end", padding: noAlto ? "120px 0 0" : "0 0 220px" }}>
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(${noAlto ? 180 : 0}deg, rgba(24,16,8,0.6) 0%, rgba(24,16,8,0.35) 40%, rgba(24,16,8,0.08) 75%)`,
+          opacity: veu,
+        }}
+      />
       <div
         style={{
           position: "relative",
@@ -657,7 +684,7 @@ export const CapituloDeColagem: React.FC<{ titulo: string; fonte: string; peso: 
         <div style={{ position: "absolute", inset: "2.4%", boxShadow: `0 ${16 + 30 * (1 - chega)}px ${26 + 20 * (1 - chega)}px rgba(20,10,0,0.55)` }} />
         <div style={{ position: "absolute", inset: 0, backgroundColor: "#16120f", clipPath: borda }} />
         <div style={{ position: "relative", padding: "46px 90px 40px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ fontFamily: fonte, fontWeight: peso, fontSize: 112, lineHeight: 1.02, color: textoClaro, textAlign: "center", letterSpacing: 2 }}>{titulo}</div>
+          <div style={{ fontFamily: fonte, fontWeight: peso, fontSize: 96, lineHeight: 1.02, color: textoClaro, textAlign: "center", letterSpacing: 2 }}>{titulo}</div>
           <svg viewBox="0 0 100 10" preserveAspectRatio="none" style={{ width: "70%", height: 22, marginTop: 10, overflow: "visible" }}>
             <path
               d="M 2 6 C 25 3, 55 8, 98 4"
@@ -923,7 +950,7 @@ export const MapaAnimado: React.FC<{
   const lados = ladosDosNomes(rota, lugares);
   return (
     <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
-      <Img src={arquivo(src)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: `blur(40px) brightness(0.4) ${filtro === "none" ? "" : filtro}`, scale: "1.15" }} />
+      <Img src={arquivo(src)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: `blur(40px) brightness(${BRILHO_DOS_LADOS - 0.1}) saturate(1.1) ${filtro === "none" ? "" : filtro}`, scale: "1.15" }} />
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: "50px 0" }}>
         {/* A caixa abraça a imagem: os % da rota batem com o mapa */}
         <div style={{ position: "relative", height: "100%", display: "inline-block", scale: String(zoom), boxShadow: "0 30px 90px rgba(0,0,0,0.6)" }}>

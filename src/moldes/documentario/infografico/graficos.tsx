@@ -240,22 +240,73 @@ const GLinha: React.FC<{ g: De<"linha">; c: Contexto }> = ({ g, c }) => {
     ? g.pontos.findIndex((p) => String(p.x) === String(g.destaque?.x))
     : -1;
   const ultimo = g.pontos.length - 1;
-  const Balao: React.FC<{ i: number; texto?: string; forte: boolean }> = ({
+  type Caixa = { x: number; y: number; w: number; h: number };
+  // A linha em pontinhos a cada 6 px: para saber se um balão cobre algum trecho dela
+  const amostras = pts.slice(1).flatMap((p, i) => {
+    const passos = Math.max(1, Math.ceil(trechos[i] / 6));
+    return Array.from({ length: passos + 1 }, (_, k) => [pts[i][0] + ((p[0] - pts[i][0]) * k) / passos, pts[i][1] + ((p[1] - pts[i][1]) * k) / passos] as const);
+  });
+  const cobre = (b: Caixa, folga: number) =>
+    amostras.filter(([x, y]) => x > b.x - folga && x < b.x + b.w + folga && y > b.y - folga && y < b.y + b.h + folga).length;
+  const encosta = (a: Caixa, b: Caixa) => a.x < b.x + b.w + 16 && b.x < a.x + a.w + 16 && a.y < b.y + b.h + 16 && b.y < a.y + a.h + 16;
+  /**
+   * Onde o balão do ponto fica: em cima, embaixo, dos lados ou nas diagonais, o
+   * primeiro lugar que não cobre a linha nem o outro balão (30/11/2026: o "29,0%
+   * pandemia" ficava em cima do ponto e escondia o trecho da linha que subia dele).
+   * Sem lugar livre, o que cobre menos.
+   */
+  const lugarDoBalao = (i: number, w: number, h: number, evitar?: Caixa): Caixa => {
+    const [px, py] = pts[i];
+    const D = 26;
+    const doLado = i === ultimo ? -0.3 * w : 0;
+    const candidatos: Caixa[] = [
+      { x: px - w / 2 + doLado, y: py - h - D, w, h },
+      { x: px - w / 2 + doLado, y: py + D, w, h },
+      { x: px - w - D, y: py - h - D, w, h },
+      { x: px + D, y: py - h - D, w, h },
+      { x: px - w - D, y: py + D, w, h },
+      { x: px + D, y: py + D, w, h },
+      { x: px - w - D - 10, y: py - h / 2, w, h },
+      { x: px + D + 10, y: py - h / 2, w, h },
+    ].map((b) => ({ ...b, x: Math.min(1780 - w, Math.max(140, b.x)), y: Math.min(Y1 - h + 20, Math.max(Y0 - 80, b.y)) }));
+    let melhor = candidatos[0];
+    let nota = Infinity;
+    for (const b of candidatos) {
+      const n = cobre(b, 14) + (evitar && encosta(b, evitar) ? 1000 : 0) + (b.x <= px + 16 && b.x + b.w >= px - 16 && b.y <= py + 16 && b.y + b.h >= py - 16 ? 500 : 0);
+      if (n === 0) return b;
+      if (n < nota) {
+        nota = n;
+        melhor = b;
+      }
+    }
+    return melhor;
+  };
+  const tamanhoDoBalao = (i: number, texto?: string) => {
+    const valor = comUnidade(g.pontos[i].y, g.unidade, casas, c.idioma);
+    return { w: Math.max(valor.length * 22, (texto?.length ?? 0) * 15) + 48, h: texto ? 96 : 62 };
+  };
+  const comDestaque = iDestaque >= 0 && iDestaque !== ultimo;
+  const textoDoUltimo = iDestaque === ultimo ? g.destaque?.rotulo : undefined;
+  const caixaDoDestaque = comDestaque
+    ? (() => {
+        const { w, h } = tamanhoDoBalao(iDestaque, g.destaque?.rotulo);
+        return lugarDoBalao(iDestaque, w, h);
+      })()
+    : undefined;
+  const caixaDoUltimo = (() => {
+    const { w, h } = tamanhoDoBalao(ultimo, textoDoUltimo);
+    return lugarDoBalao(ultimo, w, h, caixaDoDestaque);
+  })();
+  const Balao: React.FC<{ i: number; texto?: string; forte: boolean; caixa: Caixa }> = ({
     i,
     texto,
     forte,
+    caixa,
   }) => {
     const aparece = mola(t, 0, 20) * (chegou >= i ? 1 : 0);
     const valor = comUnidade(g.pontos[i].y, g.unidade, casas, c.idioma);
     const [px, py] = pts[i];
-    const largura = Math.max(valor.length * 22, (texto?.length ?? 0) * 15) + 48;
-    const altura = texto ? 96 : 62;
-    const emCima = py - altura - 30 > Y0 - 60;
-    const bx = Math.min(
-      1780 - largura,
-      Math.max(140, px - largura / 2 - (i === ultimo ? largura * 0.3 : 0)),
-    );
-    const by = emCima ? py - altura - 26 : py + 26;
+    const { x: bx, y: by, w: largura, h: altura } = caixa;
     return (
       <g opacity={aparece} transform={`translate(0 ${(1 - aparece) * 10})`}>
         <circle
@@ -404,13 +455,14 @@ const GLinha: React.FC<{ g: De<"linha">; c: Contexto }> = ({ g, c }) => {
             opacity={0.9}
           />
         )}
-        {iDestaque >= 0 && iDestaque !== ultimo && (
-          <Balao i={iDestaque} texto={g.destaque?.rotulo} forte />
+        {comDestaque && caixaDoDestaque && (
+          <Balao i={iDestaque} texto={g.destaque?.rotulo} forte caixa={caixaDoDestaque} />
         )}
         <Balao
           i={ultimo}
-          texto={iDestaque === ultimo ? g.destaque?.rotulo : undefined}
+          texto={textoDoUltimo}
           forte={iDestaque < 0 || iDestaque === ultimo}
+          caixa={caixaDoUltimo}
         />
       </svg>
     </>

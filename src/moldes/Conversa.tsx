@@ -15,7 +15,7 @@ import { BalaoDeChamada, CartaoDeChamada, medidaDoCartao } from "../componentes/
 import { cores, fontes } from "../nucleo/marca";
 import { estiloDe, estiloSchema, type EstiloDaPeca } from "../estilos/registro";
 import { FiltrosDosEstilos } from "../estilos/filtros";
-import { OBJETOS_DA_SOMBRA, Sombra } from "../componentes/personagens/Sombra";
+import { OBJETOS_DA_SOMBRA, Sombra, topoDoDesenho } from "../componentes/personagens/Sombra";
 import { CelularAceso } from "../componentes/personagens/Boneco";
 import { LuzDoAviso } from "../componentes/efeitos/LuzDoAviso";
 import { FraseNaLuz } from "../componentes/cenas/FraseNaLuz";
@@ -52,9 +52,11 @@ import {
   POSES_DO_ROTEIRO,
   quandoOutroFala,
   semCortarNinguem,
+  semSubirAcimaDe,
   transformDaCamera,
   trocaAgora,
   trocasDeCenario,
+  type Camera,
 } from "./conversa/direcao";
 import { TrocaDeCena } from "./conversa/TrocaDeCena";
 import { andarAgora, ehSentado, MaoDoObjetoContexto, type Momento2D } from "../componentes/personagens/movimento";
@@ -437,7 +439,21 @@ const TituloPov: React.FC<{ titulo: string; parte?: string; abaixo?: React.React
   );
 };
 
-const Cartao: React.FC<{ cartao: NonNullable<ConversaProps["cartao"]>; entra: number; sai: number; contaDe: number }> = ({ cartao, entra, sai, contaDe }) => {
+/** Onde o cartão começa (y na tela): abaixo do título e da PARTE */
+const topoDoCartao = (cartao: NonNullable<ConversaProps["cartao"]>, abaixoDe: number) => Math.max(cartao.itens.length >= 3 ? 400 : 425, abaixoDe);
+/**
+ * A altura do cartão, estimada pelas medidas dele (com folga): a câmera não põe a cabeça de
+ * ninguém embaixo dele (30/11/2026). O título quebra em ~310 px de largura na letra 32.
+ */
+function alturaDoCartao(cartao: NonNullable<ConversaProps["cartao"]>) {
+  const compacto = cartao.itens.length >= 3;
+  const linhasDoTitulo = Math.max(1, Math.ceil((cartao.titulo.length * 0.6 * 32) / 310));
+  const numero = cartao.numero === undefined ? 0 : (compacto ? 81 : 99) + ((cartao.rotulo ?? "").length > 12 ? 34 : 0);
+  const blocos = 1 + (cartao.numero === undefined ? 0 : 1) + cartao.itens.length;
+  return (compacto ? 50 : 62) + linhasDoTitulo * 39 + numero + cartao.itens.length * (compacto ? 35 : 37) + (blocos - 1) * (compacto ? 6 : 10);
+}
+
+const Cartao: React.FC<{ cartao: NonNullable<ConversaProps["cartao"]>; entra: number; sai: number; contaDe: number; abaixoDe?: number }> = ({ cartao, entra, sai, contaDe, abaixoDe = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const dentro = spring({ frame: frame - entra, fps, config: { damping: 12, stiffness: 150 } });
@@ -458,9 +474,14 @@ const Cartao: React.FC<{ cartao: NonNullable<ConversaProps["cartao"]>; entra: nu
     <div
       style={{
         position: "absolute",
-        left: 590,
-        top: compacto ? 400 : 425,
+        // 30/11/2026: no pulo da entrada (a mola passa de 1) o cartão ia até a borda direita,
+        // onde ficam os botões do app; agora termina em 990 e cresce a partir do canto de cima à direita
+        left: 580,
+        // Nunca em cima do título e da PARTE (o título de 3 linhas descia até o cartão)
+        top: topoDoCartao(cartao, abaixoDe),
         width: 410,
+        boxSizing: "border-box",
+        transformOrigin: "100% 0%",
         scale: String(escala),
         opacity: sumindo,
         rotate: `${(1 - dentro) * 8}deg`,
@@ -526,6 +547,18 @@ const maoDe = (lugar: Lugar, sentado: boolean) => ({ x: lugar.left + (lugar.espe
 const rostoDe = (lugar: Lugar, sentado: boolean) => ({ x: lugar.left + 270, y: sentado ? 1098 : 999 });
 /** O alto da cabeça de quem está de pé (no cenário, sem câmera) */
 const TOPO_DA_CABECA = 905;
+
+// Onde a legenda da fala começa (30/11/2026): a caixa termina até 1525 px, acima da faixa
+// livre (1540; embaixo ficam a descrição e os botões do Reels/TikTok). No palito e nos
+// quadrinhos (letra 84, na caixa) ela descia até 1550 em todas as falas (anotado pela crítica).
+// A altura da caixa é a da linha (1,15 da letra) mais o respiro de cima e de baixo (0,2 + 0,2).
+const FIM_DA_LEGENDA = 1525;
+function topoDaLegenda(letra: number, narrador: boolean, caixa: boolean) {
+  const tamanho = narrador ? Math.round(letra * 1.2) : letra;
+  const altura = Math.ceil(tamanho * (1.15 + (caixa ? 0.4 : 0)));
+  const padrao = narrador ? 1385 - Math.round(letra * 0.35) : 1420;
+  return Math.min(padrao, FIM_DA_LEGENDA - altura);
+}
 /**
  * O colo e as pernas de quem está sentado no sofá da sala (o corpo é cortado no
  * quadril). Na cama o cobertor cobre; no sofá a pessoa parecia sem pernas.
@@ -616,6 +649,30 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
     [props],
   );
   const ids = elenco.map((p) => p.id);
+  // O que é de uma fala (ilustração, texto na cena, cartão) sai antes do lugar novo aparecer:
+  // se o cenário troca antes de `fim`, o fim é o meio da cortina (30/11/2026: o cartão ficava
+  // ~0,5 s por cima do cenário seguinte, "fantasma")
+  const antesDaTroca = (de: number, fim: number) => Math.min(fim, ...trocas.slice(1).filter((t) => t.em > de && t.em <= fim).map((t) => t.em));
+  // O cartão fixo: quando entra e quando começa a sair (a saída leva 8 quadros e termina na
+  // próxima fala ou na troca de cenário, nunca depois)
+  const tempoDoCartao = props.cartao
+    ? (() => {
+        const entra = naCena(props.cartao.entra) + 18;
+        return { entra, sai: Math.max(entra + 8, antesDaTroca(entra, fimDaCena(props.cartao.sai)) - 8) };
+      })()
+    : null;
+  /** O cartão fixo aparece em algum momento entre `de` e `ate`? */
+  const cartaoEntre = (de: number, ate: number) => Boolean(tempoDoCartao && de < tempoDoCartao.sai + 8 && ate > tempoDoCartao.entra);
+  // A cabeça mais alta do elenco (y no cenário): a das pessoas ou o alto da criatura (desenho
+  // próprio, como o novelo da Dúvida, pode passar dela), no maior tamanho que ela chega
+  const altoDaCabecaMaisAlta = Math.min(
+    TOPO_DA_CABECA,
+    ...elenco
+      .filter((p) => p.tipo === "criatura")
+      .map((p) => 790 + 0.9 * (930 - (930 - ((p.desenho ? topoDoDesenho([p.desenho.atras, p.desenho.corpo, p.desenho.cabeca]) : null) ?? 310)) * 1.3)),
+  );
+  // Onde o cartão fixo termina na tela (ele fica fora do zoom da câmera)
+  const fundoDoCartao = props.cartao ? topoDoCartao(props.cartao, baixoDoTitulo(props.titulo, props.parte) + 16) + alturaDoCartao(props.cartao) : 0;
   // Cada pessoa: os momentos (pose, expressão, ações), a roupa do episódio e o que segura.
   // Calculado uma vez por vídeo (não muda de um quadro para outro)
   const pessoas = React.useMemo(
@@ -684,6 +741,10 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
       viva: props.camera !== "fixa",
       zoom: props.zoom,
     });
+    // Com o cartão fixo na tela (fora do zoom), a câmera não põe a testa de ninguém embaixo dele:
+    // abre só o necessário (30/11/2026: no zoom do roteiro o cartão cobria a testa da criatura)
+    const semCobrir = (k: number, camera: Camera) =>
+      cartaoEntre(linha[k].inicio - 6, linha[k + 1]?.inicio ?? fimDasFalas) ? semSubirAcimaDe(camera, altoDaCabecaMaisAlta, fundoDoCartao + 20) : camera;
     const alvos = linha.map(({ inicio }, k) => {
       const { plano, foco } = planos[k];
       const quemFoco = elenco[foco];
@@ -693,10 +754,10 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
       const forca = props.zoom && k >= props.zoom.de && k <= props.zoom.ate ? props.zoom.forca ?? 0.25 : undefined;
       const rosto = { x: r.x + andou(foco), y: r.y };
       const camera = enquadrar(plano, rosto, forca);
-      if (plano !== "close") return { em: Math.max(0, inicio - 6), camera };
+      if (plano !== "close") return { em: Math.max(0, inicio - 6), camera: semCobrir(k, camera) };
       // No close, o outro entra inteiro ou sai inteiro do quadro (28/11/2026: ficava meio corpo na borda)
       const outros = elenco.flatMap((p, i) => (i === foco ? [] : [lugares[i].left + 270 + andouEm(i, inicio + 10)]));
-      return { em: Math.max(0, inicio - 6), camera: semCortarNinguem(camera, rosto, outros) };
+      return { em: Math.max(0, inicio - 6), camera: semCobrir(k, semCortarNinguem(camera, rosto, outros)) };
     });
     if (props.ctaFinal) alvos.push({ em: inicioDoCta - 8, camera: enquadrar("aberto", null) });
     return alvos;
@@ -965,9 +1026,12 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
             const n = daFala((c) => c.notificacao, 4);
             const notificacao = n >= 0 ? linha[n].cena.notificacao : undefined;
             if (h < 0 && !notificacao) return null;
+            // O cartão (à direita) na tela em algum momento desta fala: a hora vai para a esquerda a fala
+            // inteira (30/11/2026: o cartão cobria o "Dia 3"; trocar de lado no meio da fala daria um pulo)
+            const cartaoNaFala = h >= 0 && cartaoEntre(linha[h].inicio, linha[h + 1]?.inicio ?? fimDasFalas);
             return (
               <>
-                {h >= 0 && <HoraEmDestaque hora={linha[h].cena.hora ?? ""} noite={escuro} em={linha[h].inicio} />}
+                {h >= 0 && <HoraEmDestaque hora={linha[h].cena.hora ?? ""} noite={escuro} em={linha[h].inicio} esquerda={cartaoNaFala} />}
                 {notificacao && <Notificacao em={linha[n].inicio - 4} texto={notificacao.texto} app={notificacao.titulo} noite={escuro} noFluxo />}
               </>
             );
@@ -976,12 +1040,13 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
           // altura fixa (395) e a 2ª ou 3ª linha de um título comprido caía embaixo dele (26/11/2026)
           balao={props.ctaInicial ? <BalaoDeChamada texto={props.ctaInicial} jaNaTela noFluxo /> : undefined}
         />
-        {props.cartao && (
+        {props.cartao && tempoDoCartao && (
           <Cartao
             cartao={props.cartao}
-            entra={naCena(props.cartao.entra) + 18}
-            sai={fimDaCena(props.cartao.sai)}
+            entra={tempoDoCartao.entra}
+            sai={tempoDoCartao.sai}
             contaDe={naCena(props.cartao.contaNa ?? props.cartao.entra)}
+            abaixoDe={baixoDoTitulo(props.titulo, props.parte) + 16}
           />
         )}
         {/* O QR Code de uma fala (na tela de um celular, num convite ou num cartão), embaixo do título */}
@@ -995,7 +1060,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
                 ilustra={l.cena.ilustra}
                 palavras={l.cena.narracao ? palavrasDaNarracao(l.cena.narracao.legendas, l.inicio) : palavrasEstimadas(l.cena.fala, l.inicio)}
                 inicio={l.inicio}
-                fim={l.inicio + quadrosDaFalaConversa(l.cena) + CONVERSA.entreFalas}
+                fim={antesDaTroca(l.inicio, l.inicio + quadrosDaFalaConversa(l.cena) + CONVERSA.entreFalas)}
                 estilo={{ modelo: props.estilo?.modelo, fundo }}
                 faixas={{ topo: { y0: 330, y1: fimDoTopoNaFala(n) } }}
                 // O balão do começo (CTA) fica embaixo do título até o quadro ~125: a fala que começa antes desce
@@ -1022,8 +1087,8 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
                 rotulos={l.cena.rotulos}
                 palavras={l.cena.narracao ? palavrasDaNarracao(l.cena.narracao.legendas, l.inicio) : palavrasEstimadas(l.cena.fala, l.inicio)}
                 inicio={l.inicio}
-                fim={l.inicio + quadrosDaFalaConversa(l.cena) + CONVERSA.entreFalas}
-                legenda={doNarrador[n] ? 1385 - Math.round(estilo.legenda * 0.35) : 1420}
+                fim={antesDaTroca(l.inicio, l.inicio + quadrosDaFalaConversa(l.cena) + CONVERSA.entreFalas)}
+                legenda={topoDaLegenda(estilo.legenda, doNarrador[n], !escuro)}
                 topoDaEtiqueta={baixoDoTitulo(props.titulo, props.parte) + 24 + (props.ctaInicial && l.inicio < 125 ? 115 : 0)}
               />
             ) : null,
@@ -1044,10 +1109,10 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
                 tamanho={Math.round(estilo.legenda * 1.2)}
                 largura={980}
                 emendarMs={1500}
-                style={{ top: 1385 - Math.round(estilo.legenda * 0.35), padding: "0 50px" }}
+                style={{ top: topoDaLegenda(estilo.legenda, true, !escuro), padding: "0 50px" }}
               />
             ) : (
-              <Legendas legendas={legendas} noite={escuro} caixa={!escuro} tamanho={estilo.legenda} largura={940} emendarMs={1500} style={{ top: 1420, padding: "0 70px" }} />
+              <Legendas legendas={legendas} noite={escuro} caixa={!escuro} tamanho={estilo.legenda} largura={940} emendarMs={1500} style={{ top: topoDaLegenda(estilo.legenda, false, !escuro), padding: "0 70px" }} />
             )}
           </Sequence>
         )}
@@ -1197,7 +1262,7 @@ export const CapaConversa: React.FC<CapaDaConversa> = (props) => {
   return (
     <AbsoluteFill style={{ background: fundo === "noite" ? "#0A0F26" : "#FBE7DA" }}>
       <estilo.Fundo fundo={fundo} Cenario={Cenario} cenario={lugar.nome} />
-      {elenco.map((p, indice) => ({ ...p, ...vestido(props, p, indice) })).map(({ id, visual, desenho, tipo, objeto }, indice) =>
+      {elenco.map((p, indice) => ({ ...p, ...vestido(props, p, indice) })).map(({ id, visual, desenho, tipo }, indice) =>
         tipo === "criatura" ? (
           <Sombra
             desenho={desenho}
@@ -1207,7 +1272,8 @@ export const CapaConversa: React.FC<CapaDaConversa> = (props) => {
             altura={960}
             espelhar={lugares[indice].espelhar}
             semente={lugares[indice].semente}
-            objeto={objeto}
+            // Na capa ela já está inteira: o objeto de onde sai ficava solto no chão
+            semObjeto
             style={{ position: "absolute", left: lugares[indice].left - 20, top: 700, zIndex: 2 }}
           />
         ) : (

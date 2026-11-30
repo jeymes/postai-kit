@@ -30,7 +30,16 @@ function pastasDasFotos(valor: unknown, pastas = new Set<string>()) {
 }
 
 async function guardar(caminho: string | undefined, etapa: string | undefined) {
-  if (!caminho?.endsWith(".json") || !existsSync(caminho) || !etapa || !ETAPAS.includes(etapa)) {
+  // Diz o que faltou (antes era só o "Uso:" e a equipe não sabia o que corrigir)
+  const problema = !caminho?.endsWith(".json")
+    ? `falta o arquivo do roteiro (.json)${caminho ? `: "${caminho}" não termina em .json` : ""}`
+    : !existsSync(caminho)
+      ? `o arquivo ${caminho} não existe (confira o nome em conteudo/)`
+      : !etapa || !ETAPAS.includes(etapa)
+        ? `falta a etapa depois do arquivo: ${ETAPAS.join(" ou ")}${etapa ? ` (veio "${etapa}")` : ""}`
+        : "";
+  if (problema || !caminho || !etapa) {
+    console.error(`Ponto não guardado: ${problema}.`);
     console.error(`Uso: npm run ponto -- guardar conteudo/<arquivo>.json <${ETAPAS.join(" | ")}>`);
     process.exit(1);
   }

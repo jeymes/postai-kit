@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enquadrar, MEIO_CORPO, planosDasFalas, semCortarNinguem, type Camera } from "./enquadramento.ts";
+import { CAMERA_ABERTA, enquadrar, MEIO_CORPO, planosDasFalas, semCortarNinguem, semSubirAcimaDe, type Camera } from "./enquadramento.ts";
 
 /** O que o quadro mostra (x na tela, sem câmera) */
 const quadro = (c: Camera) => [c.x - 540 / c.z, c.x + 540 / c.z];
@@ -70,4 +70,17 @@ test("quem anda na fala tem o quadro aberto, mesmo com close pedido ou zoom", ()
   assert.equal(planos[2].plano, "aberto");
   assert.equal(planos[3].plano, "aberto");
   assert.equal(planos[4].plano, "aberto");
+});
+
+test("com o cartão fixo na tela, o close não sobe a cabeça para baixo dele", () => {
+  const close = enquadrar("close", DIREITA);
+  const naTela = (c: Camera, y: number) => 960 + c.z * (y - c.y);
+  // A cabeça mais alta em 905 no cenário; o cartão termina em 760 na tela
+  assert.ok(naTela(close, 905) < 760, "o close de antes subia a testa para baixo do cartão");
+  const ajustada = semSubirAcimaDe(close, 905, 760);
+  assert.ok(naTela(ajustada, 905) >= 760);
+  assert.ok(ajustada.z > 1, "ainda é um zoom (só abriu o necessário)");
+  // Já cabe: não muda; não dá para caber nem aberto: o aberto
+  assert.deepEqual(semSubirAcimaDe(close, 1400, 760), close);
+  assert.deepEqual(semSubirAcimaDe(close, 700, 760), CAMERA_ABERTA);
 });

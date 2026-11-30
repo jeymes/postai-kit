@@ -10,7 +10,7 @@
 // (pan + zoom, com um leve afastar no meio das viagens longas), se afasta para
 // mostrar a ilha no fim de cada capítulo e o quadro inteiro no fim do vídeo.
 
-import { FPS, QUADROS_DO_ENCERRAMENTO, quadrosDaFala, TEMPOS } from "../../tempos.ts";
+import { FPS, QUADROS_DO_ENCERRAMENTO, quadrosDasCenasDoDocumentario, TEMPOS } from "../../tempos.ts";
 
 export const LARGURA = 1920;
 export const ALTURA = 1080;
@@ -277,7 +277,8 @@ export function planejarQuadro(
   cenas: CenaDoQuadro[],
   opcoes: { tese?: string; encerramento: boolean; proporcoes: ReadonlyMap<string, number> },
 ): Plano {
-  const duracoes = cenas.map((c) => quadrosDaFala(c));
+  // As mesmas do vídeo (com o respiro antes de cada capítulo)
+  const duracoes = quadrosDasCenasDoDocumentario(cenas);
   const inicios: number[] = [];
   duracoes.forEach((d, i) => inicios.push(i === 0 ? 0 : inicios[i - 1] + duracoes[i - 1]));
   const fimDasCenas = inicios.length ? inicios[inicios.length - 1] + duracoes[duracoes.length - 1] : 0;

@@ -13,9 +13,15 @@ import { lerVozesDoCanal, nomeDoMotor } from "./voz/motor.ts";
 import { outroMotor } from "../src/componentes/personagens/vozesGoogle.ts";
 
 const pasta = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
-if (!pasta || !existsSync(pasta)) {
-  console.error("Uso: npm run canal -- canais/<canal>   (a pasta precisa existir)");
+if (!pasta) {
+  console.error("Uso: npm run canal -- canais/<canal>");
   process.exit(1);
+}
+// Pasta nova (canal que ainda não rodou nesta máquina): cria, em vez de parar
+// a equipe com "a pasta precisa existir" (Dr. Fagulha, 28/11/2026)
+if (!existsSync(pasta)) {
+  mkdirSync(pasta, { recursive: true });
+  console.log(`(Criei a pasta ${pasta}: o canal vem do Postaí agora.)`);
 }
 exigirChave();
 

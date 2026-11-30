@@ -2,6 +2,7 @@ import React from "react";
 import { useCurrentFrame } from "remotion";
 import { progresso } from "../../nucleo/animacao";
 import { cores, fontes } from "../../nucleo/marca";
+import { marcarDestaque } from "./destaque";
 
 type Props = {
   texto: string;
@@ -16,6 +17,8 @@ type Props = {
   /** Cor do trecho destacado (no fundo de destaque, use outra) */
   corDestaque?: string;
   alinhamento?: "left" | "center";
+  /** Quadros entre uma palavra e a próxima (0: o texto entra inteiro de uma vez) */
+  atrasoPorPalavra?: number;
   style?: React.CSSProperties;
 };
 
@@ -32,12 +35,13 @@ export const Texto: React.FC<Props> = ({
   cor = cores.texto,
   corDestaque = cores.destaque,
   alinhamento = "center",
+  atrasoPorPalavra = ATRASO_PALAVRA,
   style,
 }) => {
   const frame = useCurrentFrame();
   const titulo = variante === "titulo";
   const palavras = texto.split(" ");
-  const [ini, fim] = intervaloDestaque(palavras, destaque);
+  const marcadas = marcarDestaque(palavras, destaque);
 
   return (
     <div
@@ -54,8 +58,8 @@ export const Texto: React.FC<Props> = ({
       }}
     >
       {palavras.map((palavra, i) => {
-        const p = progresso(frame, inicio + i * ATRASO_PALAVRA, 16);
-        const destacada = i >= ini && i < fim;
+        const p = progresso(frame, inicio + i * atrasoPorPalavra, 16);
+        const destacada = marcadas[i];
         return (
           <span
             key={i}
@@ -74,14 +78,3 @@ export const Texto: React.FC<Props> = ({
     </div>
   );
 };
-
-function intervaloDestaque(palavras: string[], destaque?: string): [number, number] {
-  if (!destaque) return [-1, -1];
-  const alvo = destaque.split(" ");
-  for (let i = 0; i + alvo.length <= palavras.length; i++) {
-    if (alvo.every((a, j) => limpar(palavras[i + j]) === limpar(a))) return [i, i + alvo.length];
-  }
-  return [-1, -1];
-}
-
-const limpar = (palavra: string) => palavra.toLowerCase().replace(/[.,!?:;"“”]/g, "");

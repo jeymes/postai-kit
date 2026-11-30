@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { cores, fontes } from "../../nucleo/marca";
-import { paginar, type Legenda } from "./paginar";
+import { espalharPalavras, paginar, type Legenda } from "./paginar";
 import { useConferirTexto } from "../conferir";
 
 // Legenda animada da narração, no estilo das redes: poucas palavras por vez e
@@ -41,7 +41,8 @@ export const Legendas: React.FC<{
   const agora = ((frame - atraso) / fps) * 1000;
   // Letras que cabem numa linha nesta fonte (grossa: ~0,62 da altura por letra), menos a caixa e a etiqueta
   const maxLetras = Math.max(8, Math.floor((largura - (caixa ? tamanho * 0.7 : 0)) / (tamanho * 0.62)));
-  const pages = useMemo(() => paginar(legendas, maxLetras), [legendas, maxLetras]);
+  // As palavras que o Whisper deu coladas (número por extenso) ganham tempo antes de virar páginas
+  const pages = useMemo(() => paginar(espalharPalavras(legendas), maxLetras), [legendas, maxLetras]);
   // A página fica até a próxima começar (sem piscar entre uma e outra)
   const indice = pages.filter((p) => p.startMs <= agora).length - 1;
   const pagina = pages[indice];

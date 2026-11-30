@@ -7,6 +7,7 @@
 
 import React from "react";
 import { Easing, Img, interpolate, useCurrentFrame } from "remotion";
+import { mesmoTexto } from "../../componentes/texto/destaque";
 import { marca } from "../../nucleo/marca";
 import type { CoresDaCena } from "./cores";
 import { SERIFA, Versal } from "./Textos";
@@ -21,6 +22,8 @@ export const FimDaSilhueta: React.FC<{ chamada: string; botao: string; cores: Pi
   const inicial = (marca.nome || "?").trim().charAt(0).toUpperCase();
   // O botão respira de leve (chama o olho sem gritar)
   const pulso = 1 + 0.025 * Math.sin(Math.max(0, t - 40) / 7);
+  // A chamada e o botão com o mesmo texto (30/11/2026: saíam repetidos): fica só a chamada
+  const comBotao = !mesmoTexto(chamada, botao);
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       {/* A paisagem escurece por baixo (fica a lembrança do último quadro) */}
@@ -47,23 +50,25 @@ export const FimDaSilhueta: React.FC<{ chamada: string; botao: string; cores: Pi
         </div>
         <div style={{ ...sobe(16), fontFamily: SERIFA, fontWeight: 600, fontSize: tamanho, lineHeight: 1.08, color: "#FBF4E6", textAlign: "center", textShadow: "0 2px 18px rgba(0,0,0,0.6)" }}>{chamada}</div>
         <div style={{ width: 220 * entra(t, 24, 20), height: 2, background: ouro }} />
-        <div
-          style={{
-            ...sobe(30),
-            transform: `${sobe(30).transform} scale(${pulso})`,
-            border: `2px solid ${ouro}`,
-            borderRadius: 60,
-            padding: "16px 44px",
-            fontFamily: SERIFA,
-            fontWeight: 700,
-            fontSize: 42,
-            letterSpacing: "0.04em",
-            color: ouro,
-            background: "rgba(0,0,0,0.25)",
-          }}
-        >
-          {botao}
-        </div>
+        {comBotao && (
+          <div
+            style={{
+              ...sobe(30),
+              transform: `${sobe(30).transform} scale(${pulso})`,
+              border: `2px solid ${ouro}`,
+              borderRadius: 60,
+              padding: "16px 44px",
+              fontFamily: SERIFA,
+              fontWeight: 700,
+              fontSize: 42,
+              letterSpacing: "0.04em",
+              color: ouro,
+              background: "rgba(0,0,0,0.25)",
+            }}
+          >
+            {botao}
+          </div>
+        )}
       </div>
     </div>
   );

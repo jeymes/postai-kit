@@ -203,10 +203,12 @@ export const Sombra: React.FC<{
   objeto?: ObjetoDaSombra;
   /** De onde ela sai, no espaço do desenho (o celular na mão de alguém, o espelho do cenário). Sem isso: do objeto no chão, aos pés dela */
   de?: { x: number; y: number };
+  /** Sem o objeto aos pés (a capa, 30/11/2026: o celular aparecia solto no chão, sem ela saindo dele) */
+  semObjeto?: boolean;
   /** O que ela sussurra, num balão, enquanto fala */
   sussurro?: string;
   style?: React.CSSProperties;
-}> = ({ momentos, palavras, boca, altura, espelhar = false, semente = 0, desenho, aparece = 0, some, escala: tamanho = 1, objeto = "celular", de, sussurro, style }) => {
+}> = ({ momentos, palavras, boca, altura, espelhar = false, semente = 0, desenho, aparece = 0, some, escala: tamanho = 1, objeto = "celular", de, semObjeto = false, sussurro, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const estado = estadoAgora(momentos, frame, fps);
@@ -242,7 +244,7 @@ export const Sombra: React.FC<{
     <svg viewBox="-100 0 600 1000" width={largura} height={altura} style={{ overflow: "visible", ...style }}>
       <g transform={espelhar ? "translate(400 0) scale(-1 1)" : undefined}>
         {/* O objeto aos pés dela (quando não sai da mão de ninguém nem do cenário) some junto quando a luz acende */}
-        {!de && (
+        {!de && !semObjeto && (
           <g opacity={1 - encolhe}>
             <Objeto objeto={objeto} />
           </g>

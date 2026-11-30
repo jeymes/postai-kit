@@ -71,7 +71,7 @@ export const Notificacao: React.FC<{ em: number; texto: string; app?: string; no
  * no canto de cima, embaixo das abas do TikTok/Reels, e a crítica não via a hora.
  * O relógio é desenhado (sem emoji: a máquina da nuvem pode não ter a fonte).
  */
-export const HoraEmDestaque: React.FC<{ hora: string; noite?: boolean; em: number }> = ({ hora, noite = true, em }) => {
+export const HoraEmDestaque: React.FC<{ hora: string; noite?: boolean; em: number; esquerda?: boolean }> = ({ hora, noite = true, em, esquerda = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const entra = spring({ frame: frame - em, fps, config: { damping: 13, stiffness: 140 } });
@@ -82,7 +82,9 @@ export const HoraEmDestaque: React.FC<{ hora: string; noite?: boolean; em: numbe
   return (
     <div
       style={{
-        alignSelf: "center",
+        // esquerda: o cartão do Conversa está do lado direito (30/11/2026: cobria o "Dia 3")
+        alignSelf: esquerda ? "flex-start" : "center",
+        marginLeft: esquerda ? 70 : 0,
         marginTop: 14,
         scale: String(entra),
         display: "flex",

@@ -66,3 +66,80 @@ export function paginar(legendas: Legenda[], maxLetras: number, juntarMs = 1100)
   }
   return paginas;
 }
+
+/** Palavras que começam a menos disto uma da outra saíram "no mesmo instante" do Whisper */
+const COLADA_MS = 90;
+/** O mínimo que cada palavra fica marcada na legenda */
+const MINIMO_MS = 160;
+/** O tempo que uma palavra costuma levar na voz (curtas ~0,2 s, longas ~0,5 s), como o estimarPalavras */
+const tempoTipico = (texto: string) => 110 + 55 * texto.replace(/[^\p{L}\p{N}]/gu, "").length;
+
+/**
+ * Dá tempo às palavras que o Whisper devolve coladas (30/11/2026, anotação da
+ * crítica): número por extenso ("cento e noventa", "mil novecentos e oitenta")
+ * volta com várias palavras no mesmo instante e uns 50 ms cada; a palavra
+ * piscava e a legenda mostrava a frase de uma vez. As palavras coladas são
+ * espalhadas pelo tempo que vai até a próxima palavra (nunca passa dela nem do
+ * fim da fala), pelo tamanho de cada uma e com um mínimo; se não cabe, a
+ * palavra de antes (que tinha tempo de sobra) divide o dela. Palavras com tempo
+ * bom não mudam. Não mexe na ordem nem nos outros campos.
+ */
+export function espalharPalavras<T extends { texto: string; inicioMs: number; fimMs: number; nova?: boolean }>(legendas: T[], fimDaFalaMs?: number): T[] {
+  const n = legendas.length;
+  if (n < 2) return legendas;
+  const ini = legendas.map((l) => l.inicioMs);
+  const fim = legendas.map((l) => l.fimMs);
+  const colada = (k: number) => !legendas[k + 1].nova && ini[k + 1] - ini[k] < COLADA_MS;
+  let mudou = false;
+  let i = 0;
+  while (i < n) {
+    let b = i;
+    while (b + 1 < n && colada(b)) b++;
+    if (b === i) {
+      i++;
+      continue;
+    }
+    const a = i;
+    const pesos = legendas.slice(a, b + 1).map((l) => tempoTipico(l.texto));
+    const somaDosPesos = pesos.reduce((x, y) => x + y, 0);
+    const proxima = b + 1 < n && !legendas[b + 1].nova ? ini[b + 1] : undefined;
+    const pedido = Math.max(Math.max(...fim.slice(a, b + 1)), ini[a] + somaDosPesos);
+    const fimDoTrecho =
+      proxima !== undefined
+        ? Math.min(proxima, pedido)
+        : fimDaFalaMs !== undefined
+          ? Math.max(Math.max(...fim.slice(a, b + 1)), Math.min(fimDaFalaMs, pedido))
+          : pedido;
+    let comeco = ini[a];
+    // Sem espaço para todas (a palavra seguinte vem logo): a de antes, se tinha tempo de
+    // sobra, cede só o que falta (o trecho começa mais cedo, nunca antes do mínimo dela)
+    if (fimDoTrecho - comeco < (b - a + 1) * MINIMO_MS && a > 0 && !legendas[a].nova) {
+      comeco = Math.min(comeco, Math.max(ini[a - 1] + MINIMO_MS, fimDoTrecho - somaDosPesos));
+      fim[a - 1] = Math.min(fim[a - 1], comeco);
+    }
+    const total = Math.max(0, fimDoTrecho - comeco);
+    const quantas = b - a + 1;
+    const base = Math.min(MINIMO_MS, total / quantas);
+    const sobra = total - base * quantas;
+    let t = comeco;
+    for (let k = a; k <= b; k++) {
+      const parte = base + (sobra * pesos[k - a]) / somaDosPesos;
+      ini[k] = Math.round(t);
+      t += parte;
+      fim[k] = Math.round(t);
+    }
+    mudou = true;
+    i = b + 1;
+  }
+  // Duração mínima de cada palavra, sem passar do começo da próxima
+  for (let k = 0; k < n; k++) {
+    const limite = k + 1 < n && !legendas[k + 1].nova ? ini[k + 1] : (fimDaFalaMs ?? Infinity);
+    const minimo = Math.min(ini[k] + MINIMO_MS, Math.max(limite, fim[k]));
+    if (fim[k] < minimo) {
+      fim[k] = Math.round(minimo);
+      mudou = true;
+    }
+  }
+  if (!mudou) return legendas;
+  return legendas.map((l, k) => ({ ...l, inicioMs: ini[k], fimMs: fim[k] }));
+}

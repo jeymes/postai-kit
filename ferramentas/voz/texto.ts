@@ -5,6 +5,8 @@
 //      da legenda (que mostra o roteiro como foi escrito) e aponta o que a voz
 //      pronunciou errado.
 
+import { espalharPalavras } from "../../src/componentes/texto/paginar.ts";
+
 const UNIDADES = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
 const DEZENAS = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
 const CENTENAS = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
@@ -238,7 +240,7 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
     k = fimDoBuraco;
   }
 
-  const legendas: Legenda[] = roteiro.map((p, indice) => ({
+  const alinhadas: Legenda[] = roteiro.map((p, indice) => ({
     // A palavra como está no roteiro: as vírgulas ajudam a ler; só o ponto final sai
     texto: p.original.replace(/(?<!\.)\.$/, "").replace(/^R\$(?=\d)/, "R$ "),
     inicioMs: Math.round(tempos[indice].inicio * 1000),
@@ -247,5 +249,8 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
     // isso as frases se emendavam: "Que bom Só que a tia", 10 anotações da crítica)
     ...(/[.!?…]["”')]*$/.test(p.original) ? { fimDeFrase: true } : {}),
   }));
+  // Número por extenso ("cento e noventa") volta do Whisper com as palavras no mesmo
+  // instante e ~50 ms cada: espalha pelo tempo até a próxima palavra (30/11/2026)
+  const legendas = espalharPalavras(alinhadas, Math.round(duracao * 1000));
   return { legendas, diferencas };
 }

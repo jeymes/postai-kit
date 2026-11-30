@@ -56,6 +56,24 @@ export function quadrosDaFala(cena: CenaNarrada) {
 }
 
 /**
+ * Documentario: a duração de cada cena. A cena que vem antes de um capítulo
+ * ganha um respiro no fim (menos de 1 s) para o capítulo começar num segundo
+ * inteiro (30/11/2026): a lista de capítulos da descrição do YouTube só tem
+ * segundos e arredondava para baixo, e o cartão entrava até 1,5 s depois do
+ * tempo listado. Agora o tempo da lista é o quadro exato em que o cartão entra.
+ */
+export function quadrosDasCenasDoDocumentario(cenas: Array<CenaNarrada & { capitulo?: string }>) {
+  const duracoes = cenas.map(quadrosDaFala);
+  let inicio = 0;
+  duracoes.forEach((d, i) => {
+    const resto = (inicio + d) % FPS;
+    if (cenas[i + 1]?.capitulo && resto) duracoes[i] += FPS - resto;
+    inicio += duracoes[i];
+  });
+  return duracoes;
+}
+
+/**
  * Conversa: a fala é do NARRADOR (que não aparece) quando a cena não tem "quem" ou
  * tem quem "narrador" e ninguém do elenco tem esse id. O mesmo jeito do Mundo3D
  * (sem "quem" = narrador); o molde, o narrar, o conferir e o quadros usam isto.
@@ -133,7 +151,7 @@ export function cenasDoMolde(molde: string, c: Conteudo): number[] {
     case "Narrado":
       return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaFala), TEMPOS.chamada];
     case "Documentario":
-      return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaFala), ...(c.encerramento ? [QUADROS_DO_ENCERRAMENTO] : [])];
+      return [...quadrosDasCenasDoDocumentario((c.cenas ?? []) as CenaNarrada[]), ...(c.encerramento ? [QUADROS_DO_ENCERRAMENTO] : [])];
     // O short do vídeo longo: as cenas do trecho e o "Vídeo completo no canal"
     case "CorteVertical":
       return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaFala), QUADROS_DO_FIM_DO_CORTE];

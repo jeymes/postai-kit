@@ -17,12 +17,16 @@ test("o principal cabe: sai nele", () => {
 });
 
 test("sem cota e sem reserva: espera, com o motivo e quando volta", () => {
-  const escolha = escolherMotor({ motor: "gemini", semCota: "esperar" }, gasto(4, 300), cota(3, 1_000_000));
+  // A cota zera sempre no futuro (com data fixa, o teste quebrava depois do dia)
+  const zera = new Date(Date.now() + 6 * 3600e3);
+  const daqui = { ...cota(3, 1_000_000), gemini: { sobraHoje: 3, zeraEm: zera.toISOString() } };
+  const escolha = escolherMotor({ motor: "gemini", semCota: "esperar" }, gasto(4, 300), daqui);
   assert.ok("esperar" in escolha);
   assert.match(escolha.esperar, /Gemini/);
   assert.match(escolha.esperar, /precisa de 4 pedido/);
   assert.match(escolha.esperar, /sobram 3/);
-  assert.match(escolha.esperar, /às 05:00 de 29\/11/);
+  assert.ok(escolha.esperar.includes(quandoVolta("gemini", daqui)));
+  assert.match(escolha.esperar, /às \d{2}:\d{2} de \d{2}\/\d{2}/);
   // Nunca o Kokoro: com o chirp sobrando, mas o canal pediu esperar, espera
   assert.doesNotMatch(escolha.esperar, /kokoro/i);
 });

@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { cores, fontes, marca } from "../../nucleo/marca";
 import { TRACO } from "../personagens/Boneco";
+import { mesmoTexto } from "../texto/destaque";
 import { Texto } from "../texto/Texto";
 import { useConferirTexto } from "../conferir";
 
@@ -98,9 +99,12 @@ const CONFETES = ["#FFD84D", "#FF7096", "#7CC6FF", "#9FE39A", "#CDB4FF", "#FF9F1
 // O cartão do fim termina acima de 1540 px (embaixo ficam a descrição e os
 // botões do TikTok/Reels). 24/11/2026: com a chamada em 2 a 4 linhas na letra
 // 78, ele descia até 1610 a 1774 px (anotado pela crítica em 4 contas).
+// 30/11/2026: a conta abaixo é uma estimativa (a quebra real das linhas e o botão
+// pulsando variam uns 10 a 15 px) e o cartão ainda chegava a 1544 a 1550: a conta
+// mira 1520, com folga até a faixa livre.
 const TOPO = 1020;
 const TOPO_MINIMO = 860;
-const LIMITE = 1540;
+const LIMITE = 1520;
 const ESPACO = 30;
 const FOLGA_DE_BAIXO = 48;
 // Selo e folga de cima (120) + embaixo + o nome da marca (40 px) + o botão (48 px com folga) + os 2 espaços
@@ -108,7 +112,7 @@ const PARTE_FIXA = 120 + FOLGA_DE_BAIXO + 48 + 106 + ESPACO * 2;
 // Largura do texto: 1080 - 70 - 70 (margens) - 120 (folga) - 16 (borda)
 const LARGURA_DO_TEXTO = 804;
 
-/** A letra da chamada e onde o cartão começa, para ele terminar acima de 1540 */
+/** A letra da chamada e onde o cartão começa, para ele terminar acima de 1540 (a conta mira 1520) */
 export function medidaDoCartao(chamada: string): { tamanho: number; topo: number } {
   const linhasCom = (tamanho: number) => {
     // Quebra por palavra, com a largura média de uma letra em negrito (0,6 da letra; folga de sobra)
@@ -132,7 +136,10 @@ export function medidaDoCartao(chamada: string): { tamanho: number; topo: number
 }
 
 /** CTA do fim: cartão que sobe por cima da cena, com selo, chamada e botão */
-export const CartaoDeChamada: React.FC<{ chamada?: string; botao?: string }> = ({ chamada, botao = "Link na bio 👆" }) => {
+export const CartaoDeChamada: React.FC<{ chamada?: string; botao?: string }> = ({ chamada: pedida, botao: botaoPedido = "Link na bio 👆" }) => {
+  const chamada = pedida ?? marca.chamada ?? "";
+  // A chamada e o botão com o mesmo texto (30/11/2026: saíam repetidos, um embaixo do outro): fica só a chamada
+  const botao = mesmoTexto(chamada, botaoPedido) ? undefined : botaoPedido;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sobe = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
@@ -141,7 +148,7 @@ export const CartaoDeChamada: React.FC<{ chamada?: string; botao?: string }> = (
   const pulsa = 1 + 0.05 * Math.max(0, Math.sin((frame - 30) / 5));
   const explosao = interpolate(frame, [8, 30], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const medida = useConferirTexto<HTMLDivElement>("cartao");
-  const { tamanho, topo } = medidaDoCartao(chamada ?? marca.chamada ?? "");
+  const { tamanho, topo } = medidaDoCartao(chamada);
 
   return (
     <AbsoluteFill>
@@ -198,7 +205,10 @@ export const CartaoDeChamada: React.FC<{ chamada?: string; botao?: string }> = (
           </div>
         </div>
         <div style={{ fontFamily: fontes.titulo, fontWeight: 800, fontSize: 40, color: cores.destaque, letterSpacing: 2, textTransform: "uppercase" }}>{marca.nome}</div>
-        <Texto texto={chamada ?? marca.chamada} inicio={14} tamanho={tamanho} cor={TRACO} alinhamento="center" />
+        {/* A chamada entra inteira depois que o cartão parou de subir (30/11/2026: entrava palavra a
+            palavra com o cartão ainda balançando, e a crítica via um pedaço solto, "Code no",
+            pulando de lugar). O espaço do texto inteiro já está reservado desde o quadro 0. */}
+        <Texto texto={chamada} inicio={18} atrasoPorPalavra={0} tamanho={tamanho} cor={TRACO} alinhamento="center" />
         {botao && (
           <div
             style={{

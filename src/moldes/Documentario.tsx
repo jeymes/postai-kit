@@ -8,14 +8,14 @@ import { aparenciaDo, estiloDoNarradoSchema, type Aparencia } from "../estilos/n
 import { Legendas } from "../componentes/texto/Legendas";
 import { suave } from "../nucleo/animacao";
 import { cores, fontes } from "../nucleo/marca";
-import { duracaoDoMolde, QUADROS_DO_ENCERRAMENTO, quadrosDaFala, TEMPOS } from "./tempos";
-import { CapituloDeColagem, EtiquetaDeColagem, Giz, MapaAnimado, Recorte, type RecorteDeBaixo } from "./documentario/apresentacoes";
+import { duracaoDoMolde, QUADROS_DO_ENCERRAMENTO, quadrosDaFala, quadrosDasCenasDoDocumentario, TEMPOS } from "./tempos";
+import { BRILHO_DOS_LADOS, CapituloDeColagem, EtiquetaDeColagem, Giz, MapaAnimado, Recorte, type RecorteDeBaixo } from "./documentario/apresentacoes";
 import { useConferirTexto } from "../componentes/conferir";
 import { QuadroDeEvidencias } from "./documentario/evidencias/Quadro";
 import { SILHUETAS } from "./documentario/evidencias/cinemaMudo";
 import { CenaDeInfografico, EncerramentoDoInfografico, type CenaDoInfografico } from "./documentario/infografico/Infografico";
 import { graficoSchema, ICONES } from "./documentario/infografico/schema";
-import { loadFont as carregarBebas } from "@remotion/google-fonts/BebasNeue";
+import { loadFont as carregarArchivoBlack } from "@remotion/google-fonts/ArchivoBlack";
 
 // Vídeo longo e deitado (1920×1080) para canal narrado no YouTube: uma voz lê a
 // "fala" de cada cena por cima de uma foto em tela cheia que se move devagar
@@ -227,13 +227,14 @@ const FotoEmMovimento: React.FC<{
   const x = folga(fx, movimento === "esquerda" ? 3 - 6 * t : movimento === "direita" ? -3 + 6 * t : movimento === "diagonal" ? -2 + 4 * t : 0);
   const y = folga(fy, movimento === "subir" ? 3 - 6 * t : movimento === "descer" ? -3 + 6 * t : movimento === "diagonal" ? 2 - 4 * t : 0);
   if (inteira) {
-    // Retrato ou mapa: a imagem inteira no meio, com zoom bem leve, e ela mesma desfocada no fundo
+    // Retrato ou mapa: a imagem inteira no meio, com zoom bem leve, e ela mesma desfocada no fundo,
+    // quase com o brilho dela (30/11/2026: com brightness 0,45 os lados viravam faixas cinza-escuras)
     const leve = 1 + (escala - 1) * 0.4;
     return (
       <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
         <Img
           src={arquivo(src)}
-          style={{ width: "100%", height: "100%", objectFit: "cover", filter: `blur(40px) brightness(0.45) ${filtro === "none" ? "" : filtro}`, scale: "1.15" }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", filter: `blur(40px) brightness(${BRILHO_DOS_LADOS}) saturate(1.1) ${filtro === "none" ? "" : filtro}`, scale: "1.15" }}
         />
         <AbsoluteFill style={{ padding: "40px 0", alignItems: "center", justifyContent: "center" }}>
           <Img
@@ -273,7 +274,9 @@ const ImagemDaCena: React.FC<{
   debaixo?: RecorteDeBaixo[];
   /** Colagem: em que quadro do vídeo a cena começa */
   inicio?: number;
-}> = ({ cena, indice, duracao, ap, parada, debaixo, inicio }) => {
+  /** Colagem: quadros que a palavra e o detalhe esperam o cartão do capítulo sair */
+  esperar?: number;
+}> = ({ cena, indice, duracao, ap, parada, debaixo, inicio, esperar }) => {
   const foto = cena.foto as string;
   if (cena.rota)
     return (
@@ -296,6 +299,7 @@ const ImagemDaCena: React.FC<{
         foco={cena.foco ? pontoDoFoco(cena.foco) : undefined}
         debaixo={debaixo}
         inicio={inicio}
+        esperar={esperar}
       />
     );
   if (ap.apresentacao === "giz")
@@ -322,17 +326,20 @@ const FundoSemFoto: React.FC<{ destaque?: string; fundo?: string }> = ({ destaqu
 /** Mistério: o texto treme de leve, como projeção antiga */
 const tremorDo = (frame: number, ligado: boolean) => (ligado ? `${Math.sin(frame * 1.7) * 1.5}px ${Math.cos(frame * 2.3) * 1.2}px` : "0 0");
 
-const Capitulo: React.FC<{ titulo: string; ap: Aparencia }> = ({ titulo, ap }) => {
+const Capitulo: React.FC<{ titulo: string; ap: Aparencia; noAlto?: boolean }> = ({ titulo, ap, noAlto = false }) => {
   const frame = useCurrentFrame();
   const opacidade = interpolate(frame, [0, 12, 70, 90], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const linha = interpolate(frame, [6, 30], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: suave });
   return (
     <AbsoluteFill
       style={{
-        // Véu escuro mais forte no meio: o título lê bem até em cima de imagem clara
-        background: "radial-gradient(ellipse 75% 55% at 50% 50%, rgba(8,7,10,0.84) 0%, rgba(8,7,10,0.58) 100%)",
+        // No terço de baixo (ou de cima, quando o que importa na imagem está embaixo): no
+        // meio, o cartão e o véu tapavam o rosto do retrato (30/11/2026). O véu escurece
+        // só o lado do cartão; a leitura fica com a placa escura dele
+        background: `linear-gradient(${noAlto ? 180 : 0}deg, rgba(8,7,10,0.75) 0%, rgba(8,7,10,0.45) 40%, rgba(8,7,10,0.12) 75%)`,
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: noAlto ? "flex-start" : "flex-end",
+        padding: noAlto ? "120px 0 0" : "0 0 210px",
         opacity: opacidade,
       }}
     >
@@ -472,13 +479,18 @@ const FalaDoQuadro: React.FC<{ cena: Cena; props: Documentario; ap: Aparencia }>
     </>
   ) : null;
 
-const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Documentario; ap: Aparencia; inicio?: number }> = ({ indice, props, ap, inicio }) => {
+const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Documentario; ap: Aparencia; inicio?: number; duracao: number }> = ({
+  indice,
+  props,
+  ap,
+  inicio,
+  duracao,
+}) => {
   const frame = useCurrentFrame();
   if (ap.apresentacao === "quadro") return <FalaDoQuadro cena={props.cenas[indice]} props={props} ap={ap} />;
   if (ap.apresentacao === "infografico")
     return <CenaDeInfografico cenas={props.cenas as CenaDoInfografico[]} indice={indice} ap={ap} estilo={props.estilo} idioma={props.idioma} legendas={props.legendas} />;
   const cena = comImagem(props.cenas, indice);
-  const duracao = quadrosDaFala(cena);
   const colagem = ap.apresentacao === "recorte";
   const debaixo = colagem ? recortesDeBaixo(props.cenas, indice) : undefined;
   // Dentro do capítulo, a foto nova se mistura com a anterior; no começo de capítulo, entra do preto
@@ -504,6 +516,12 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
   // a imagem e a pergunta do gancho, e o cartão entra uns 3 s depois. Só o desenho
   // atrasa: o capítulo continua começando no 00:00 da descrição do YouTube
   const inicioDoCartao = indice === 0 ? Math.min(ATRASO_DO_PRIMEIRO_CAPITULO, Math.max(0, duracao - DURACAO_DO_CARTAO)) : 0;
+  // O cartão fica embaixo (o rosto e a figura costumam estar no meio ou em cima); no alto
+  // só quando o foco da cena está embaixo e a legenda não subiu para lá
+  const cartaoNoAlto = !cena.legendaNoAlto && pontoDoFoco(cena.foco)[1] > 60;
+  // A legenda no alto fica embaixo do texto do canto (data, lugar) e da palavra recortada
+  // da Colagem: na mesma faixa, os dois se encostavam (30/11/2026)
+  const topoDaLegenda = !cena.legendaNoAlto ? 920 : cena.texto || (colagem && cena.palavra) ? 230 : 110;
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       {anterior?.foto && frame < entrada && !debaixo && (
@@ -515,7 +533,7 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
             <Video src={arquivo(cena.video)} muted loop objectFit="cover" style={{ width: "100%", height: "100%", filter: ap.filtro }} />
           </AbsoluteFill>
         ) : cena.foto ? (
-          <ImagemDaCena cena={cena} indice={indice} duracao={duracao} ap={ap} debaixo={debaixo} inicio={inicio} />
+          <ImagemDaCena cena={cena} indice={indice} duracao={duracao} ap={ap} debaixo={debaixo} inicio={inicio} esperar={cena.capitulo ? inicioDoCartao + DURACAO_DO_CARTAO : 0} />
         ) : (
           <FundoSemFoto destaque={ap.destaque} fundo={ap.fundo} />
         )}
@@ -541,9 +559,9 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
       {cena.capitulo && (
         <Sequence from={inicioDoCartao} durationInFrames={DURACAO_DO_CARTAO} layout="none" name="Capítulo">
           {colagem ? (
-            <CapituloDeColagem titulo={cena.capitulo} fonte={ap.fonteTitulo} peso={ap.pesoTitulo} cor={ap.destaque} textoClaro={ap.textoClaro} />
+            <CapituloDeColagem titulo={cena.capitulo} fonte={ap.fonteTitulo} peso={ap.pesoTitulo} cor={ap.destaque} textoClaro={ap.textoClaro} noAlto={cartaoNoAlto} />
           ) : (
-            <Capitulo titulo={cena.capitulo} ap={ap} />
+            <Capitulo titulo={cena.capitulo} ap={ap} noAlto={cartaoNoAlto} />
           )}
         </Sequence>
       )}
@@ -570,7 +588,7 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
                   { destaque: ap.destaque, textoNoDestaque: ap.textoNoDestaque }
                 : { fonte: ap.fonteTexto, peso: Math.max(500, Math.min(800, ap.pesoTitulo)), destaque: ap.destaque, textoNoDestaque: ap.textoNoDestaque })}
               // No alto quando a imagem tem texto escrito embaixo (a legenda caía em cima dele)
-              style={{ top: cena.legendaNoAlto ? 110 : 920, padding: "0 260px" }}
+              style={{ top: topoDaLegenda, padding: "0 260px" }}
             />
             </AbsoluteFill>
           )}
@@ -649,8 +667,11 @@ const Encerramento: React.FC<{ texto: string; chamada?: string; ap: Aparencia; f
 export const Documentario: React.FC<Documentario> = (props) => {
   const total = duracaoDoMolde("Documentario", props);
   const ap = aparenciaDo(props.estilo);
-  // Em que quadro cada cena começa (a mesa da Colagem anda com o vídeo inteiro)
-  const inicios = props.cenas.reduce<number[]>((lista, cena, i) => [...lista, i === 0 ? 0 : lista[i - 1] + quadrosDaFala(props.cenas[i - 1])], []);
+  // A duração de cada cena (com o respiro antes de cada capítulo, para ele começar num
+  // segundo inteiro, o mesmo da lista de capítulos) e em que quadro cada uma começa
+  // (a mesa da Colagem anda com o vídeo inteiro)
+  const duracoes = quadrosDasCenasDoDocumentario(props.cenas);
+  const inicios = duracoes.reduce<number[]>((lista, _, i) => [...lista, i === 0 ? 0 : lista[i - 1] + duracoes[i - 1]], []);
   const quadro = ap.apresentacao === "quadro";
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
@@ -658,8 +679,8 @@ export const Documentario: React.FC<Documentario> = (props) => {
       {quadro && <QuadroDeEvidencias cenas={props.cenas} tese={props.tese} encerramento={props.encerramento} chamada={props.chamadaFinal} idioma={props.idioma} ap={ap} />}
       <Series>
         {props.cenas.map((cena, i) => (
-          <Series.Sequence key={i} durationInFrames={quadrosDaFala(cena)}>
-            <CenaDoDocumentario cena={cena} indice={i} props={props} ap={ap} inicio={inicios[i]} />
+          <Series.Sequence key={i} durationInFrames={duracoes[i]}>
+            <CenaDoDocumentario cena={cena} indice={i} props={props} ap={ap} inicio={inicios[i]} duracao={duracoes[i]} />
           </Series.Sequence>
         ))}
         {props.encerramento && (
@@ -923,55 +944,84 @@ export const capaDocumentarioExemplo: CapaDocumentario = {
  * personagem em close, com emoção) e o título de filme, dourado com brilho e
  * contorno, do lado oposto ao rosto.
  */
-const { fontFamily: letraDeCinema } = carregarBebas();
+const { fontFamily: letraDeCinema } = carregarArchivoBlack("normal", { subsets: ["latin", "latin-ext"] });
+
+// A largura de cada maiúscula da letra do título (em "em", como a Arial Black, de
+// desenho igual): o título ocupa a largura certa sem medir no navegador. O SVG
+// ajusta o resto (textLength), então um erro pequeno aqui não aparece.
+const LARGURA_DA_LETRA: Record<string, number> = {
+  I: 0.39, J: 0.67, F: 0.67, L: 0.67, E: 0.72, P: 0.72, S: 0.72, T: 0.72, Z: 0.72, M: 0.94, W: 1.0,
+  C: 0.78, G: 0.83, H: 0.83, K: 0.83, N: 0.83, O: 0.83, Q: 0.83, U: 0.83, " ": 0.33,
+};
+const larguraEmEm = (texto: string) =>
+  [...texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")].reduce(
+    (soma, letra) => soma + (LARGURA_DA_LETRA[letra] ?? (/[0-9]/.test(letra) ? 0.67 : /[.,:;!?'’-]/.test(letra) ? 0.36 : 0.78)),
+    0,
+  );
+
+/** Artigo, preposição e conjunção (pt, en, es): nunca sozinhos numa linha do título */
+const PALAVRINHAS = new Set("O A OS AS UM UMA DE DA DO DAS DOS E EM NA NO NAS NOS QUE SE POR COM THE OF AND IN TO EL LA LOS LAS Y DEL UN UNA".split(" "));
+const ehPalavrinha = (p: string) => PALAVRINHAS.has(p.replace(/[^\p{L}\p{N}]/gu, "").toUpperCase());
+
+/**
+ * As linhas do título da capa cinema: de todos os jeitos de quebrar as palavras
+ * (na ordem), o que deixa a letra maior, todas as linhas do mesmo tamanho (a
+ * linha do destaque até 15% maior, se couber). Palavrinha (DE, O, DA) nunca
+ * fica sozinha numa linha. Devolve as linhas e o tamanho de cada uma.
+ */
+export function linhasDoTituloDeCinema(palavras: string[], ehForte: (p: string) => boolean, largura: number, altura: number, maximo = 230) {
+  const PASSO = 1.0;
+  const n = palavras.length;
+  let melhor: { linhas: string[][]; tamanhos: number[]; nota: number } | null = null;
+  for (let cortes = 0; cortes < 2 ** Math.max(0, n - 1); cortes++) {
+    const linhas: string[][] = [[palavras[0]]];
+    for (let i = 1; i < n; i++) {
+      if (cortes & (1 << (i - 1))) linhas.push([palavras[i]]);
+      else linhas[linhas.length - 1].push(palavras[i]);
+    }
+    if (n > 1 && linhas.some((l) => l.every(ehPalavrinha))) continue;
+    const cabe = linhas.map((l) => largura / larguraEmEm(l.join(" ")));
+    const comum = Math.min(maximo, altura / (linhas.length * PASSO), ...cabe);
+    // A linha do destaque cresce até 15%, se couber na largura e na altura
+    const tamanhos = linhas.map((l, i) => (l.some(ehForte) ? Math.min(cabe[i], comum * 1.15) : comum));
+    const total = tamanhos.reduce((a, b) => a + b * PASSO, 0);
+    const ajuste = Math.min(1, altura / total);
+    const finais = tamanhos.map((t) => Math.floor(t * ajuste));
+    // Letra maior vale mais; empate: menos linhas. Linha que termina em palavrinha ("A QUEDA DE")
+    // perde um pouco: a palavrinha desce para junto da palavra dela ("DE SALOMÃO")
+    const penduradas = linhas.slice(0, -1).filter((l) => ehPalavrinha(l[l.length - 1])).length;
+    const nota = Math.min(...finais) - linhas.length * 0.5 - penduradas * 12;
+    if (!melhor || nota > melhor.nota) melhor = { linhas, tamanhos: finais, nota };
+  }
+  return melhor ?? { linhas: [palavras], tamanhos: [Math.min(maximo, altura)], nota: 0 };
+}
+
+/**
+ * 30/11/2026 (o dono: o título saía pequeno, ~25% da largura, letra condensada e
+ * fina, contorno discreto e a 1ª linha bem menor que a 2ª): letra grossa e larga
+ * (Archivo Black), dourada, com contorno escuro forte e brilho, as linhas do
+ * mesmo tamanho (o destaque até 15% maior) enchendo uma caixa de 61% da capa,
+ * do lado oposto ao rosto. Legível no tamanho da miniatura do celular.
+ */
 const CapaDeCinema: React.FC<CapaDocumentario> = ({ titulo, destaque, foto, lado = "esquerda" }) => {
   const palavras = titulo.toUpperCase().split(/\s+/).filter(Boolean);
   const alvo = destaque?.toUpperCase().split(/\s+/) ?? [];
   const limpa = (p: string) => p.replace(/[^\p{L}\p{N}]/gu, "");
   const naDireita = lado === "direita";
-  // Linhas de até ~11 letras; a palavra de destaque fica maior, e as palavras
-  // curtas antes dela (de, da, o) vão na mesma linha ("DE FOGO")
   const ehForte = (p: string) => alvo.includes(limpa(p));
-  const linhas: string[][] = [];
-  for (const p of palavras) {
-    const ultima = linhas[linhas.length - 1];
-    const soCurtas = ultima?.every((x) => x.length <= 3 && !ehForte(x));
-    // Só junta "DE", "O" na linha do destaque se ele for curto (ENLOUQUECEU com "O REI QUE" na frente encolhia tudo)
-    if (ultima && ehForte(p) && soCurtas && limpa(p).length <= 7) ultima.push(p);
-    else if (!ultima || ultima.join(" ").length + p.length > 13 || ehForte(p) !== ultima.some(ehForte)) linhas.push([p]);
-    else ultima.push(p);
-  }
-  // Curtas que sobraram no fim de uma linha descem para a do destaque
-  for (let i = 0; i < linhas.length - 1; i++) {
-    const proxima = linhas[i + 1];
-    const ultima = linhas[i][linhas[i].length - 1];
-    const destaqueCurto = proxima.filter(ehForte).every((x) => limpa(x).length <= 7);
-    if (linhas[i].length > 1 && proxima.some(ehForte) && destaqueCurto && ultima.length <= 3) proxima.unshift(linhas[i].pop() as string);
-  }
-  // 27/11/2026 (o dono: "texto muito pequeno"): cada linha enche a largura da
-  // caixa (antes as comuns paravam em 96 px e "DE SALOMÃO" ocupava metade dela).
-  // Bebas é estreita: ~0,46 da altura por letra. O destaque vai até 300 px; as
-  // comuns até 3/4 dele (o destaque continua o maior); tudo encolhe junto se
-  // passar da altura da capa.
-  const LARGURA = 620;
-  const enche = (letras: number) => LARGURA / (Math.max(letras, 2) * 0.46);
-  const letrasDa = (linha: string[]) =>
-    linha.reduce((soma, p, j) => soma + (ehForte(p) || !linha.some(ehForte) ? p.length : p.length * 0.5) + (j > 0 ? 0.5 : 0), 0);
-  const forteTam = Math.min(300, ...linhas.filter((l) => l.some(ehForte)).map((l) => enche(letrasDa(l))));
-  const temForte = linhas.some((l) => l.some(ehForte));
-  const brutos = linhas.map((l) =>
-    l.some(ehForte) ? forteTam : Math.min(170, enche(letrasDa(l)), temForte ? forteTam * 0.75 : 170),
-  );
-  const altura = brutos.reduce((a, b) => a + b * 1.04, 0);
-  const tamanhos = brutos.map((t) => Math.round(t * Math.min(1, 620 / altura)));
-  const dourado = {
-    background: "linear-gradient(180deg, #FFF6C9 0%, #FFD772 35%, #E9A93A 62%, #A8661A 100%)",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    color: "transparent",
-    WebkitTextStroke: "3px #2B1704",
-    paintOrder: "stroke fill",
-  } as const;
+  const LARGURA = 780;
+  const ALTURA = 600;
+  const { linhas, tamanhos } = linhasDoTituloDeCinema(palavras, ehForte, LARGURA, ALTURA);
+  const PASSO = 1.0;
+  const alturaDoTexto = tamanhos.reduce((a, b) => a + b * PASSO, 0);
+  const topo = (720 - alturaDoTexto) / 2;
+  let y = topo;
+  const posicoes = tamanhos.map((t) => {
+    // A linha de base: a maiúscula (~0,72 da letra) fica no meio do passo, com folga para o acento em cima
+    const base = y + t * 0.86;
+    y += t * PASSO;
+    return base;
+  });
   return (
     <AbsoluteFill style={{ backgroundColor: "#07060a" }}>
       {foto && (
@@ -983,43 +1033,56 @@ const CapaDeCinema: React.FC<CapaDocumentario> = ({ titulo, destaque, foto, lado
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,0,0,0.6) 100%)" }} />
       <AbsoluteFill
         style={{
-          background: `linear-gradient(${naDireita ? 270 : 90}deg, rgba(5,4,8,0.88) 0%, rgba(5,4,8,0.6) 34%, rgba(5,4,8,0) 58%)`,
+          background: `linear-gradient(${naDireita ? 270 : 90}deg, rgba(5,4,8,0.88) 0%, rgba(5,4,8,0.62) 40%, rgba(5,4,8,0) 68%)`,
         }}
       />
-      <div
+      <svg
+        width={LARGURA}
+        height={720}
+        viewBox={`0 0 ${LARGURA} 720`}
         style={{
           position: "absolute",
           top: 0,
-          bottom: 0,
-          [naDireita ? "right" : "left"]: 50,
-          width: 660,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          textAlign: "center",
-          fontFamily: letraDeCinema,
-          // 1.04 (era 0.92): o acento da linha grande (LÓ, É) encostava na linha de cima
-          lineHeight: 1.04,
-          filter: "drop-shadow(0 8px 14px rgba(0,0,0,0.85)) drop-shadow(0 0 22px rgba(255,186,73,0.35))",
+          [naDireita ? "right" : "left"]: 30,
+          overflow: "visible",
+          filter: "drop-shadow(0 10px 16px rgba(0,0,0,0.9)) drop-shadow(0 0 26px rgba(255,186,73,0.4))",
         }}
       >
-        {tamanhos.map((tamanho, i) => {
-          const linha = linhas[i];
-          const forte = linha.some(ehForte);
+        <defs>
+          <linearGradient id="ouro-da-capa" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFF8D6" />
+            <stop offset="30%" stopColor="#FFE08A" />
+            <stop offset="55%" stopColor="#F2B33D" />
+            <stop offset="80%" stopColor="#C27A1A" />
+            <stop offset="100%" stopColor="#8A4E0C" />
+          </linearGradient>
+        </defs>
+        {linhas.map((linha, i) => {
+          const texto = linha.join(" ");
+          const tamanho = tamanhos[i];
+          // A largura que a linha ocupa: a estimada, nunca mais que a caixa (o SVG acerta o resto)
+          const largura = Math.min(LARGURA - 20, larguraEmEm(texto) * tamanho);
           return (
-            <div key={i} style={{ display: "flex", alignItems: "baseline", gap: "0.22em", fontSize: tamanho }}>
-              {linha.map((p, j) => (
-                // A folga em cima (padding) leva o dourado até o acento: com a linha justa (0.92), o
-                // fundo recortado na letra parava na altura da maiúscula e o "É" saía sem acento
-                <span key={j} style={{ ...dourado, fontSize: forte && !ehForte(p) ? "0.5em" : "1em", letterSpacing: "0.01em", paddingTop: "0.22em", marginTop: "-0.22em" }}>
-                  {p}
-                </span>
-              ))}
-            </div>
+            <text
+              key={i}
+              x={LARGURA / 2}
+              y={posicoes[i]}
+              textAnchor="middle"
+              textLength={largura}
+              lengthAdjust="spacingAndGlyphs"
+              fontFamily={letraDeCinema}
+              fontSize={tamanho}
+              fill="url(#ouro-da-capa)"
+              stroke="#1A0B00"
+              strokeWidth={Math.max(8, tamanho * 0.1)}
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            >
+              {texto}
+            </text>
           );
         })}
-      </div>
+      </svg>
     </AbsoluteFill>
   );
 };
