@@ -89,7 +89,7 @@ export const cenaDaSilhuetaSchema = z.object({
     .max(3)
     .optional()
     .describe('A figura muda de pose na palavra dita, com transição suave (ex.: { "em": "ajoelhou", "pose": "ajoelhada" }). Começa na pose de "figura"'),
-  variacao: z.number().int().min(1).max(3).optional().describe("Qual das composições do cenário (1 a 3); sem isso, cada vez que o cenário volta sai outra"),
+  variacao: z.number().int().min(0).max(9).optional().describe("Qual das composições do cenário (1 a 3; 0 ou acima de 3 dá a volta nas 3); sem isso, cada vez que o cenário volta sai outra"),
   camera: z.enum(CAMERAS_DA_SILHUETA).optional().describe("O movimento lento da câmera (sem isso, alterna zoom e pan sozinho)"),
   diagrama: diagramaSchema.optional(),
   destaque: z.array(z.string()).default([]).describe("Palavras que saem sempre douradas na legenda (além da palavra falada)"),
