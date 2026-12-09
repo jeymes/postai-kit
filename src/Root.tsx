@@ -35,15 +35,37 @@ const video = { width: 1080, height: 1920, fps: FPS } as const;
 // O Remotion mostra só "ZodError" sem dizer o campo (26/11/2026: a prévia do
 // Documentário quebrou e ninguém soube por quê). Aqui o erro diz qual campo do
 // JSON está errado e o que era esperado, numa linha que chega à Saúde do kit.
-type Problema = { path: PropertyKey[]; message: string };
+type Problema = { path: PropertyKey[]; message: string; code?: string; values?: unknown[]; maximum?: unknown; origin?: string };
 type Resultado<T> = { success: true; data: T } | { success: false; error: { issues: Problema[] } };
+/** O valor que veio no JSON, no caminho do problema. */
+const valorEm = (dados: unknown, caminho: PropertyKey[]) =>
+  caminho.reduce<unknown>((atual, chave) => (atual && typeof atual === "object" ? (atual as Record<PropertyKey, unknown>)[chave] : undefined), dados);
+const curto = (valor: unknown) => {
+  const texto = JSON.stringify(valor) ?? String(valor);
+  return texto.length > 60 ? `${texto.slice(0, 57)}...` : texto;
+};
+/**
+ * O problema em uma linha curta, com o valor que veio ANTES da lista do que vale:
+ * a Saúde do kit guarda só o fim da mensagem e, com a lista inteira das poses
+ * (12 valores), o campo e o valor errado ficavam de fora (02/12 e 05/12/2026).
+ */
+const explicar = (p: Problema, dados: unknown) => {
+  const campo = p.path.map(String).join(".") || "(raiz)";
+  const veio = valorEm(dados, p.path);
+  if (p.code === "invalid_value" && Array.isArray(p.values)) return `${campo}: veio ${curto(veio)}; vale só ${p.values.map(String).join(", ")}`;
+  if (p.code === "too_big" && (p.origin === "string" || p.origin === "array")) {
+    const tamanho = typeof veio === "string" || Array.isArray(veio) ? veio.length : "?";
+    return `${campo}: até ${String(p.maximum)} ${p.origin === "string" ? "letras" : "itens"}, veio ${tamanho} (${curto(veio)})`;
+  }
+  return `${campo}: ${p.message}${veio === undefined ? "" : ` (veio ${curto(veio)})`}`;
+};
 const duracao = <T extends Record<string, unknown>>(id: string, schema: { safeParse: (dados: unknown) => Resultado<T> }) => ({
   calculateMetadata: ({ props }: { props: T }) => {
     const resultado = schema.safeParse(props);
     if (!resultado.success) {
       const campos = resultado.error.issues
         .slice(0, 6)
-        .map((p) => `${p.path.map(String).join(".") || "(raiz)"}: ${p.message}`)
+        .map((p) => explicar(p, props))
         .join("; ");
       throw new Error(`Conteúdo inválido no molde ${id}: ${campos}`);
     }

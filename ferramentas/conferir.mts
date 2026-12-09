@@ -176,8 +176,20 @@ function conferirQuadroDeEvidencias(doc: Record<string, unknown>, cenas: Record<
  * existe na fala e o que cada tipo precisa. Os números e as contas em si a
  * checadora confere (refazendo a conta).
  */
+/** O modelo visual: o da peça ou, sem ele, o do canal dark (o renderizar usa o mesmo). */
+function modeloDoVideo(doc: Record<string, unknown>): string | undefined {
+  const daPeca = (doc.estilo as { modelo?: string } | undefined)?.modelo;
+  if (daPeca) return daPeca;
+  try {
+    const arq = "canais/dark/estilo-narrado.json";
+    return existsSync(arq) ? (JSON.parse(readFileSync(arq, "utf8")) as { modelo?: string }).modelo : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function conferirInfografico(doc: Record<string, unknown>, cenas: Record<string, unknown>[]) {
-  const modelo = (doc.estilo as { modelo?: string; fundo?: unknown } | undefined)?.modelo;
+  const modelo = modeloDoVideo(doc);
   const info = modelo === "infografico";
   const fundo = (doc.estilo as { fundo?: unknown } | undefined)?.fundo;
   if (fundo !== undefined && fundo !== "escuro" && fundo !== "claro") erro("roteirista-narrado", 'estilo.fundo é "escuro" ou "claro"');
@@ -271,7 +283,7 @@ if (peca.molde === "Documentario") {
     post?: { titulo?: string; legenda?: string };
   };
   const longas = doc.cenas ?? [];
-  const infografico = (peca as { estilo?: { modelo?: string } }).estilo?.modelo === "infografico";
+  const infografico = modeloDoVideo(peca as Record<string, unknown>) === "infografico";
   // A duração do canal vem do canal-postai.md ("Uns N minutos de fala")
   const minutos = minutosDoCanal(process.argv.slice(2)) ?? 10;
   const total = longas.reduce((soma, c) => soma + palavras(c.fala), 0);

@@ -14,7 +14,8 @@ import { exigirChave, ferramenta } from "./postai.ts";
 
 const ETAPAS = ["roteiro", "antes-do-render"];
 const [acao, ...resto] = process.argv.slice(2);
-const pacote = join(tmpdir(), "postai-ponto.tar.gz");
+// Um arquivo por execução: duas execuções ao mesmo tempo apagavam o pacote uma da outra (ENOENT no stat)
+const pacote = join(tmpdir(), `postai-ponto-${process.pid}.tar.gz`);
 
 function tar(args: string[]) {
   const r = spawnSync("tar", args, { encoding: "utf8" });

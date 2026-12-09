@@ -54,6 +54,7 @@ import {
   outroMotor,
   recomendarVozGoogle,
   vozGoogleValida,
+  VOZES_GOOGLE,
   VOZES_GOOGLE_DO_ELENCO,
   type MotorGoogle,
 } from "../src/componentes/personagens/vozesGoogle.ts";
@@ -102,7 +103,10 @@ const idioma: IdiomaDaVoz = IDIOMAS_DA_VOZ.includes(peca.idioma) ? peca.idioma :
 // Sem "voz": a padrão do molde (o Silhueta é de narrador grave, contador de histórias)
 const VOZ_PADRAO_DO_MOLDE: Record<string, string> = { Silhueta: "masculina-12" };
 const doCatalogo: Voz | undefined = VOZES[(peca.voz ?? VOZ_PADRAO_DO_MOLDE[peca.molde] ?? "") as string];
-const voz: string = vozNoIdioma(doCatalogo?.voz ?? peca.voz ?? "pf_dora", idioma);
+// Nome de voz do Google (Despina, Charon...) caindo no Kokoro não existe lá e a voz falhava
+// (02/12/2026): troca por uma do Kokoro do mesmo gênero.
+const paraKokoro = (nome: string) => (VOZES_GOOGLE[nome] ? (VOZES_GOOGLE[nome].genero === "masculina" ? "pm_alex" : "pf_dora") : nome);
+const voz: string = vozNoIdioma(paraKokoro(doCatalogo?.voz ?? peca.voz ?? "pf_dora"), idioma);
 const velocidade: number = peca.velocidade ?? doCatalogo?.velocidade ?? 1;
 // As pronúncias do kit (grego e hebraico da Bíblia...) com as do roteiro por cima
 const pronuncia: Record<string, string> = pronunciasDoVideo(peca.pronuncia, idioma);
@@ -137,7 +141,7 @@ const doRoteiro: Record<string, Voz> = Object.fromEntries(
 );
 const vozes: Record<string, Voz> = { ...VOZES_DO_ELENCO, ...doElenco, ...doRoteiro };
 // O narrador ("narrador" em "vozes" vale, se o roteiro puser; senão, a "voz" do topo)
-const vozDa = (cena: Cena) => (cena.quem && vozes[cena.quem]?.voz ? vozNoIdioma(vozes[cena.quem].voz, idioma) : voz);
+const vozDa = (cena: Cena) => (cena.quem && vozes[cena.quem]?.voz ? vozNoIdioma(paraKokoro(vozes[cena.quem].voz), idioma) : voz);
 const velocidadeDa = (cena: Cena) => (cena.quem && vozes[cena.quem]?.velocidade) || velocidade;
 if (comMascote && !existsSync(RHUBARB))
   console.log("O Rhubarb não está instalado: o mascote mexe a boca pelo tempo das palavras. Para a boca exata: npm run voz:instalar -- --mascote");

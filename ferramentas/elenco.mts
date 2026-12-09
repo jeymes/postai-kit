@@ -7,14 +7,16 @@
 // Uso: npm run elenco -- conteudo/<arquivo>.json <id-da-esquerda> [<id-da-direita>] [--canal canais/<canal>]
 // No Mundo 3D (molde Mundo3D), sem ids: npm run elenco -- conteudo/<arquivo>.json --canal canais/<canal>
 // põe as cores (visual) e a voz de cada personagem do roteiro que está no elenco.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { porCenariosNoRoteiro } from "./cenarios-do-roteiro.ts";
 import { VOZES } from "../src/componentes/personagens/vozes.ts";
 
 const args = process.argv.slice(2);
 const indiceDoCanal = args.indexOf("--canal");
-const pastaDoCanal = indiceDoCanal >= 0 ? args[indiceDoCanal + 1] : null;
+// Sem --canal, usa a única pasta de canais/ (o caso normal: um canal por conta), como o npm run cenarios.
+const canaisDaConta = existsSync("canais") ? readdirSync("canais", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join("canais", d.name)) : [];
+const pastaDoCanal = indiceDoCanal >= 0 ? args[indiceDoCanal + 1] : canaisDaConta.length === 1 ? canaisDaConta[0] : null;
 const soltos = args.filter((arg, i) => !arg.startsWith("--") && i !== indiceDoCanal + 1);
 const [caminho, ...ids] = soltos;
 

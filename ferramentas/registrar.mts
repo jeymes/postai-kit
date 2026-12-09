@@ -6,7 +6,7 @@
 //      registro.json = { "linha": { "data", "formato", "titulo", "tema", "cenarios"? }, "proximo": "<markdown>" }
 // Com o roteiro, os cenários do vídeo entram sozinhos na linha (coluna Cenários do
 // episodios.md), para o próximo vídeo não repetir o lugar (28/11/2026).
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { exigirChave, ferramenta } from "./postai.ts";
 
 const soltos = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
@@ -20,6 +20,12 @@ function cenariosDo(arquivo: string): string[] {
 }
 if (!caminho) {
   console.error("Uso: npm run registrar -- canais/<canal>/registro.json");
+  process.exit(1);
+}
+if (!existsSync(caminho)) {
+  console.error(
+    `O arquivo ${caminho} não existe. Escreva o registro.json antes (com "linha" e "proximo"), na pasta canais/<nome do canal>/ com o nome real do canal: "canal" e "<canal>" são só exemplo. Veja o passo 2 do .claude/agents/publicacao.md.`,
+  );
   process.exit(1);
 }
 exigirChave();
