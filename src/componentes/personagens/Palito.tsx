@@ -60,6 +60,13 @@ const POSES_DO_PALITO = {
   ...POSES,
   cabeca: { esq: [84, 85], dir: [84, 85] },
   comemorando: { esq: [98, 51], dir: [98, 51] },
+  // O celular com a tela para a pessoa (08/12/2026, a crítica: "o celular aparece colado no
+  // ombro, fora da mão; o braço cruzado parece sobrar"): com o ângulo do Boneco o antebraço
+  // atravessava o peito todo e a mão parava em cima do outro braço. Aqui o cotovelo abre ao
+  // lado do corpo e o antebraço, encurtado (ANTEBRACO_COM_CELULAR), leva o celular para a
+  // frente do peito, abaixo do queixo
+  celular: { esq: [10, -6], dir: [16, -158] },
+  sentado: { esq: [10, -6], dir: [16, -158] },
 } satisfies typeof POSES;
 // As poses novas no palito: os braços saem do meio do corpo, então os que cruzam o peito abrem menos
 const TABELA_DO_PALITO = tabelaCompleta(POSES_DO_PALITO, {
@@ -139,31 +146,42 @@ const Celular: React.FC<{ noite: boolean }> = ({ noite }) => (
   </g>
 );
 
+/**
+ * Com o celular de tela para a pessoa, o antebraço vem para a frente, na direção de quem
+ * assiste: desenhado mais curto (esta fração), como no desenho à mão. Encurta no mesmo passo
+ * dos braços (estado.tela), sem salto; nas outras poses o antebraço é o de sempre.
+ */
+const ANTEBRACO_COM_CELULAR = 0.42;
+
 // Um braço de traço: ombro e cotovelo nos ângulos da pose (como no Boneco)
 // No palito os braços saem do meio do corpo: abre um pouco para não colarem nele
-const Braco: React.FC<{ angulos: Angulos; cor: string; celular?: ModoDoCelular; escalaDoCelular?: number; noite: boolean; segura?: number }> = ({
+const Braco: React.FC<{ angulos: Angulos; cor: string; celular?: ModoDoCelular; escalaDoCelular?: number; noite: boolean; segura?: number; antebraco?: number }> = ({
   angulos: [ombroDaPose, cotovelo],
   cor,
   celular,
   escalaDoCelular = 1,
   noite,
   segura = 0,
+  antebraco = BRACO,
 }) => {
   const ombro = ombroDaPose + 16;
   return (
   <g transform={`translate(200 ${OMBRO.y - 14}) rotate(${ombro})`}>
     <line x1={0} y1={0} x2={0} y2={BRACO} stroke={cor} strokeWidth={LINHA} strokeLinecap="round" />
     <g transform={`translate(0 ${BRACO}) rotate(${cotovelo})`}>
-      <line x1={0} y1={0} x2={0} y2={BRACO} stroke={cor} strokeWidth={LINHA} strokeLinecap="round" />
-      <circle cx={0} cy={BRACO + 6} r={20} fill={cor} />
+      <line x1={0} y1={0} x2={0} y2={antebraco} stroke={cor} strokeWidth={LINHA} strokeLinecap="round" />
       {celular && escalaDoCelular > 0.01 && (
-        <g transform={`translate(0 ${BRACO + 2}) rotate(${-(ombro + cotovelo)}) scale(${escalaDoCelular})`}>
+        // A mão vem depois, por cima do celular (antes o celular cobria a mão e parecia solto):
+        // com a tela, ele fica um pouco acima da mão, que o segura por baixo; baixado (de
+        // costas), fica pendurado embaixo dela, seguro pela borda de cima
+        <g transform={`translate(0 ${antebraco + 2}) rotate(${-(ombro + cotovelo)}) scale(${escalaDoCelular}) translate(0 ${celular === "costas" ? 28 : -30})`}>
           {celular === "costas" ? <CostasDoCelular largura={48} altura={80} cor="#1E1A24" /> : <Celular noite={noite} />}
         </g>
       )}
+      <circle cx={0} cy={antebraco + 6} r={20} fill={cor} />
       {segura > 0.01 && (
-        <g transform={`translate(0 ${BRACO + 2}) scale(${segura}) translate(0 ${-(BRACO + 2)})`}>
-          <ObjetoNaMao angulo={-(ombro + cotovelo)} y={BRACO + 2} />
+        <g transform={`translate(0 ${antebraco + 2}) scale(${segura}) translate(0 ${-(antebraco + 2)})`}>
+          <ObjetoNaMao angulo={-(ombro + cotovelo)} y={antebraco + 2} />
         </g>
       )}
     </g>
@@ -293,7 +311,15 @@ export const Palito: React.FC<{
             <g transform={estado.sobe ? `translate(0 ${-estado.sobe})` : undefined}>
               <Braco angulos={corpo.esq} cor={cor} noite={noite} segura={objeto.esq} />
               <g transform="translate(400 0) scale(-1 1)">
-                <Braco angulos={corpo.dir} cor={cor} celular={estado.celular.modo} escalaDoCelular={estado.celular.escala} noite={noite} segura={objeto.dir} />
+                <Braco
+                  angulos={corpo.dir}
+                  cor={cor}
+                  celular={estado.celular.modo}
+                  escalaDoCelular={estado.celular.escala}
+                  noite={noite}
+                  segura={objeto.dir}
+                  antebraco={BRACO * (1 - (1 - ANTEBRACO_COM_CELULAR) * estado.tela)}
+                />
               </g>
             </g>
           </g>

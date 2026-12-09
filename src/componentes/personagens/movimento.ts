@@ -90,10 +90,10 @@ function progresso(desde: number, fps: number, rapido = false) {
   return Math.min(1.05, mola * 0.5 + curva * 0.5);
 }
 
-type Vetor = { esq0: number; esq1: number; dir0: number; dir1: number; sobe: number; descida: number };
+type Vetor = { esq0: number; esq1: number; dir0: number; dir1: number; sobe: number; descida: number; tela: number };
 const vetorDa = (tabela: Record<Pose2D, PoseCompleta>, pose: Pose2D): Vetor => {
   const p = tabela[pose] ?? tabela.normal;
-  return { esq0: p.esq[0], esq1: p.esq[1], dir0: p.dir[0], dir1: p.dir[1], sobe: p.sobe ?? 0, descida: ehSentado(pose) ? 1 : 0 };
+  return { esq0: p.esq[0], esq1: p.esq[1], dir0: p.dir[0], dir1: p.dir[1], sobe: p.sobe ?? 0, descida: ehSentado(pose) ? 1 : 0, tela: seguraCelular(pose) ? 1 : 0 };
 };
 const misturar = (a: Vetor, b: Vetor, p: number): Vetor => ({
   esq0: a.esq0 + (b.esq0 - a.esq0) * p,
@@ -103,6 +103,7 @@ const misturar = (a: Vetor, b: Vetor, p: number): Vetor => ({
   sobe: a.sobe + (b.sobe - a.sobe) * p,
   // A descida não passa do assento (sem sobra da mola)
   descida: a.descida + (b.descida - a.descida) * Math.min(1, p),
+  tela: a.tela + (b.tela - a.tela) * Math.min(1, p),
 });
 
 /** Os momentos em ordem de tempo (o roteiro pode trazer o "meio" e as ações fora de ordem) */
@@ -121,6 +122,11 @@ export type EstadoAnimado = {
   pulo: number;
   /** 0 = de pé, 1 = sentado (o corpo desce DESCIDA_SENTADO) */
   descida: number;
+  /**
+   * 0 a 1: o quanto a mão direita está com o celular de tela para a pessoa, no mesmo passo dos
+   * braços (o palito encurta o antebraço, que vem para a frente; sem salto na troca de pose)
+   */
+  tela: number;
   /** Quanto os ombros sobem (dar de ombros) */
   sobe: number;
   /** O celular na mão direita agora: o modo e o tamanho (0 a 1: aparece e some crescendo/encolhendo) */
@@ -173,6 +179,7 @@ export function estadoAnimado(momentosDoRoteiro: Array<Momento | Momento2D>, fra
     pose: atual.pose,
     pulo,
     descida: Math.max(0, v.descida + quique),
+    tela: v.tela,
     sobe: v.sobe,
     celular,
     treme,
