@@ -1005,8 +1005,9 @@ export function linhasDoTituloDeCinema(palavras: string[], ehForte: (p: string) 
  */
 const CapaDeCinema: React.FC<CapaDocumentario> = ({ titulo, destaque, foto, lado = "esquerda" }) => {
   const palavras = titulo.toUpperCase().split(/\s+/).filter(Boolean);
-  const alvo = destaque?.toUpperCase().split(/\s+/) ?? [];
   const limpa = (p: string) => p.replace(/[^\p{L}\p{N}]/gu, "");
+  // A palavra forte: a pedida ou, sem ela, a mais longa (como nas outras capas)
+  const alvo = palavrasEmDestaque(palavras, destaque, limpa);
   const naDireita = lado === "direita";
   const ehForte = (p: string) => alvo.includes(limpa(p));
   const LARGURA = 780;
@@ -1056,6 +1057,13 @@ const CapaDeCinema: React.FC<CapaDocumentario> = ({ titulo, destaque, foto, lado
             <stop offset="80%" stopColor="#C27A1A" />
             <stop offset="100%" stopColor="#8A4E0C" />
           </linearGradient>
+          {/* A palavra forte em vermelho (08/12/2026, a crítica: o destaque saía no mesmo dourado,
+              e o dono pediu um ponto de cor forte nele), como nos cartazes de cinema */}
+          <linearGradient id="vermelho-da-capa" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FF8A7A" />
+            <stop offset="35%" stopColor="#FF3B2F" />
+            <stop offset="100%" stopColor="#B0120A" />
+          </linearGradient>
         </defs>
         {linhas.map((linha, i) => {
           const texto = linha.join(" ");
@@ -1078,7 +1086,11 @@ const CapaDeCinema: React.FC<CapaDocumentario> = ({ titulo, destaque, foto, lado
               strokeLinejoin="round"
               paintOrder="stroke"
             >
-              {texto}
+              {linha.map((palavra, k) => (
+                <tspan key={k} fill={ehForte(palavra) ? "url(#vermelho-da-capa)" : undefined}>
+                  {k ? ` ${palavra}` : palavra}
+                </tspan>
+              ))}
             </text>
           );
         })}

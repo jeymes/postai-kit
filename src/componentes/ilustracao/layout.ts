@@ -75,3 +75,51 @@ export const BORDA_DA_CONTA = 80;
 
 /** A altura do cartão da conta com `linhas` linhas na tela (fração: a linha que está entrando) */
 export const alturaDaConta = (linhas: number) => BORDA_DA_CONTA + LINHA_DA_CONTA * Math.max(0, linhas);
+
+// ---- O texto em destaque (adesivo, carimbo, marcador) ----
+
+export interface MedidaDoTexto {
+  /** O tamanho da letra */
+  fonte: number;
+  /** Uma ou duas linhas (a quebra é no espaço mais perto do meio) */
+  linhas: string[];
+}
+
+/**
+ * A letra do texto em destaque na caixa: uma linha enquanto a letra fica com pelo menos
+ * `minimo`; senão, duas linhas, se assim a letra ficar maior. Na metade da tela (lugar
+ * esquerda/direita) "Semana 1: lista fechada" numa linha só saía com letra 23, quase
+ * ilegível, enquanto os outros adesivos saíam grandes (08/12/2026). A letra nunca passa de
+ * `maior` nem da altura da caixa (`altura` / linhas x `entreLinhas`).
+ */
+export function medidaDoTexto(
+  texto: string,
+  o: { largura: number; porLetra: number; maior: number; altura: number; entreLinhas: number; minimo?: number },
+): MedidaDoTexto {
+  const t = texto.trim();
+  const letra = (linhas: string[]) =>
+    Math.max(12, Math.floor(Math.min(o.maior, o.largura / (Math.max(1, ...linhas.map((l) => l.length)) * o.porLetra), o.altura / (linhas.length * o.entreLinhas))));
+  const uma = letra([t]);
+  const duas = emDuasLinhas(t);
+  if (uma >= (o.minimo ?? 48) || duas.length < 2) return { fonte: uma, linhas: [t] };
+  const emDuas = letra(duas);
+  return emDuas > uma ? { fonte: emDuas, linhas: duas } : { fonte: uma, linhas: [t] };
+}
+
+/**
+ * Cada linha em três pedaços: antes, o destaque e depois (o destaque é procurado no texto
+ * inteiro, então pode começar numa linha e acabar na outra). Sem destaque achado: a linha
+ * toda no "antes".
+ */
+export function pedacosDoDestaque(linhas: ReadonlyArray<string>, destaque?: string): Array<[string, string, string]> {
+  const inteiro = linhas.join(" ");
+  const i = destaque ? inteiro.toLocaleLowerCase("pt-BR").indexOf(destaque.toLocaleLowerCase("pt-BR")) : -1;
+  const fim = i < 0 ? -1 : i + (destaque?.length ?? 0);
+  let comeco = 0;
+  return linhas.map((linha) => {
+    const a = Math.min(linha.length, Math.max(0, i - comeco));
+    const b = Math.min(linha.length, Math.max(0, fim - comeco));
+    comeco += linha.length + 1;
+    return i < 0 || b <= a ? [linha, "", ""] : [linha.slice(0, a), linha.slice(a, b), linha.slice(b)];
+  });
+}

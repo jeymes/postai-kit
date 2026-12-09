@@ -9,9 +9,9 @@ import { APOIOS, DesenhoDoApoio, type TipoDeApoio } from "../objetos/ObjetosDeAp
 import { formatar, casasDe } from "../../moldes/documentario/infografico/numeros";
 import { cresce, mola } from "../../moldes/documentario/infografico/tema";
 import { GraficoCompacto } from "./graficos";
-import { alturaDaConta, filaDeIcones, LINHA_DA_CONTA } from "./layout";
+import { alturaDaConta, filaDeIcones, LINHA_DA_CONTA, medidaDoTexto, pedacosDoDestaque } from "./layout";
 import { DesenhoDoIcone } from "./icones";
-import { Cartao, ComExpoente, Pilula, TABULAR, TextoComDestaque } from "./pecas";
+import { Cartao, ComExpoente, Pilula, TABULAR } from "./pecas";
 import { OBJETOS_DA_FALA, textoDoPasso, type Ilustracao } from "./schema";
 import type { ItemPlanejado } from "./tempo";
 import type { TemaDaIlustracao } from "./tema";
@@ -219,15 +219,31 @@ const TConta: React.FC<{ item: De<"conta">; c: Caixa }> = ({ item, c }) => {
 export const linhasDaConta = (pedacos: ReadonlyArray<number>, agora: number) => pedacos.reduce((soma, q) => soma + mola(agora - q, 0, 14), 0);
 
 // ---- Texto em destaque: sticker, carimbo ou marcador ----
+// Numa linha só enquanto a letra fica grande; na metade da tela, um texto comprido quebra em
+// duas linhas em vez de encolher até ficar ilegível (medidaDoTexto, em layout.ts)
+
+/** As linhas (uma embaixo da outra), cada uma com o pedaço do destaque que cai nela */
+const LinhasComDestaque: React.FC<{ linhas: string[]; destaque?: string; cor: string }> = ({ linhas, destaque, cor }) => (
+  <>
+    {pedacosDoDestaque(linhas, destaque).map(([antes, meio, depois], k) => (
+      <React.Fragment key={k}>
+        {k > 0 && <br />}
+        {antes}
+        {meio && <span style={{ color: cor }}>{meio}</span>}
+        {depois}
+      </React.Fragment>
+    ))}
+  </>
+);
 
 const TTexto: React.FC<{ item: De<"texto">; c: Caixa }> = ({ item, c }) => {
   const { tema } = c;
   const forma = item.forma ?? "sticker";
-  const letras = item.texto.length;
   if (forma === "carimbo") {
     // O carimbo desce de cima (maior e transparente) e assenta torto, em 9 quadros
     const e = cresce(c.t, 0, 9);
-    const tamanho = Math.min(96, Math.floor((c.largura - 120) / (letras * 0.66)));
+    // A altura tira o padding (10 + 10) e a borda (8 + 8)
+    const { fonte: tamanho, linhas } = medidaDoTexto(item.texto, { largura: c.largura - 120, porLetra: 0.66, maior: 96, altura: c.altura - 36, entreLinhas: 1.05 });
     return (
       <div style={centro}>
         <div
@@ -247,52 +263,60 @@ const TTexto: React.FC<{ item: De<"texto">; c: Caixa }> = ({ item, c }) => {
             lineHeight: 1.05,
             letterSpacing: "0.04em",
             textTransform: "uppercase",
+            textAlign: "center",
             color: tema.destaque,
             textShadow: tema.brilho,
             whiteSpace: "nowrap",
             filter: tema.filtro,
           }}
         >
-          {item.texto}
+          <LinhasComDestaque linhas={linhas} cor={tema.destaque} />
         </div>
       </div>
     );
   }
   if (forma === "marcador") {
     const e = mola(c.t, 0, 12);
-    const grifo = cresce(c.t, 6, 14);
-    const tamanho = Math.min(88, Math.floor((c.largura - 80) / (letras * 0.6)));
+    const { fonte: tamanho, linhas } = medidaDoTexto(item.texto, { largura: c.largura - 80, porLetra: 0.6, maior: 88, altura: c.altura, entreLinhas: 1.1 });
     return (
       <div style={centro}>
-        <div style={{ position: "relative", opacity: e, translate: `0 ${(1 - e) * 12}px`, padding: "0 18px" }}>
-          <div style={{ position: "absolute", left: 0, bottom: tamanho * 0.08, height: tamanho * 0.5, width: `${100 * grifo}%`, backgroundColor: tema.destaque, opacity: tema.escuro ? 0.7 : 0.6, borderRadius: 8, rotate: "-1deg" }} />
-          <div
-            style={{
-              position: "relative",
-              fontFamily: tema.fonteTitulo,
-              fontWeight: 900,
-              fontSize: tamanho,
-              lineHeight: 1.1,
-              color: tema.texto,
-              whiteSpace: "nowrap",
-              // Um contorno da cor do cartão em volta das letras: lê em cima de qualquer cenário
-              WebkitTextStroke: `${Math.round(tamanho * 0.16)}px ${tema.escuro ? "#0B0F1E" : "#FFFFFF"}`,
-              paintOrder: "stroke fill",
-              textShadow: tema.brilho,
-            }}
-          >
-            <TextoComDestaque texto={item.texto} destaque={item.destaque} cor={tema.destaque} />
-          </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", opacity: e, translate: `0 ${(1 - e) * 12}px` }}>
+          {pedacosDoDestaque(linhas, item.destaque).map(([antes, meio, depois], k) => (
+            <div key={k} style={{ position: "relative", padding: "0 18px" }}>
+              {/* O grifo passa embaixo de cada linha, uma depois da outra */}
+              <div style={{ position: "absolute", left: 0, bottom: tamanho * 0.08, height: tamanho * 0.5, width: `${100 * cresce(c.t, 6 + 10 * k, 14)}%`, backgroundColor: tema.destaque, opacity: tema.escuro ? 0.7 : 0.6, borderRadius: 8, rotate: "-1deg" }} />
+              <div
+                style={{
+                  position: "relative",
+                  fontFamily: tema.fonteTitulo,
+                  fontWeight: 900,
+                  fontSize: tamanho,
+                  lineHeight: 1.1,
+                  color: tema.texto,
+                  whiteSpace: "nowrap",
+                  // Um contorno da cor do cartão em volta das letras: lê em cima de qualquer cenário
+                  WebkitTextStroke: `${Math.round(tamanho * 0.16)}px ${tema.escuro ? "#0B0F1E" : "#FFFFFF"}`,
+                  paintOrder: "stroke fill",
+                  textShadow: tema.brilho,
+                }}
+              >
+                {antes}
+                {meio && <span style={{ color: tema.destaque }}>{meio}</span>}
+                {depois}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );
   }
   const p = pop(c.t);
-  const tamanho = Math.min(84, Math.floor((c.largura - 140) / (letras * 0.6)));
+  // A altura tira o padding (16 + 16)
+  const { fonte: tamanho, linhas } = medidaDoTexto(item.texto, { largura: c.largura - 140, porLetra: 0.6, maior: 84, altura: c.altura - 32, entreLinhas: 1.1 });
   return (
     <div style={centro}>
-      <Cartao tema={tema} progresso={p} style={{ rotate: "-2.5deg", scale: String(0.55 + 0.45 * p), opacity: Math.min(1, p * 1.8), padding: "16px 44px", fontFamily: tema.fonteTitulo, fontWeight: 900, fontSize: tamanho, lineHeight: 1.1, color: tema.texto, textShadow: tema.brilho, whiteSpace: "nowrap" }}>
-        <TextoComDestaque texto={item.texto} destaque={item.destaque} cor={tema.destaque} />
+      <Cartao tema={tema} progresso={p} style={{ rotate: "-2.5deg", scale: String(0.55 + 0.45 * p), opacity: Math.min(1, p * 1.8), padding: "16px 44px", fontFamily: tema.fonteTitulo, fontWeight: 900, fontSize: tamanho, lineHeight: 1.1, textAlign: "center", color: tema.texto, textShadow: tema.brilho, whiteSpace: "nowrap" }}>
+        <LinhasComDestaque linhas={linhas} destaque={item.destaque} cor={tema.destaque} />
       </Cartao>
     </div>
   );

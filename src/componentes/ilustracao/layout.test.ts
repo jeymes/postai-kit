@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alturaDaConta, alturaDaPilula, emDuasLinhas, filaDeIcones, larguraDaPilula } from "./layout.ts";
+import { alturaDaConta, alturaDaPilula, emDuasLinhas, filaDeIcones, larguraDaPilula, medidaDoTexto, pedacosDoDestaque } from "./layout.ts";
 import { alturaDe, planejarIlustracoes, type PalavraNoTempo } from "./tempo.ts";
 
 /** Cada rótulo cabe na vaga dele (então nunca encosta no do vizinho, que tem o vão no meio) */
@@ -64,4 +64,49 @@ test('sem a faixa de baixo (Conversa), o "baixo" sobe para o alto, na largura to
   assert.deepEqual(comBaixo.destino, { faixa: "baixo", coluna: "cheia" });
   const [semBaixo] = planejarIlustracoes(ilustra, p, { fim: 120, semBaixo: true });
   assert.deepEqual(semBaixo.destino, { faixa: "topo", coluna: "cheia" });
+});
+
+// As medidas do adesivo (sticker) em tipos.tsx: a caixa menos o padding do lado e de cima
+const adesivo = (texto: string, largura: number) => medidaDoTexto(texto, { largura: largura - 140, porLetra: 0.6, maior: 84, altura: 150 - 32, entreLinhas: 1.1 });
+
+test("texto em destaque na metade da tela quebra em duas linhas em vez de encolher (crítica de 08/12)", () => {
+  // O caso da crítica: na direita (470 px) saía numa linha com letra 23
+  const m = adesivo("Semana 1: lista fechada", 470);
+  assert.deepEqual(m.linhas, ["Semana 1:", "lista fechada"]);
+  assert.ok(m.fonte >= 40, `letra ${m.fonte}`);
+  // Cabe na largura e na altura da caixa
+  for (const l of m.linhas) assert.ok(l.length * 0.6 * m.fonte <= 470 - 140);
+  assert.ok(m.linhas.length * 1.1 * m.fonte <= 150 - 32);
+  // O mais comprido que o schema aceita (28 letras), na metade da tela
+  assert.ok(adesivo("Distúrbio de jogos é doença!", 470).fonte >= 34);
+});
+
+test("texto em destaque que cabe grande continua numa linha (nada muda na tela cheia)", () => {
+  // Na largura toda, nem o mais comprido (28 letras) quebra; e a letra é a de antes
+  const cheio = adesivo("Distúrbio de jogos é doença!", 960);
+  assert.equal(cheio.linhas.length, 1);
+  assert.equal(cheio.fonte, Math.min(84, Math.floor((960 - 140) / (28 * 0.6))));
+  // Curto na metade da tela: uma linha, letra grande
+  const curto = adesivo("R$ 5.400", 470);
+  assert.deepEqual(curto.linhas, ["R$ 5.400"]);
+  assert.ok(curto.fonte >= 60);
+  // Uma palavra só nunca quebra
+  assert.equal(adesivo("Inacreditavelmente", 470).linhas.length, 1);
+});
+
+test("o destaque é achado no texto inteiro e repartido entre as linhas", () => {
+  assert.deepEqual(pedacosDoDestaque(["Semana 1:", "lista fechada"], "lista"), [
+    ["Semana 1:", "", ""],
+    ["", "lista", " fechada"],
+  ]);
+  // Passa da quebra: um pedaço em cada linha
+  assert.deepEqual(pedacosDoDestaque(["Semana 1:", "lista fechada"], "1: lista"), [
+    ["Semana ", "1:", ""],
+    ["", "lista", " fechada"],
+  ]);
+  // Sem destaque ou não achado: a linha inteira
+  assert.deepEqual(pedacosDoDestaque(["Lista fechada"], undefined), [["Lista fechada", "", ""]]);
+  assert.deepEqual(pedacosDoDestaque(["Lista fechada"], "aberta"), [["Lista fechada", "", ""]]);
+  // Maiúscula e minúscula não importam
+  assert.deepEqual(pedacosDoDestaque(["Lista FECHADA"], "fechada"), [["Lista ", "FECHADA", ""]]);
 });
