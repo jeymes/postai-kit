@@ -76,6 +76,8 @@ seguindo as regras de forma do `NARRADO.md`:
 
 - **Os primeiros 30 segundos** dizem do que é o vídeo e prometem algo que só se resolve no fim. A primeira frase é o
   gancho: escreva 5 de fórmulas diferentes, dê nota e use o melhor (7 ou mais), como manda o `canais/GANCHOS.md`.
+- **O clique (título e capa):** os vídeos longos dos canais quase não são clicados, mas quem entra assiste bem (retenção de 09/12/2026): o problema é o clique. Escreva **5 títulos** de fórmulas diferentes do `canais/GANCHOS.md`, dê a nota dos ganchos e use o melhor: até uns 60 caracteres, a promessa nos primeiros 40, um nome ou número concreto, curiosidade sem mentir. A `capa.titulo` **completa** o título (não repete): o título diz o assunto, a capa diz o choque (ex.: título "O rei que quebrou a serpente que Deus mandou fazer" + capa "ELE QUEBROU"). Na resposta, diga os 5 títulos com a nota.
+- **A segunda frase** (segundos 4 a 10) aumenta a vontade, nunca explica contexto: seção 2b do `canais/GANCHOS.md`.
 - **Re-gancho:** a cada 1 a 2 minutos, uma promessa nova, uma pergunta ou um detalhe surpreendente.
 - **Sem cara de IA:** nada dos vícios do `canais/VOZ.md` ("Neste vídeo vamos", "jornada", "mas não é só isso").
 - **Cada capítulo** termina puxando o próximo ("mas o pior ainda estava por vir").

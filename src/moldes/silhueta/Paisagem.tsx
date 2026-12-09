@@ -961,14 +961,98 @@ export interface PropsDaPaisagem {
   variacao?: number;
   /** A paisagem espelhada (quando a mesma composição volta) */
   espelhar?: boolean;
+  /**
+   * O plano desta tomada (09/12/2026): aberto (a paisagem toda), médio (a
+   * pessoa de corpo inteiro, grande) ou perto (da cabeça aos joelhos, recortada
+   * no céu). `p` (0 a 1) é quanto da tomada já passou: a câmera chega um tico
+   * mais perto enquanto ela dura.
+   */
+  plano?: { tipo: PlanoDaSilhueta; p: number };
 }
 
-export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura, gestos = [], camera, t, duracao, id, semente = 1, variacao = 0, espelhar = false }) => {
+export type PlanoDaSilhueta = "aberto" | "medio" | "perto";
+
+/** A altura da pessoa em pé, em unidades do desenho (pés no 0, alto da cabeça em -155) */
+const ALTURA_DA_PESSOA = 155;
+
+/**
+ * O enquadramento do plano: o zoom e o deslocamento que levam o ponto (fx, fy)
+ * da paisagem para (sx, sy) na tela, sem nunca mostrar fora do desenho.
+ */
+export function enquadramento(tipo: PlanoDaSilhueta, alvo: { x: number; y: number; altura: number } | null, ladoDaLuz: 1 | -1, p: number) {
+  if (tipo === "aberto") return { zoom: 1, tx: 0, ty: 0 };
+  const chega = 1 + 0.045 * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, p))));
+  let zoom: number;
+  let fx: number;
+  let fy: number;
+  let sx: number;
+  let sy: number;
+  if (!alvo) {
+    // Sem pessoa: aproxima do horizonte, no meio
+    zoom = 1.55 * chega;
+    fx = 540;
+    fy = 1130;
+    sx = 540;
+    sy = 1020;
+  } else if (tipo === "medio") {
+    // De corpo inteiro: a pessoa com uns 600 px de altura, do lado contrário da luz (olha para a luz)
+    zoom = Math.min(4.2, Math.max(1.8, 600 / alvo.altura)) * chega;
+    fx = alvo.x;
+    fy = alvo.y - alvo.altura * 0.5;
+    sx = 540 - ladoDaLuz * 120;
+    sy = 960;
+  } else {
+    // Perto: da cabeça aos joelhos, uns 1.150 px de pessoa, o peito acima do meio da tela
+    zoom = Math.min(7.5, Math.max(2.6, 1150 / alvo.altura)) * chega;
+    fx = alvo.x;
+    fy = alvo.y - alvo.altura * 0.62;
+    sx = 540 - ladoDaLuz * 150;
+    sy = 900;
+  }
+  const tx = Math.min(0, Math.max(LARGURA * (1 - zoom), sx - zoom * fx));
+  const ty = Math.min(0, Math.max(ALTURA * (1 - zoom), sy - zoom * fy));
+  return { zoom, tx, ty };
+}
+
+/**
+ * Poeira na luz: pontinhos que sobem devagar e piscam (na tela, fora do zoom:
+ * ficam do mesmo tamanho em qualquer plano). Sem filtro (render por software).
+ */
+const Poeira: React.FC<{ c: CoresDaCena; t: number; semente: number; forca: number }> = ({ c, t, semente, forca }) => {
+  const r = sorteio(semente + 77);
+  return (
+    <g fill={c.luz}>
+      {Array.from({ length: 34 }, (_, i) => {
+        const x0 = r() * 1080;
+        const y0 = r() * 1500;
+        const v = 0.25 + r() * 0.55;
+        const raio = 1.4 + r() * 2.8;
+        const y = ((y0 - t * v) % 1500 + 1500) % 1500 + 80;
+        const x = x0 + Math.sin(t / (40 + r() * 30) + i) * 22;
+        const brilho = 0.25 + 0.75 * Math.max(0, Math.sin(t / (16 + (i % 5) * 4) + i * 1.3));
+        return <circle key={i} cx={x} cy={y} r={raio} opacity={forca * brilho * (0.35 + 0.65 * (1 - y / 1600))} />;
+      })}
+    </g>
+  );
+};
+
+export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura, gestos = [], camera, t, duracao, id, semente = 1, variacao = 0, espelhar = false, plano }) => {
   const espelho = (no: React.ReactNode) => (espelhar ? <g transform={`matrix(-1 0 0 1 ${LARGURA} 0)`}>{no}</g> : no);
   const cam = movimentoDaCamera(camera, t / Math.max(1, duracao));
   const d = desenharCenario(cenario, c, t, variacao % VARIACOES[cenario]);
   const p = Math.min(1, Math.max(0, t / Math.max(1, duracao)));
   const f = d.figura;
+  // Onde a pessoa está na tela agora (com o espelho, o andar e a câmera lenta da camada da frente)
+  const andaAgora = f.anda && figura === "caminhando" ? { x: f.anda[0] * p, y: f.anda[1] * p } : { x: 0, y: 0 };
+  const xNoDesenho = f.x + andaAgora.x;
+  const xEspelhado = espelhar ? LARGURA - xNoDesenho : xNoDesenho;
+  const naTela = {
+    x: FOCO.x + cam.pan + cam.zoom * (xEspelhado - FOCO.x),
+    y: FOCO.y + cam.zoom * (f.y + andaAgora.y - FOCO.y),
+    altura: ALTURA_DA_PESSOA * f.escala * ESCALA_DA_FIGURA * cam.zoom,
+  };
+  const ladoDaLuz: 1 | -1 = c.astro.tipo === "nenhum" || c.astro.x >= naTela.x ? 1 : -1;
+  const quadro = enquadramento(plano?.tipo ?? "aberto", figura === "nenhuma" ? null : naTela, ladoDaLuz, plano?.p ?? 0);
   const pessoa =
     figura === "nenhuma" ? null : (
       <FiguraArticulada
@@ -981,7 +1065,10 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
         cor={misturar(c.perto, "#000000", 0.2)}
         // Uma borda de luz sempre (a pessoa se separa do fundo); forte no contraluz
         luz={c.luz}
-        forcaDaLuz={c.contraluz ? 0.7 : 0.35}
+        forcaDaLuz={c.contraluz ? 0.8 : 0.5}
+        ladoDaLuz={ladoDaLuz}
+        espelhada={espelhar}
+        zoomDaTela={quadro.zoom * cam.zoom}
         virada={f.virada}
         anda={f.anda ? { dx: f.anda[0], dy: f.anda[1], p, encolhe: f.encolhe } : undefined}
       />
@@ -991,6 +1078,7 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
   const passaros = !c.chuva && c.estrelas < 0.5;
   return (
     <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} width={LARGURA} height={ALTURA} style={{ position: "absolute", inset: 0 }}>
+      <g transform={`translate(${quadro.tx.toFixed(2)} ${quadro.ty.toFixed(2)}) scale(${quadro.zoom.toFixed(4)})`}>
       <defs>
         <linearGradient id={`${id}-chao`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={c.ceuBase} stopOpacity={0} />
@@ -1051,6 +1139,8 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
           {espelho(d.frente)}
         </Camada>
       )}
+      </g>
+      {!c.chuva && <Poeira c={c} t={t} semente={semente} forca={c.contraluz ? 0.75 : 0.5} />}
       {c.chuva && <Chuva c={c} t={t} />}
       {raio.forca > 0 && <rect x={0} y={0} width={LARGURA} height={ALTURA} fill="#E8EEFF" opacity={raio.forca * 0.35} />}
     </svg>

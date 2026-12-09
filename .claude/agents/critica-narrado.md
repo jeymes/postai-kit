@@ -68,6 +68,7 @@ música cobrindo a voz. Se um quadro levantar dúvida, tire só esse de novo sem
   se monta muito antes ou muito depois do número ser dito (ajustar o `em`), falta da `fonte` num dado real, ou a
   mesma cor de destaque em tudo (o destaque é só para o dado que importa): CORRIGIR para a roteirista. Abra pelo
   menos um quadro do fim de cada tipo de gráfico (já montado) e confira número por número com o roteiro;
+- o título e a capa não vendem o clique: o título sem nome ou número concreto, sem curiosidade, com mais de ~60 caracteres ou com a promessa depois dos 40 primeiros; a `capa.titulo` repetindo o título em vez de completar (CORRIGIR para a roteirista com 2 títulos melhores);
 - a capa ilegível pequena (imagine do tamanho de um polegar), com o título cortado ou o destaque na palavra errada; na capa `cinema`, também: o título por cima do rosto, rosto ou mãos deformados (dedos a mais, olhos tortos), a emoção diferente da do título, texto ou letra dentro da imagem, ou alguém com cara de pessoa famosa (CORRIGIR para a pesquisadora gerar de novo, uma vez);
 - duração mais de 20% longe da do canal.
 

@@ -1,7 +1,8 @@
 import { Audio } from "@remotion/media";
 import React, { useMemo } from "react";
 import { AbsoluteFill, Img, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Musica } from "../componentes/audio/Som";
+import { EfeitosContexto, Musica, Som } from "../componentes/audio/Som";
+import { planoNoQuadro, planosDaCena, type PlanoNaCena } from "./silhueta/planos";
 import { palavrasDaNarracao, palavrasEstimadas, quadroDaPalavra, type PalavraNoTempo } from "../componentes/ilustracao/tempo";
 import { cores as coresDaMarca } from "../nucleo/marca";
 import { textosDoIdioma } from "../nucleo/textosFixos";
@@ -38,6 +39,8 @@ type Tomada = {
   cores: CoresDaCena;
   /** Os gestos da figura, no quadro da cena em que a palavra é dita */
   gestos: Array<{ quadro: number; pose: PoseDaFigura }>;
+  /** Os cortes de câmera dentro da cena (aberto, perto, médio) */
+  planos: PlanoNaCena[];
 };
 
 function linhaDoTempo(props: SilhuetaProps): Tomada[] {
@@ -57,6 +60,7 @@ function linhaDoTempo(props: SilhuetaProps): Tomada[] {
         const achada = quadroDaPalavra(palavras, g.em);
         return achada.achou ? [{ quadro: achada.quadro, pose: g.pose }] : [];
       }),
+      planos: planosDaCena({ indice, inicioNoVideo: inicio, duracao, temPessoa: (cena.figura ?? "nenhuma") !== "nenhuma" }),
     };
     inicio += duracao;
     return t;
@@ -187,10 +191,12 @@ export const Silhueta: React.FC<SilhuetaProps> = (props) => {
       id={`s${t.indice}`}
       semente={t.indice + 1}
       gestos={t.gestos}
+      plano={planoNoQuadro(t.planos, frame - t.inicio, t.duracao)}
       {...composicaoDaCena(props.cenas, t.indice)}
     />
   );
   return (
+    <EfeitosContexto.Provider value={props.efeitos ?? true}>
     <AbsoluteFill style={{ backgroundColor: "#0B0906" }}>
       {anterior && paisagem(anterior)}
       <AbsoluteFill style={{ opacity: mistura }}>{paisagem(atual)}</AbsoluteFill>
@@ -224,6 +230,16 @@ export const Silhueta: React.FC<SilhuetaProps> = (props) => {
         ) : null,
       )}
       {props.musica && <Musica src={props.musica} total={duracaoDoMolde("Silhueta", props)} volume={props.volumeMusica} />}
+      {/* Os sons (09/12/2026): um impacto grave no gancho, o whoosh em cada troca de cena e o risco de caneta quando o diagrama entra */}
+      <Som tipo="impacto" em={1} volume={0.3} />
+      {linha.map((t) =>
+        t.indice > 0 ? <Som key={`w${t.indice}`} tipo="whoosh" em={t.inicio - 8} volume={0.24} /> : null,
+      )}
+      {linha.map((t) =>
+        t.cena.diagrama ? (
+          <Som key={`r${t.indice}`} tipo="risco" em={t.inicio + tempoDoDiagrama(t.cena.diagrama, t.palavras, t.fimDaFala).entra} volume={0.3} />
+        ) : null,
+      )}
       {props.final && (
         <Sequence from={fimDasCenas} durationInFrames={quadrosDoFinal(props.final)} name="Frase na luz">
           <FraseNaLuzDaSilhueta frase={props.final.frase} linha={props.final.linha} botao={props.final.botao ?? props.botaoFinal ?? textosDoIdioma(props.idioma).linkNaBio} cores={c} />
@@ -236,6 +252,7 @@ export const Silhueta: React.FC<SilhuetaProps> = (props) => {
         </Sequence>
       )}
     </AbsoluteFill>
+    </EfeitosContexto.Provider>
   );
 };
 
@@ -258,6 +275,7 @@ export const CapaSilhueta: React.FC<SilhuetaProps> = (props) => {
         id="capa"
         semente={escolhida.indice + 1}
         gestos={escolhida.gestos}
+        plano={{ tipo: (escolhida.cena.figura ?? "nenhuma") === "nenhuma" ? "aberto" : "medio", p: 0.5 }}
         {...composicaoDaCena(props.cenas, escolhida.indice)}
       />
       <Moldura />

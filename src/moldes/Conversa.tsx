@@ -49,6 +49,7 @@ import {
   objetoNaMaoAgora,
   pegadasDe,
   planosDasFalas,
+  planosDoComeco,
   POSES_DO_ROTEIRO,
   quandoOutroFala,
   semCortarNinguem,
@@ -57,6 +58,7 @@ import {
   trocaAgora,
   trocasDeCenario,
   type Camera,
+  type PlanoDaFala,
 } from "./conversa/direcao";
 import { TrocaDeCena } from "./conversa/TrocaDeCena";
 import { andarAgora, corpoSentadoAgora, ehSentado, emOrdem, MaoDoObjetoContexto, type Momento2D } from "../componentes/personagens/movimento";
@@ -768,10 +770,9 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
 
   // Câmera viva (27/11/2026): um plano por fala (aberto, medio ou close no rosto de quem fala),
   // troca suave e um respiro; o zoom do roteiro vira close. Abre no cartão do fim.
-  const alvosDaCamera = (() => {
+  const { alvosDaCamera, alvosComOComeco } = (() => {
     const cartao = props.cartao;
-    const planos = planosDasFalas({
-      falas: linha.map(({ cena }, k) => ({
+    const falasDaCamera = linha.map(({ cena }, k) => ({
         quem: cena.quem,
         camera: cena.camera,
         foco: cena.foco,
@@ -787,7 +788,9 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
         // Alguém andando (a ação da fala ou a caminhada da fala anterior que ainda não acabou):
         // aberto sempre, até contra o close do roteiro (28/11/2026)
         andando: (cena.acoes ?? []).some((a) => a.acao?.startsWith("andar") || a.acao === "voltar") || andandoPorFala[k],
-      })),
+      }));
+    const planos = planosDasFalas({
+      falas: falasDaCamera,
       ids,
       viva: props.camera !== "fixa",
       zoom: props.zoom,
@@ -796,8 +799,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
     // abre só o necessário (30/11/2026: no zoom do roteiro o cartão cobria a testa da criatura)
     const semCobrir = (k: number, camera: Camera) =>
       cartaoEntre(linha[k].inicio - 6, linha[k + 1]?.inicio ?? fimDasFalas) ? semSubirAcimaDe(camera, altoDaCabecaMaisAlta, fundoDoCartao + 20) : camera;
-    const alvos = linha.map(({ inicio }, k) => {
-      const { plano, foco } = planos[k];
+    const alvoDoPlano = (k: number, { plano, foco }: PlanoDaFala, inicio: number) => {
       const quemFoco = elenco[foco];
       if (!quemFoco || plano === "aberto") return { em: Math.max(0, inicio - 6), camera: enquadrar("aberto", null) };
       const sentado = ehSentado(momentoAgora(momentosDaPessoa(quemFoco.id), inicio + 10)?.pose);
@@ -809,11 +811,31 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
       // No close, o outro entra inteiro ou sai inteiro do quadro (28/11/2026: ficava meio corpo na borda)
       const outros = elenco.flatMap((p, i) => (i === foco ? [] : [lugares[i].left + 270 + andouEm(i, inicio + 10)]));
       return { em: Math.max(0, inicio - 6), camera: semCobrir(k, semCortarNinguem(camera, rosto, outros)) };
-    });
+    };
+    const alvos = linha.map(({ inicio }, k) => alvoDoPlano(k, planos[k], inicio));
     if (props.ctaFinal) alvos.push({ em: inicioDoCta - 8, camera: enquadrar("aberto", null) });
-    return alvos;
+    // Os planos a mais dos primeiros 10 s (09/12/2026), só na fala livre (sem cartão, QR,
+    // ilustração, ninguém andando, sem câmera nem zoom do roteiro); fora deles, igual a antes
+    const extras = planosDoComeco({
+      falas: linha.map(({ cena, inicio }, k) => ({
+        inicio,
+        fim: linha[k + 1]?.inicio ?? fimDasFalas,
+        plano: planos[k],
+        quem: cena.quem,
+        livre:
+          props.camera !== "fixa" &&
+          !falasDaCamera[k].cheia &&
+          !falasDaCamera[k].andando &&
+          !cena.ilustra?.length &&
+          !cena.camera &&
+          !(props.zoom && k >= props.zoom.de && k <= props.zoom.ate),
+      })),
+      ids,
+    }).map((e) => ({ ...alvoDoPlano(e.fala, e.plano, e.em + 6) }));
+    const alvosComOComeco = [...alvos, ...extras].sort((a, b) => a.em - b.em);
+    return { alvosDaCamera: alvos, alvosComOComeco };
   })();
-  const camera = cameraAgora(alvosDaCamera, frame);
+  const camera = cameraAgora(alvosComOComeco, frame);
   // Onde a ilustração do alto tem que parar em cada fala: acima da cabeça, pelo plano da fala
   // (28/11/2026: no medio/close a cabeça sobe e o gráfico cobria o rosto da Bia na aula)
   // A câmera leva 16 quadros para mudar de plano e ainda está a caminho quando a ilustração entra
@@ -1221,6 +1243,10 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
             name="Trilha"
           />
         )}
+        {/* Um impacto grave no gancho e um whoosh quando entra a 2ª fala: é ali (4-7 s) que
+            13 a 22% do público saía em todos os canais (retenção de 09/12/2026) */}
+        {linha[0] && <Som tipo="impacto" em={Math.max(1, linha[0].inicio - 4)} volume={0.26} />}
+        {linha[1] && linha[1].inicio < 330 && <Som tipo="whoosh" em={linha[1].inicio - 8} volume={0.22} />}
         {props.ctaFinal && (
           <Sequence from={inicioDoCta} layout="none" name="CTA final">
             <CartaoDeChamada chamada={props.ctaFinal} botao={props.botaoFinal ?? textosDoIdioma(props.idioma).linkNaBio} />

@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAMERA_ABERTA, enquadrar, MEIO_CORPO, planosDasFalas, semCortarNinguem, semSubirAcimaDe, type Camera } from "./enquadramento.ts";
+import { CAMERA_ABERTA, enquadrar, MEIO_CORPO, planosDasFalas, planosDoComeco, semCortarNinguem, semSubirAcimaDe, type Camera } from "./enquadramento.ts";
 
 /** O que o quadro mostra (x na tela, sem câmera) */
 const quadro = (c: Camera) => [c.x - 540 / c.z, c.x + 540 / c.z];
@@ -83,4 +83,25 @@ test("com o cartão fixo na tela, o close não sobe a cabeça para baixo dele", 
   // Já cabe: não muda; não dá para caber nem aberto: o aberto
   assert.deepEqual(semSubirAcimaDe(close, 1400, 760), close);
   assert.deepEqual(semSubirAcimaDe(close, 700, 760), CAMERA_ABERTA);
+});
+
+test("planosDoComeco: fala comprida no começo troca de plano a cada ~1,8 s; fala presa não", () => {
+  const falas = [
+    { inicio: 20, fim: 200, plano: { plano: "aberto" as const, foco: -1 }, quem: "bia", livre: true },
+    { inicio: 212, fim: 330, plano: { plano: "medio" as const, foco: 0 }, quem: "bia", livre: false },
+    { inicio: 342, fim: 500, plano: { plano: "medio" as const, foco: 0 }, quem: "bia", livre: true },
+  ];
+  const extras = planosDoComeco({ falas, ids: ["bia"] });
+  assert.deepEqual(
+    extras.map((e) => [e.em, e.fala, e.plano.plano]),
+    [
+      [74, 0, "medio"],
+      [128, 0, "aberto"],
+    ],
+  );
+});
+
+test("planosDoComeco: o narrador sem ninguém para focar fica como está", () => {
+  const falas = [{ inicio: 20, fim: 200, plano: { plano: "aberto" as const, foco: -1 }, livre: true }];
+  assert.deepEqual(planosDoComeco({ falas, ids: ["a", "b"] }), []);
 });

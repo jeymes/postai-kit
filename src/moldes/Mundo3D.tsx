@@ -1116,6 +1116,9 @@ export const Mundo3D: React.FC<Mundo3DProps> = (props) => {
         </Sequence>
       ))}
       {props.musica && <Audio src={staticFile(props.musica)} volume={() => props.volumeMusica} />}
+      {/* Um impacto grave no gancho e um whoosh baixinho em cada troca de cena (09/12/2026) */}
+      <Som tipo="impacto" em={1} volume={0.28} />
+      {linha.map((t2, i) => (i > 0 ? <Som key={`w${i}`} tipo="whoosh" em={t2.inicio - 8} volume={0.22} /> : null))}
       {/* O versículo (ou a lição) na luz, antes do fim da marca */}
       {props.final && (
         <Sequence from={fimDasCenas} durationInFrames={quadrosDaLuz} name="Frase na luz">

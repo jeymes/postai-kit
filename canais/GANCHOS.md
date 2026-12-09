@@ -45,6 +45,24 @@ Use o de maior nota. **Abaixo de 7, escreva outros.** Nunca use um gancho que o 
 o YouTube entende como isca). Na resposta à coordenadora, diga os 5 ganchos com a fórmula e a nota de cada um, e
 qual ficou.
 
+## 2b. A segunda frase (do 3º ao 7º segundo): onde mais gente sai
+
+A retenção de todos os canais do Postaí (09/12/2026) mostrou o mesmo ponto: o gancho segura, e quem sai, sai
+**entre os segundos 4 e 7**, logo na frase depois do gancho. Por isso a segunda frase vale tanto quanto a primeira:
+
+- **Ela aumenta a vontade, não explica.** Nada de contexto ("Era dinheiro de família…", "Os discípulos de João
+  enterraram o corpo…") nem de repetir o gancho com outras palavras ("Lista vaga vira óbvio…" depois de "O culpado?
+  A lista."). Ela traz a coisa mais forte que o vídeo tem: o conflito, o detalhe estranho, o número, o primeiro item
+  da promessa, a consequência.
+- **Ruim → bom:** "O que Jesus fez quando recebeu a pior notícia? / João Batista estava morto." → "… / Ele entrou num
+  barco e foi para longe de todo mundo. Mas a multidão chegou antes dele." · "Três jogos de panela iguais num chá. O
+  culpado? A lista. / Lista vaga vira óbvio." → "… / Primeiro: escreva a cor e o tamanho de cada item."
+- **Lista e passo a passo:** o 1º item entra até o 5º segundo.
+- **Gancho + segunda frase em até uns 6 segundos.** Frase longa de contexto vai para depois do 10º segundo (ou sai).
+- **Na tela:** algo novo aos 3 e aos 5 segundos. O kit já corta o plano sozinho nos primeiros 10 s (Silhueta,
+  Mundo3D e a Conversa trocam de plano a cada ~1,8 s, com som): **não trave a câmera no começo** (`camera: "fixa"`,
+  `cortar: false` ou `camera` pedida nas 3 primeiras falas só com motivo).
+
 ## 3. Re-gancho: não deixe o público sair no meio
 
 - **Vídeo curto (até 3 min):** a cada **6 a 8 segundos** acontece algo novo: uma pergunta, uma virada, uma
@@ -57,6 +75,8 @@ qual ficou.
 ## 4. O que a crítica confere
 
 - O gancho do vídeo dá **7 ou mais** na nota acima (se não, `CORRIGIR` para a roteirista com um gancho melhor).
+- A **segunda frase** segue a seção 2b: aumenta a vontade, sem contexto e sem repetir o gancho (se não,
+  `CORRIGIR` para a roteirista com a frase reescrita).
 - Não há trecho de mais de 8 s (curto) ou de 2 min (longo) sem nada novo.
 - Se tiver a retenção de vídeos anteriores do canal (aprendizados do `canal-postai.md`), confira se o roteiro evita
   o que fez o público sair.

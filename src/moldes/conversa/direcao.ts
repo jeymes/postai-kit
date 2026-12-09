@@ -231,7 +231,7 @@ export function quandoOutroFala(linha: Array<{ cena: { quem?: string }; palavras
 // ---- Câmera ----
 
 // O plano de cada fala e o ponto da câmera (sem React nem Remotion) ficam no enquadramento.ts
-export { CAMERA_ABERTA, enquadrar, MEIO_CORPO, planosDasFalas, semCortarNinguem, semSubirAcimaDe, type Camera, type PlanoDaFala } from "./enquadramento";
+export { CAMERA_ABERTA, enquadrar, MEIO_CORPO, planosDasFalas, planosDoComeco, semCortarNinguem, semSubirAcimaDe, type Camera, type PlanoDaFala } from "./enquadramento";
 
 /** A câmera agora: troca suave de um plano para o outro (16 quadros) e um respiro (aproxima devagar e balança de leve) */
 export function cameraAgora(alvos: Array<{ em: number; camera: Camera }>, frame: number): Camera {

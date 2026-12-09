@@ -56,6 +56,7 @@ Abra (Read) **todos** os quadros, em ordem (os de 1,5 s e os de `out/<arquivo>/q
 
 **Gosto (reprova se dois ou mais falharem):**
 - os 2 primeiros segundos prendem (título curto, o problema claro): dê ao gancho a nota do `canais/GANCHOS.md` (0 a 10); abaixo de 7, é `CORRIGIR` para a roteirista com um gancho melhor, mesmo que o resto passe;
+- a **segunda frase** (segundos 3 a 7, onde mais gente sai em todos os canais) aumenta a vontade: sem contexto e sem repetir o gancho, com o mais forte da história (seção 2b do `canais/GANCHOS.md`); se não, `CORRIGIR` para a roteirista com a frase reescrita, mesmo que o resto passe;
 - a cada 6 a 8 segundos acontece algo novo (sem trecho parado);
 - o texto não tem cara de IA (`canais/VOZ.md`): leia cada fala como quem vai falar; frase longa, de livro ou com vício de IA vai para a roteirista com a frase reescrita;
 - dá para entender a história só com as imagens e as legendas;
@@ -68,7 +69,7 @@ Depois de olhar tudo, assista de novo na cabeça como **3 pessoas do público do
 
 Para cada uma, responda com sinceridade, no jeito dela de pensar:
 - **Parava?** Nos 2 primeiros segundos, ela para de rolar? Por quê?
-- **Ia até o fim?** Em que segundo ela perderia a vontade?
+- **Ia até o fim?** Em que segundo ela perderia a vontade? (Olhe primeiro o 5º segundo: ela ficou depois da segunda frase?)
 - **Clicava?** O fim faz ela querer conhecer o produto?
 
 Se **2 das 3** passariam direto ou largariam no meio, o vídeo vai para `CORRIGIR`, dizendo o que prenderia cada uma.

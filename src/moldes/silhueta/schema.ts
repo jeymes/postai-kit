@@ -110,6 +110,7 @@ export const silhuetaSchema = z.object({
   pronuncia: z.record(z.string(), z.string()).optional(),
   musica: z.string().optional().describe("musica/calma-reflexao.mp3, calma-esperanca.mp3 ou calma-drama.mp3"),
   volumeMusica: z.number().min(0).max(0.5).default(0.1),
+  efeitos: z.boolean().optional().describe("Desliga os efeitos sonoros com false (impacto no gancho, whoosh na troca de cena, risco no diagrama)"),
   ctaInicial: z.string().max(36).optional().describe("Chamada curta embaixo do título nos primeiros segundos"),
   final: z
     .object({

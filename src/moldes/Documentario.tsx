@@ -4,6 +4,7 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, Loop, Sequence, Series, staticFile, useCurrentFrame } from "remotion";
 import { z } from "zod";
 import { arquivo } from "../componentes/base";
+import { Som } from "../componentes/audio/Som";
 import { aparenciaDo, estiloDoNarradoSchema, type Aparencia } from "../estilos/narrado";
 import { Legendas } from "../componentes/texto/Legendas";
 import { suave } from "../nucleo/animacao";
@@ -739,6 +740,10 @@ export const Documentario: React.FC<Documentario> = (props) => {
           </Series.Sequence>
         )}
       </Series>
+      {/* Um whoosh baixinho em cada troca de cena e um impacto no gancho (09/12/2026); o Quadro
+          de evidências já tem os sons dele (whoosh na viagem, carimbo, datilografia) */}
+      {!quadro && <Som tipo="impacto" em={1} volume={0.22} />}
+      {!quadro && inicios.map((inicio, i) => (i > 0 ? <Som key={`w${i}`} tipo="whoosh" em={inicio - 10} volume={0.18} /> : null))}
       {props.musica && (
         <Sequence durationInFrames={total} layout="none">
           <MusicaEmLoop src={props.musica} volume={props.volumeMusica} />

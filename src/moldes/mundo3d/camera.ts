@@ -104,7 +104,7 @@ type CenaParaFilmar = {
 const PERTO = new Set<Plano>(["close", "detalhe", "ombro", "medio", "por-cima"]);
 const abrirParaIlustrar = (plano: Plano, k: number): Plano => (PERTO.has(plano) ? (k % 2 ? "aberto" : "medio-aberto") : plano);
 
-/** As tomadas do vídeo: uma ou duas por cena, as iguais seguidas emendadas */
+/** As tomadas do vídeo: de uma a três por cena (até cinco nos primeiros 10 s), as iguais seguidas emendadas */
 export function planejarTomadas(cenas: CenaParaFilmar[], ids: string[]): Tomada[] {
   const lista: Tomada[] = [];
   cenas.forEach((c, n) => {
@@ -115,18 +115,45 @@ export function planejarTomadas(cenas: CenaParaFilmar[], ids: string[]): Tomada[
     // cada plano, até 3 planos por cena; sem pausa, a fala de 4 s ou mais corta no meio
     // (27/11/2026, a referência do dono: um plano novo a cada frase, de 1 a 2 s)
     const cortes: number[] = [];
-    if (c.cortar !== false && c.fim - c.inicio >= 96 && c.palavras.length >= 5) {
+    // Nos primeiros 10 s do vídeo cortam mais (09/12/2026: a retenção de todos os canais
+    // mostrou 13 a 22% saindo aos 4-7 s, logo depois do gancho, com o plano parado): até 4
+    // cortes por cena, o primeiro já depois de 1,8 s, e um plano novo a cada ~1,8 s
+    const RAPIDO = 300;
+    const noComeco = c.inicio < RAPIDO;
+    const maxCortes = noComeco ? 4 : 2;
+    if (c.cortar !== false && c.fim - c.inicio >= (noComeco ? 90 : 96) && c.palavras.length >= (noComeco ? 3 : 5)) {
       const MIN = 45;
-      const ABERTURA = 120;
+      const ABERTURA = 54;
       const pausas = c.palavras
         .map((p, k) => ({ quadro: p.inicio - 2, pausa: k > 0 && /[.,;:!?…]$/.test(c.palavras[k - 1].texto) }))
         .filter((x) => x.pausa && x.quadro - c.inicio >= MIN && c.fim - x.quadro >= MIN);
       // Nada de corte enquanto o título e o balão do começo estão na tela (uns 4 s)
-      for (const x of pausas) if (x.quadro >= ABERTURA && cortes.length < 2 && x.quadro - (cortes[cortes.length - 1] ?? c.inicio) >= MIN) cortes.push(x.quadro);
+      for (const x of pausas) if (x.quadro >= ABERTURA && cortes.length < maxCortes && x.quadro - (cortes[cortes.length - 1] ?? c.inicio) >= MIN) cortes.push(x.quadro);
       if (!cortes.length && c.fim - c.inicio >= 100) {
         const meio = (c.inicio + c.fim) / 2;
         const p = [...c.palavras].sort((x, y) => Math.abs(x.inicio - meio) - Math.abs(y.inicio - meio))[0];
         if (p && p.inicio >= ABERTURA && p.inicio - c.inicio >= MIN && c.fim - p.inicio >= MIN) cortes.push(p.inicio - 2);
+      }
+      // No começo, um trecho de mais de ~3 s sem corte ganha um corte no começo de palavra do meio dele
+      if (noComeco) {
+        for (let volta = 0; volta < 4 && cortes.length < maxCortes; volta++) {
+          const marcas = [c.inicio, ...cortes.sort((a, b) => a - b), c.fim];
+          let colocou = false;
+          for (let k = 0; k < marcas.length - 1 && !colocou; k++) {
+            const [de, ate] = [marcas[k], marcas[k + 1]];
+            if (de >= RAPIDO || ate - de < 2 * MIN + 6) continue;
+            const meio = de + Math.min(60, (ate - de) / 2);
+            const p = c.palavras
+              .filter((w) => w.inicio - 2 >= Math.max(de + MIN, ABERTURA) && ate - (w.inicio - 2) >= MIN)
+              .sort((x, y) => Math.abs(x.inicio - meio) - Math.abs(y.inicio - meio))[0];
+            if (p) {
+              cortes.push(p.inicio - 2);
+              colocou = true;
+            }
+          }
+          if (!colocou) break;
+        }
+        cortes.sort((a, b) => a - b);
       }
     }
     const fins = [...cortes, c.fim];
@@ -134,12 +161,19 @@ export function planejarTomadas(cenas: CenaParaFilmar[], ids: string[]): Tomada[
     const primeira: Tomada = { inicio: c.inicio, fim: fins[0], plano: planoDa(c.plano, 0), foco: c.foco, movimento: escolher(planoDa(c.plano, 0), 0), sentido: n % 2 ? -1 : 1, cena: n };
     // Emenda com a anterior se for o mesmo plano e o mesmo foco (a câmera continua)
     const anterior = lista[lista.length - 1];
-    if (anterior && !c.corteAntes && anterior.plano === primeira.plano && anterior.foco === primeira.foco && anterior.fim === primeira.inicio) anterior.fim = primeira.fim;
+    const igualAnterior = anterior && anterior.plano === primeira.plano && anterior.foco === primeira.foco && anterior.fim === primeira.inicio;
+    if (igualAnterior && noComeco && primeira.fim - anterior.inicio > 75) {
+      // No começo do vídeo não emenda um plano comprido: a cena nova abre no plano seguinte
+      const outro = planoDa(SEGUNDO[c.plano], 1);
+      lista.push({ ...primeira, plano: outro, movimento: escolher(outro, 0) });
+    } else if (igualAnterior && !c.corteAntes) anterior.fim = primeira.fim;
     else lista.push(primeira);
     let plano: Plano = c.plano;
     cortes.forEach((corte, k) => {
       // O plano seguinte (A, B, e o terceiro volta para perto: close ou de cima)
-      plano = k === 0 ? SEGUNDO[c.plano] : c.plano === "close" || SEGUNDO[c.plano] === "close" ? "por-cima" : "close";
+      // Com mais de 3 planos (o começo do vídeo): volta ao plano da cena e segue a roda
+      const terceiro: Plano = c.plano === "close" || SEGUNDO[c.plano] === "close" ? "por-cima" : "close";
+      plano = [SEGUNDO[c.plano], terceiro, c.plano, SEGUNDO[c.plano]][k % 4];
       // Quem fala vai para o plano seguinte (se for outra pessoa); o "ombro" precisa de alguém na frente
       const foco = c.quem && ids.includes(c.quem) ? c.quem : c.foco;
       if (plano === "ombro" && ids.length < 2) plano = "close";
@@ -148,6 +182,15 @@ export function planejarTomadas(cenas: CenaParaFilmar[], ids: string[]): Tomada[
       lista.push({ inicio: corte, fim: fins[k + 1], plano, foco, movimento: escolher(plano, k + 1), sentido: (n + k) % 2 ? 1 : -1, cena: n });
     });
   });
+  // Um corte para o mesmo plano não se vê: o de depois vai para o plano seguinte
+  for (let i = 1; i < lista.length; i++) {
+    const [a, b] = [lista[i - 1], lista[i]];
+    if (a.plano !== b.plano || a.fim !== b.inicio) continue;
+    let outro = SEGUNDO[b.plano];
+    if (!ids.includes(b.foco) && (outro === "close" || outro === "ombro" || outro === "detalhe")) outro = "medio-aberto";
+    if (outro === "ombro" && ids.length < 2) outro = "medio-aberto";
+    if (outro !== a.plano) lista[i] = { ...b, plano: outro };
+  }
   return lista;
 }
 

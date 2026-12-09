@@ -159,3 +159,33 @@ export function planosDasFalas(args: {
   });
   return planos;
 }
+
+/** Quadros entre um plano e outro nos primeiros 10 s, e até onde vale */
+export const RITMO_DO_COMECO = { passo: 54, ateQuadro: 300, folgaNoFim: 40 } as const;
+
+/**
+ * Os planos a mais no começo do vídeo (09/12/2026): a retenção de todos os canais mostrou 13 a
+ * 22% saindo aos 4-7 s, logo depois do gancho, com o quadro parado na fala comprida. Nos
+ * primeiros 10 s, a fala livre (sem cartão, QR, ilustração, ninguém andando, sem câmera nem
+ * zoom do roteiro) troca de plano a cada ~1,8 s: aberto ↔ medio no rosto de quem fala, e o
+ * close volta para o medio. A 1ª fala continua abrindo aberta (a prévia do feed).
+ */
+export function planosDoComeco(args: {
+  falas: Array<{ inicio: number; fim: number; plano: PlanoDaFala; quem?: string; livre: boolean }>;
+  ids: string[];
+}): Array<{ em: number; fala: number; plano: PlanoDaFala }> {
+  const extras: Array<{ em: number; fala: number; plano: PlanoDaFala }> = [];
+  args.falas.forEach((f, k) => {
+    if (!f.livre || f.inicio >= RITMO_DO_COMECO.ateQuadro) return;
+    const quem = args.ids.indexOf(f.quem ?? "");
+    const foco = f.plano.foco >= 0 ? f.plano.foco : quem >= 0 ? quem : args.ids.length === 1 ? 0 : -1;
+    if (foco < 0) return;
+    const outro: PlanoDaFala = f.plano.plano === "aberto" ? { plano: "medio", foco } : { plano: f.plano.plano === "close" ? "medio" : "aberto", foco };
+    for (let j = 1; ; j++) {
+      const em = f.inicio + j * RITMO_DO_COMECO.passo;
+      if (em >= RITMO_DO_COMECO.ateQuadro || em > f.fim - RITMO_DO_COMECO.folgaNoFim) break;
+      extras.push({ em, fala: k, plano: j % 2 ? outro : f.plano });
+    }
+  });
+  return extras;
+}
