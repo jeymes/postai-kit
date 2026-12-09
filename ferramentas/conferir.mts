@@ -751,6 +751,16 @@ if (peca.molde === "Silhueta") {
   const fimEscolhido = existsSync("public/marca/fim.json") ? (JSON.parse(readFileSync("public/marca/fim.json", "utf8")) as { fim?: string }).fim : undefined;
   if (fimEscolhido === "luz" && !doc.final) erro("roteirista", 'o dono escolheu terminar na frase na luz: ponha "final" { frase, linha, botao (pedindo para seguir) }');
   if (fimEscolhido !== "luz" && doc.final) aviso("roteirista", 'o "final" (frase na luz) não sai: o dono não escolheu terminar na luz (o vídeo acaba no cartão do fim)');
+  // O vídeo pronto: a fala mais os respiros de cada cena e o fim (com as mesmas regras do renderizar:
+  // na luz, sem o cartão; fora dela, sem a frase). Uma fala de 58 s saía num vídeo de 70 s sem
+  // aviso (crítica de 04/12/2026)
+  const comoSai = fimEscolhido === "luz" ? { ...doc, ctaFinal: doc.final ? "" : doc.ctaFinal } : { ...doc, final: undefined };
+  const total = duracaoDoMolde("Silhueta", comoSai) / FPS;
+  if (total > 60.5)
+    aviso(
+      "roteirista",
+      `o vídeo pronto fica com uns ${Math.round(total)} s (uns ${Math.round(segundos)} s de fala, mais os respiros entre as cenas e o fim): passa de 60 s. Para caber, a fala fica em uns ${Math.max(30, Math.floor(segundos - (total - 60)))} s`,
+    );
   const textoTodo = JSON.stringify({ ...doc, cenas: cenas.map(({ narracao: _n, ...resto }) => resto) });
   if (/sua ?marca|@suamarca|lorem ipsum/i.test(textoTodo)) erro("roteirista", 'texto de exemplo ("Sua Marca") no roteiro');
   console.log(`Silhueta: ${cenas.length} cenas, uns ${Math.round(segundos)} s de fala, ${comDiagrama} diagrama(s), ${new Set(cenas.map((c) => c.cenario)).size} cenário(s).`);

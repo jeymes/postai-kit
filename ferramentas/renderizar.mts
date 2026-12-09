@@ -695,7 +695,13 @@ if (molde === "Carrossel") {
   else if (molde === "Mundo3D") {
     const cenaDaCapa = Math.min(Math.max(1, capa?.cena ?? 1), props.cenas.length) - 1;
     const quadro = iniciosDasCenas("Mundo3D", props)[cenaDaCapa] + 45;
-    imagem("Mundo3D", { ...props, capa: capa ?? {}, semLegenda: true }, destinoDaCapa, quadro);
+    // Na capa, a câmera parada no enquadre de base; o close, o detalhe e o ombro viram plano médio
+    // (o corpo inteiro embaixo do título): a capa de close cortava o personagem e agigantava a
+    // barba (crítica de 07/12/2026)
+    const cenas = props.cenas.map((c: { plano?: string; camera?: object }, i: number) =>
+      i === cenaDaCapa ? { ...c, ...(["close", "detalhe", "ombro"].includes(c.plano ?? "") ? { plano: "medio" } : {}), camera: { ...c.camera, movimento: "parada", cortar: false } } : c,
+    );
+    imagem("Mundo3D", { ...props, cenas, capa: capa ?? {}, semLegenda: true }, destinoDaCapa, quadro);
   }
   else if (molde === "Documentario") {
     imagem("CapaDoDocumentario", { ...(capa ?? capaPadrao()), ...(props.estilo ? { estilo: props.estilo } : {}) }, destinoDaCapa);
