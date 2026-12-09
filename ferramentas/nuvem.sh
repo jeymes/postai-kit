@@ -26,4 +26,19 @@ if [ -z "$KIT_NAVEGADOR" ]; then
   done
 fi
 
+# Só na nuvem: a máquina pede "faça commit e push" a cada pausa da rotina quando o
+# git vê mudanças, e cada pedido custa uma volta com o contexto inteiro (08/12/2026:
+# dezenas por execução). O que a rotina gera fica fora do git só nesta cópia
+# (.git/info/exclude), sem mudar o repositório nem o kit do computador.
+if [ -d /root/.ccr ] || [ -n "$CLAUDE_CODE_REMOTE" ]; then
+  kit_git=$(git rev-parse --git-dir 2>/dev/null)
+  if [ -n "$kit_git" ] && ! grep -qs "postai-rotina" "$kit_git/info/exclude"; then
+    mkdir -p "$kit_git/info"
+    printf '%s\n' "# postai-rotina: o que cada execução gera" "/conteudo/2*-*.json" "/conteudo/ajuste-*.json" \
+      "/canais/*/" "/public/fotos/" "/public/marca/*" >> "$kit_git/info/exclude"
+    # O npm run canal reescreve a marca com o logo do canal (o arquivo continua no kit)
+    git -C "$(git rev-parse --show-toplevel)" update-index --skip-worktree marca/marca.json 2>/dev/null || true
+  fi
+fi
+
 echo "Nuvem: proxy=${HTTPS_PROXY:+sim} certificado=${NODE_EXTRA_CA_CERTS:-nenhum} navegador=${KIT_NAVEGADOR:-o do Remotion}"
