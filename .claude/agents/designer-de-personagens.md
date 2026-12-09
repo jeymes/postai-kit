@@ -42,7 +42,7 @@ Quando o roteiro tiver `cenariosNovos` (`{ id, nome, descricao }`), desenhe cada
    - **`origem`** (opcional): `{ "objeto": "vitral", "x": 540, "y": 560 }`, de onde uma criatura pode sair.
    - Simples: de 15 a 60 formas, cores chapadas, nada de `text`, `image`, `style`, `use`, link nem `<svg>`. Dá para reconhecer o lugar com 2 ou 3 objetos (igreja: vitral, cruz, bancos; praia: mar, sol, areia; ônibus: bancos, janelas, barra de segurar). A garagem e o carro já vêm no kit (`garagem`, `carro`): não desenhe de novo.
 2. **Confira:** `source ferramentas/nuvem.sh && npm run cenario -- canais/<canal> canais/<canal>/cenarios-novos/<id>.json`. Abra (Read) as fichas (`canais/<canal>/ficha-cenario-<id>-*.png`): o lugar é reconhecível? As pessoas aparecem inteiras? Nada atrás do rosto? O título e a legenda estão legíveis? Corrija e confira de novo, no máximo 3 rodadas.
-3. **Grave:** `source ferramentas/nuvem.sh && npm run cenario -- canais/<canal> canais/<canal>/cenarios-novos/<id>.json --gravar`.
+3. **Grave:** `source ferramentas/nuvem.sh && npm run cenario -- canais/<canal> canais/<canal>/cenarios-novos/<id>.json --gravar`. Depois de gravar todos, ponha os desenhos no roteiro, sempre com o arquivo dele: `source ferramentas/nuvem.sh && npm run cenarios -- conteudo/<arquivo do roteiro>.json --canal canais/<canal>` (sem o arquivo, o comando falha).
 4. Se depois de 3 rodadas ainda não ficar bom, não grave: diga à coordenadora para trocar pelo cenário do kit mais parecido e anote com `npm run limite -- outro "cenário <nome>: <o que não deu>"`.
 
 ## Regras

@@ -45,7 +45,10 @@ if (args.includes("--gravar")) {
   const doCanal = join(pasta, "cenarios.json");
   const lista: CenarioProprio[] = existsSync(doCanal) ? JSON.parse(readFileSync(doCanal, "utf8")) : [];
   writeFileSync(doCanal, `${JSON.stringify([...lista.filter((c) => c.id !== cenario.id), cenario], null, 2)}\n`);
-  console.log(`Gravado também em ${doCanal}. No roteiro: "cenario": "${cenario.id}" e depois npm run cenarios.`);
+  // O comando inteiro, com o roteiro: só "npm run cenarios" a equipe rodava sem o arquivo e falhava (07/12/2026)
+  console.log(
+    `Gravado também em ${doCanal}. No roteiro: "cenario": "${cenario.id}" e depois npm run cenarios -- conteudo/<arquivo do roteiro>.json --canal ${pasta}.`,
+  );
   process.exit(0);
 }
 
