@@ -34,6 +34,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { acharBordasNosPixels, AMOSTRA_NO_STDOUT, descreverRecorte, filtroDoRecorte } from "./bordas.mts";
+import { resumoDosMotivos } from "./motivos-das-fotos.ts";
 import { ferramenta } from "./postai.ts";
 
 type Foto = {
@@ -855,19 +856,41 @@ for (const [n, item] of itens.entries()) {
       continue;
     }
     if (candidatos) {
-      // Cada opção que não baixar é só pulada (as outras servem)
-      const opcoes: Foto[] = [];
       // Nos museus vêm 6 (mais acervos, mais escolha); nos outros, 4
-      for (const foto of fotos.slice(0, fonte === "museus" ? 6 : 4)) {
-        try {
-          await baixar(foto, join(pastaCandidatos, `${item.arquivo}-${opcoes.length + 1}.jpg`), true);
-          opcoes.push(foto);
-        } catch (erro) {
-          console.log(`  (pulei uma opção de ${item.arquivo}: ${erro instanceof Error ? erro.message : String(erro)})`);
+      const vagas = fonte === "museus" ? 6 : 4;
+      const opcoes: Foto[] = [];
+      const motivos: string[] = [];
+      // A opção que não baixar dá a vaga para a seguinte da lista (até o dobro de
+      // tentativas), e o motivo fica anotado para o erro (09/12/2026: as primeiras
+      // opções de 5 cenas seguidas falharam e o vídeo saiu com a imagem repetida)
+      const tentar = async (lista: Foto[]) => {
+        for (const foto of lista.slice(0, vagas * 2)) {
+          if (opcoes.length >= vagas) return;
+          try {
+            await baixar(foto, join(pastaCandidatos, `${item.arquivo}-${opcoes.length + 1}.jpg`), true);
+            opcoes.push(foto);
+          } catch (erro) {
+            const motivo = erro instanceof Error ? erro.message : String(erro);
+            motivos.push(motivo);
+            console.log(`  (pulei uma opção de ${item.arquivo}: ${motivo})`);
+          }
+          await espera(500);
         }
-        await espera(500);
+      };
+      await tentar(fotos);
+      // Nenhuma baixou (o acervo bloqueou ou caiu): os outros acervos, sem os que estão bloqueando
+      if (opcoes.length === 0 && fonte !== "ia") {
+        const tentadas = new Set(fotos.map((f) => f.foreign_landing_url));
+        const outras = (await buscarNosMuseus(item.termo).catch(() => [] as Foto[])).filter((f) => !tentadas.has(f.foreign_landing_url));
+        if (outras.length) {
+          console.log(`  (nenhuma opção de ${item.arquivo} baixou: tento as de outros acervos)`);
+          await tentar(outras);
+        }
       }
-      if (opcoes.length === 0) throw new Error(`nenhuma opção baixou para "${item.termo}"`);
+      if (opcoes.length === 0) {
+        const resumo = resumoDosMotivos(motivos);
+        throw new Error(`nenhuma opção baixou para "${item.termo}"${resumo ? ` (${resumo})` : ""}`);
+      }
       writeFileSync(guardadas, JSON.stringify({ termo: item.termo, fotos: opcoes }, null, 2));
       // O nome da obra (ou do arquivo no Commons) ajuda a saber quem é (ex.: Napoleon_I_of_France_by_...)
       const nomes = opcoes.map((foto, i) => {
