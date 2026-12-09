@@ -14,6 +14,13 @@ export const LARGURA = 1080;
 export const ALTURA = 1920;
 /** O ponto para onde a câmera aproxima (o meio da paisagem) */
 const FOCO = { x: 540, y: 1120 };
+/**
+ * A pessoa 40% maior que nas composições (09/12/2026: com uns 6% da altura da tela o
+ * gesto na palavra quase não se via no celular). Cresce a partir dos pés, que ficam
+ * no chão do desenho; e os pés ficam até y 1262, para a legenda (em 1350) não
+ * encostar neles nem no zoom de 12% da câmera.
+ */
+const ESCALA_DA_FIGURA = 1.4;
 
 type P = [number, number];
 
@@ -548,7 +555,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <Pedra x={960} y={1300} largura={260} altura={90} cor={c.perto} />
             </>
           ),
-          figura: { x: 560, y: 1330, escala: 0.95, virada: 1, anda: [-18, -90], encolhe: 0.4 },
+          figura: { x: 556, y: 1262, escala: 0.95, virada: 1, anda: [-10, -48], encolhe: 0.35 },
         };
       }
       if (v === 2) {
@@ -773,12 +780,12 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
           ),
           perto: (
             <>
-              <path d={morro([[-200, 1300], [400, 1290], [800, 1304], [1290, 1296]])} fill={c.perto} />
-              <ellipse cx={660} cy={1290} rx={70 * fogo} ry={24 * fogo} fill={c.luz} opacity={0.35} />
-              <path d={`M640 1294 Q648 ${1262 - 10 * fogo} 660 ${1246 - 14 * fogo} Q672 ${1262 - 8 * fogo} 680 1294 Z`} fill={c.luz} opacity={0.9} />
+              <path d={morro([[-200, 1266], [400, 1256], [800, 1270], [1290, 1262]])} fill={c.perto} />
+              <ellipse cx={660} cy={1256} rx={70 * fogo} ry={24 * fogo} fill={c.luz} opacity={0.35} />
+              <path d={`M640 1260 Q648 ${1228 - 10 * fogo} 660 ${1212 - 14 * fogo} Q672 ${1228 - 8 * fogo} 680 1260 Z`} fill={c.luz} opacity={0.9} />
             </>
           ),
-          figura: { x: 760, y: 1296, escala: 0.9, virada: -1 },
+          figura: { x: 760, y: 1262, escala: 0.9, virada: -1 },
         };
       }
       const duna: P[] = [[-200, 1190], [100, 1160], [420, 1206], [700, 1170], [1000, 1140], [1290, 1180]];
@@ -970,7 +977,7 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
         t={t}
         x={f.x}
         y={f.y}
-        escala={f.escala}
+        escala={f.escala * ESCALA_DA_FIGURA}
         cor={misturar(c.perto, "#000000", 0.2)}
         // Uma borda de luz sempre (a pessoa se separa do fundo); forte no contraluz
         luz={c.luz}

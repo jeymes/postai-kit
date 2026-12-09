@@ -102,16 +102,17 @@ function composicaoDaCena(cenas: ReadonlyArray<Pick<CenaDaSilhueta, "cenario" | 
  * grande na última (o loop). 2ª rodada, 28/11/2026.
  */
 function presencaDoTitulo(linha: Tomada[], frame: number, tituloNoFim: boolean) {
-  const terceira = linha[2]?.inicio ?? Infinity;
+  // Com menos de 3 cenas o título fica (o Infinity no interpolate quebrava o render)
+  const terceira = linha[2]?.inicio;
   const ultima = linha[linha.length - 1];
   const volta = tituloNoFim && linha.length >= 3 ? interpolate(frame, [ultima.inicio - 4, ultima.inicio + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
-  return Math.max(volta, interpolate(frame, [terceira, terceira + 15], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  return Math.max(volta, terceira === undefined ? 1 : interpolate(frame, [terceira, terceira + 15], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
 }
 
 /** O quanto o título está grande (1) ou pequeno no alto (0) neste quadro */
 function grandezaDoTitulo(linha: Tomada[], frame: number, tituloNoFim: boolean) {
-  const segunda = linha[1]?.inicio ?? Infinity;
-  let g = interpolate(frame, [segunda, segunda + 20], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const segunda = linha[1]?.inicio;
+  let g = segunda === undefined ? 1 : interpolate(frame, [segunda, segunda + 20], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ultima = linha[linha.length - 1];
   if (tituloNoFim && linha.length >= 3) g = Math.max(g, interpolate(frame, [ultima.inicio, ultima.inicio + 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   return g;
