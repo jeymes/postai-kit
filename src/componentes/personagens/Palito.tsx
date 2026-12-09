@@ -21,7 +21,7 @@ import {
   type Visual,
 } from "./Boneco";
 import { Acessorio } from "./figurino";
-import { MaoDoObjetoContexto, maosDoObjeto, tabelaCompleta, type Momento2D } from "./movimento";
+import { CORPO_SENTADO, MaoDoObjetoContexto, maosDoObjeto, tabelaCompleta, type Momento2D } from "./movimento";
 
 // Estilo "palito": boneco de traço (cabeça redonda, corpo, braços e pernas de
 // linha grossa), no mesmo espaço do Boneco (viewBox -100 0 600 1000, cabeça em
@@ -233,7 +233,7 @@ export const Palito: React.FC<{
   const objeto = maosDoObjeto(maoDoObjeto, celular, estado.pose);
   const id = `luz-${semente}`;
   const descida = estado.descida * DESCIDA_SENTADO;
-  const sentado = estado.descida > 0.35;
+  const sentado = estado.descida > CORPO_SENTADO;
   const giro = `${espelhar ? "translate(400 0) scale(-1 1) " : ""}translate(200 0) scale(${corpo.virado.lado} 1) translate(-200 0)`;
   const enfeite = enfeiteDoPalito(visual);
   return (

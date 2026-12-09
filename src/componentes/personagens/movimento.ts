@@ -61,6 +61,11 @@ const NOVAS: Record<(typeof POSES_NOVAS)[number], PoseCompleta> = {
 
 /** A pose é de alguém sentado (com ou sem o celular)? */
 export const ehSentado = (pose?: string) => pose === "sentado" || pose === "sentado-livre";
+/**
+ * Da descida em diante (0 a 1), o corpo é desenhado sentado, sem as pernas. O Boneco, o Liso,
+ * o Palito e a poltrona do Conversa trocam no mesmo quadro (corpoSentadoAgora)
+ */
+export const CORPO_SENTADO = 0.35;
 
 /** A tabela do estilo (a do Boneco ou a do palito) com as poses novas */
 export function tabelaCompleta(tabela: TabelaDePoses, novas: Partial<Record<Pose2D, PoseCompleta>> = {}): Record<Pose2D, PoseCompleta> {
@@ -173,6 +178,15 @@ export function estadoAnimado(momentosDoRoteiro: Array<Momento | Momento2D>, fra
     treme,
   };
 }
+
+// Para a conta da descida os braços não importam: toda pose cai na `normal` desta tabela
+const SO_A_DESCIDA = { normal: { esq: [0, 0], dir: [0, 0] } } as unknown as Record<Pose2D, PoseCompleta>;
+/**
+ * O corpo está desenhado sentado neste quadro? A mesma conta do personagem (estadoAnimado), para
+ * o que fica em volta dele (a poltrona, o colo, o móvel) trocar junto com o desenho do corpo
+ */
+export const corpoSentadoAgora = (momentos: Array<Momento | Momento2D>, frame: number, fps: number) =>
+  momentos.length > 0 && estadoAnimado(momentos, frame, fps, SO_A_DESCIDA).descida > CORPO_SENTADO;
 
 /** Uma batida de gesto: sobe rápido e volta devagar (pico ~1 no quadro 4, some em ~16) */
 const batida = (t: number) => (t <= 0 ? 0 : (t / 4) * Math.exp(1 - t / 4));

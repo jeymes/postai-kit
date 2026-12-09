@@ -59,7 +59,7 @@ import {
   type Camera,
 } from "./conversa/direcao";
 import { TrocaDeCena } from "./conversa/TrocaDeCena";
-import { andarAgora, ehSentado, MaoDoObjetoContexto, type Momento2D } from "../componentes/personagens/movimento";
+import { andarAgora, corpoSentadoAgora, ehSentado, emOrdem, MaoDoObjetoContexto, type Momento2D } from "../componentes/personagens/movimento";
 import { POSES as POSES_DO_KIT } from "../componentes/personagens/Boneco";
 import { figurinoDe, numeroDoTexto, QUANTOS_FIGURINOS } from "../componentes/personagens/figurino";
 import { CamadaDaFala, ilustraSchema, palavrasDaNarracao, palavrasEstimadas } from "../componentes/ilustracao";
@@ -700,6 +700,56 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
   const andou = (indice: number) => andarAgora(pessoas[indice]?.comCartao ?? [], frame).x;
   /** Quanto alguém tinha andado num quadro (para planejar a câmera de cada fala) */
   const andouEm = (indice: number, quadro: number) => andarAgora(pessoas[indice]?.comCartao ?? [], quadro).x;
+  /**
+   * O corpo de alguém está desenhado sentado agora? A poltrona, o colo e o lugar atrás do móvel
+   * trocam no mesmo quadro que o desenho do corpo (antes trocavam na pose, com o corpo ainda de pé)
+   */
+  const sentadoAgora = (indice: number) => corpoSentadoAgora(pessoas[indice]?.comCartao ?? [], frame, fps);
+  // A poltrona de quem senta onde o cenário não tem móvel (26/11/2026). Desde 08/12/2026 ela fica
+  // no lugar o trecho inteiro em que a pessoa senta em algum momento ali, parada onde ela senta
+  // (atrás dela enquanto está de pé): antes só existia nos quadros da pose sentada, surgia do
+  // nada quando a pessoa sentava (o pior era o cair sentado) e sumia quando levantava.
+  // Calculado uma vez por vídeo: [pessoa] -> trechos { de, ate, centro }
+  const poltronas = React.useMemo(
+    () => {
+      // Os trechos de cada lugar (a troca só de dia/noite não muda o lugar)
+      const trechos = trocas
+        .filter((t, k) => k === 0 || t.cenario !== trocas[k - 1].cenario)
+        .map((t, k, lista) => ({
+          de: t.em,
+          ate: lista[k + 1]?.em ?? Infinity,
+          lugar: resolverCenario(t.cenario, props.cenariosProprios as CenarioProprio[] | undefined),
+        }));
+      return elenco.map((p, indice) => {
+        if (p.tipo === "criatura") return [];
+        const momentos = emOrdem(pessoas[indice]?.comCartao ?? []);
+        // Cada vez que senta: do momento em que a pose vira sentada até a próxima de pé
+        const vezes: Array<{ de: number; ate: number }> = [];
+        momentos.forEach((m, k) => {
+          const antes = ehSentado(momentos[k - 1]?.pose);
+          if (ehSentado(m.pose) && !antes) vezes.push({ de: m.em, ate: Infinity });
+          else if (!ehSentado(m.pose) && antes && vezes.length) vezes[vezes.length - 1].ate = m.em;
+        });
+        return trechos.flatMap(({ de, ate, lugar }) => {
+          if (cobertoPeloMovel(Boolean(lugar.Frente), lugar.nome, elenco.length, indice)) return [];
+          const aqui = vezes
+            .filter((v) => v.de < ate && v.ate > de)
+            .map((v) => {
+              const sentou = Math.max(v.de, de);
+              const levantou = Math.min(v.ate, ate);
+              // Onde ela fica sentada (depois de chegar ao assento)
+              return { de: sentou, ate: levantou, centro: lugares[indice].left + 270 + andouEm(indice, Math.min(sentou + 10, levantou - 1)) };
+            });
+          if (!aqui.length) return [];
+          // Senta sempre no mesmo lugar: a poltrona fica o trecho inteiro. Em lugares diferentes
+          // (andou entre uma vez e outra), cada vez tem a sua, só enquanto está sentada
+          return aqui.every((v) => Math.abs(v.centro - aqui[0].centro) < 30) ? [{ de, ate, centro: aqui[0].centro }] : aqui;
+        });
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as props do vídeo não mudam entre os quadros
+    [props],
+  );
   /** Em cada fala: alguém está andando em algum momento dela (do respiro antes dela até a próxima)? Uma vez por vídeo */
   const andandoPorFala = React.useMemo(
     () =>
@@ -868,7 +918,6 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
             }
             // Abraço: quem está na pose chega perto do outro (os dois andam até o meio) e volta
             // devagar (antes voltava num salto quando saía do abraço)
-            const agora = momentoAgora(comCartao, frame);
             const chegarPerto = elenco.length === 2 ? naPoseAgora(comCartao, "abraco", frame) * (indice === 0 ? 125 : -125) : 0;
             // O objeto na mão: sempre na mesma mão (a livre), entrando e saindo devagar
             const naMao = objetoNaMaoAgora(pegadas, momentos, frame, fps);
@@ -901,7 +950,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
                   // todos (28/11/2026: sozinho na cama, a cama cortava o corpo e as pernas sumiam)
                   zIndex:
                     TODOS_ATRAS_DA_FRENTE.includes(lugarAgora.nome) ||
-                    (ehSentado(agora?.pose) && cobertoPeloMovel(Boolean(Frente), lugarAgora.nome, elenco.length, indice))
+                    (sentadoAgora(indice) && cobertoPeloMovel(Boolean(Frente), lugarAgora.nome, elenco.length, indice))
                       ? 0
                       : 2,
                 }}
@@ -919,19 +968,22 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
               </CamadaDaFrente>
             </AbsoluteFill>
           )}
-          {/* Poltrona de quem está sentado sem a cama, o sofá ou o painel cobrindo as pernas */}
-          {elenco.map(({ id: quem, tipo }, indice) => {
-            if (tipo === "criatura") return null;
-            if (!ehSentado(poseAgora(quem))) return null;
-            if (cobertoPeloMovel(Boolean(Frente), lugarAgora.nome, elenco.length, indice)) return null;
-            return (
-              // Na frente da pessoa (que fica na frente do móvel do cenário, se houver)
-              <AbsoluteFill key={`poltrona-${quem}`} style={{ zIndex: 3 }}>
-                <CamadaDaFrente fundo={fundo}>
-                  <PoltronaNaFrente centro={lugares[indice].left + 270 + andou(indice)} subir={subirNoCartao} />
-                </CamadaDaFrente>
-              </AbsoluteFill>
-            );
+          {/* A poltrona de quem senta sem a cama, o sofá ou o painel cobrindo as pernas: fica no
+              lugar o trecho todo (ver `poltronas`); sentado, na frente da pessoa (cobre as pernas,
+              e ela fica na frente do móvel do cenário, se houver); de pé, atrás dela */}
+          {poltronas.flatMap((trechos, indice) => {
+            const sentado = sentadoAgora(indice);
+            // No QR do cartão do fim, a pessoa abre espaço e a poltrona vai junto
+            const noQr = afastarNoQr * afastarParaOQr(elenco.length, indice);
+            return trechos
+              .filter((t) => t.de <= frame && frame < t.ate)
+              .map((t) => (
+                <AbsoluteFill key={`poltrona-${elenco[indice].id}-${t.de}`} style={{ zIndex: sentado ? 3 : 1 }}>
+                  <CamadaDaFrente fundo={fundo}>
+                    <PoltronaNaFrente centro={t.centro + noQr} subir={subirNoCartao} />
+                  </CamadaDaFrente>
+                </AbsoluteFill>
+              ));
           })}
           {/* Os objetos de apoio de pé ao lado das pessoas (some quando entra o cartão do fim) */}
           {(!props.ctaFinal || frame < inicioDoCta) &&
@@ -956,14 +1008,13 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
           {/* No sofá e na poltrona não há cobertor: o colo e as pernas de quem está sentado ficam na frente do assento */}
           {elenco.map(({ id: quem, visual, tipo }, indice) => {
               if (tipo === "criatura") return null;
-              const agora = momentoAgora(momentosDaPessoa(quem), frame);
-              if (!ehSentado(agora?.pose)) return null;
+              if (!sentadoAgora(indice)) return null;
               const naPoltrona = !cobertoPeloMovel(Boolean(Frente), lugarAgora.nome, elenco.length, indice);
               if (lugarAgora.nome !== "sala" && !naPoltrona) return null;
               return (
                 <PernasNoSofa
                   key={`pernas-${quem}`}
-                  x={lugares[indice].left + 270 + andou(indice)}
+                  x={lugares[indice].left + 270 + andou(indice) + afastarNoQr * afastarParaOQr(elenco.length, indice)}
                   y={-subirNoCartao}
                   calca={visual?.calca}
                   sapato={visual?.sapato}

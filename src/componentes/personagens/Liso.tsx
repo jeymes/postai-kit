@@ -18,7 +18,7 @@ import {
   type Visual,
 } from "./Boneco";
 import { Acessorio, corDaManga, escurecerCor, Estampa, mangaComprida } from "./figurino";
-import { MaoDoObjetoContexto, maosDoObjeto } from "./movimento";
+import { CORPO_SENTADO, MaoDoObjetoContexto, maosDoObjeto } from "./movimento";
 
 // Estilo "liso": gente desenhada em formas lisas, sem contorno (cabeça redonda
 // com o cabelo por cima, tronco arredondado, braços grossos), o jeito dos
@@ -130,7 +130,7 @@ export const Liso: React.FC<PropsDoBoneco & { noite?: boolean }> = (props) => {
   const objeto = maosDoObjeto(maoDoObjeto, Boolean(celular.modo) && celular.escala > 0.5, estado.pose);
   const largura = altura * 0.6;
   const descida = estado.descida * DESCIDA_SENTADO;
-  const sentado = estado.descida > 0.35;
+  const sentado = estado.descida > CORPO_SENTADO;
   const costas = corpo.virado.costas;
   const giro = `${espelhar ? "translate(400 0) scale(-1 1) " : ""}translate(200 0) scale(${corpo.virado.lado} 1) translate(-200 0)`;
   const figurino = visual.figurino;

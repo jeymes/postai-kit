@@ -6,6 +6,7 @@ import { MarcaNaTesta } from "./MarcaNaTesta";
 import { Acessorio, CasacoDoBoneco, corDaManga, Estampa, mangaComprida, type Figurino } from "./figurino";
 import {
   andarAgora,
+  CORPO_SENTADO,
   estadoAnimado,
   MaoDoObjetoContexto,
   maosDoObjeto,
@@ -529,7 +530,7 @@ export const Boneco: React.FC<PropsDoBoneco> = (props) => {
   const { respira, inclina } = corpo;
   const largura = altura * 0.6;
   const descida = estado.descida * DESCIDA_SENTADO;
-  const sentado = estado.descida > 0.35;
+  const sentado = estado.descida > CORPO_SENTADO;
   const costas = corpo.virado.costas && !desenho;
   // Vira (o outro lado) em torno do meio do corpo; espelhar é o lugar (à direita, virado para o da esquerda)
   const giro = `${espelhar ? "translate(400 0) scale(-1 1) " : ""}translate(200 0) scale(${corpo.virado.lado} 1) translate(-200 0)`;
