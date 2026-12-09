@@ -476,8 +476,10 @@ if (peca.molde === "Mundo3D") {
   const ids = new Set((m.personagens ?? []).map((p) => p.id));
   const PLANOS = ["aberto", "medio-aberto", "medio", "close", "de-baixo", "por-cima", "ombro", "detalhe"];
   const AMBIENTES = ["campo", "deserto", "cidade", "aldeia", "moderno", "reino", "mar", "salao", "serra", "sertao", "europa"];
+  // As poses de estados e mudancas (as mesmas do POSES do src/moldes/Mundo3D.tsx); as ações vão além
+  const POSES_3D = ["normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "sentado", "apontando", "caido", "abraco"];
   const ACOES = [
-    "normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "sentado", "apontando", "caido", "abraco",
+    ...POSES_3D,
     "andar", "correr", "virar", "olhar", "olhar-cima", "olhar-baixo", "ajoelhar", "orar", "ajoelhar-orando", "levantar-bracos", "chorar", "acenar",
     "entregar", "abracar", "sentar", "levantar", "cair", "assustar", "cruzar-bracos", "mostrar", "apontar", "comemorar", "pensar", "explicar",
   ];
@@ -491,6 +493,18 @@ if (peca.molde === "Mundo3D") {
   if (cenas.length < 3) erro("roteirista", `só ${cenas.length} cena(s): um vídeo pede de 5 a 12`);
   if (cenas.length > 14) erro("roteirista", `${cenas.length} cenas: no máximo 14 (o vídeo passa de 1 minuto)`);
   if (tamanho(m.titulo) > 60) erro("roteirista", `título com ${tamanho(m.titulo)} letras (até 60, cabe em 4 linhas)`);
+  // O molde só aceita isto: antes o erro aparecia no render, com a voz já pronta (02/12 e 06/12/2026)
+  const elenco3d = m.personagens ?? [];
+  if (elenco3d.length > 4)
+    erro("roteirista", `${elenco3d.length} personagens: o Mundo 3D aceita até 4 (${elenco3d.map((p) => p.id).join(", ")}); quem sobra vira "multidao" ou sai da história`);
+  cenas.forEach((c, i) => {
+    for (const [quem, e] of Object.entries(c.estados ?? {}))
+      if (e?.pose && !POSES_3D.includes(e.pose))
+        erro("roteirista", `cena ${i + 1}: estados.${quem}.pose "${e.pose}" não existe (em estados vale só ${POSES_3D.join(", ")}; o resto é ação, em acoes)`);
+    for (const mu of c.mudancas ?? [])
+      if (mu.pose && !POSES_3D.includes(mu.pose))
+        erro("roteirista", `cena ${i + 1}: mudancas pose "${mu.pose}" não existe (vale só ${POSES_3D.join(", ")}; o resto é ação, em acoes)`);
+  });
   const presente = (id: string, n: number) => {
     const p = (m.personagens ?? []).find((x) => x.id === id);
     return !!p && (!p.cenas?.length || p.cenas.includes(n));
