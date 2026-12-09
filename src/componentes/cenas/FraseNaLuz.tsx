@@ -1,13 +1,16 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { cores, fontes } from "../../nucleo/marca";
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { cores, fontes, marca } from "../../nucleo/marca";
 import { FINAL_NA_LUZ, FPS } from "../../moldes/tempos";
 
 // "Frase na luz": cena final escura, um feixe de luz desce do alto e a frase
 // aparece grande na cor de destaque do canal, com brilho, palavra a palavra; a
 // linha menor embaixo (autor, referência, fonte); o personagem pode aparecer
-// no feixe; e o botão da chamada final do canal. Serve para qualquer estilo e
-// qualquer canal (o campo "final"). Dura quadrosDoFinal (moldes/tempos.ts).
+// no feixe; o logo da marca (se o canal tem logo) e o botão da chamada final do
+// canal, tudo na mesma cena (09/12/2026: a receita da Bíblia pede "versículo na luz,
+// referência embaixo, logo e botão", e sem o cartão do fim o logo não aparecia).
+// Serve para qualquer estilo e qualquer canal (o campo "final"). Dura
+// quadrosDoFinal (moldes/tempos.ts).
 
 /**
  * A voz do narrador lendo a frase na luz (o npm run narrar grava em final.narracao):
@@ -105,6 +108,22 @@ export const FraseNaLuz: React.FC<{ frase: string; linha?: string; botao?: strin
         )}
         {figura && (
           <div style={{ opacity: interpolate(frame, [2, 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), marginTop: 10 }}>{figura}</div>
+        )}
+        {marca.logo && (
+          <Img
+            src={marca.logo}
+            style={{
+              width: 130,
+              height: 130,
+              borderRadius: "50%",
+              objectFit: "cover",
+              background: "#FFFFFF",
+              border: `5px solid ${DOURADO}`,
+              boxShadow: `0 0 34px ${cor}66`,
+              opacity: interpolate(frame, [INICIO + 6 + palavras.length * PASSO, INICIO + 18 + palavras.length * PASSO], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+              scale: String(0.85 + 0.15 * spring({ frame: frame - INICIO - 6 - palavras.length * PASSO, fps, config: { damping: 14 } })),
+            }}
+          />
         )}
         {botao && (
           <div

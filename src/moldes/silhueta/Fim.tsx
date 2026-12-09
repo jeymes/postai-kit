@@ -114,6 +114,12 @@ export const FraseNaLuzDaSilhueta: React.FC<{ frase: string; linha?: string; bot
             <Versal texto={linha} cor={ouro} fio={ouro} tamanho={30} />
           </div>
         )}
+        {/* O logo do canal, se houver, entre a referência e o botão (a luz não tem o cartão do fim) */}
+        {marca.logo && (
+          <div style={{ ...sobe(40), width: 120, height: 120, borderRadius: "50%", border: `3px solid ${ouro}`, padding: 7, boxShadow: `0 0 40px ${ouro}40` }}>
+            <Img src={marca.logo} style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+          </div>
+        )}
         <div
           style={{
             ...sobe(48),
