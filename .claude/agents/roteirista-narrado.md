@@ -65,8 +65,9 @@ seguindo as regras de forma do `NARRADO.md`:
   do roteiro; simulação leva `"fonte": "Exemplo de cálculo"` e a fala diz que é um exemplo. Refaça cada conta antes de
   escrever (juros, porcentagem, soma das partes). Números no JSON sem aspas e com ponto (`35949.64`); na `fala`,
   como se lê ("trinta e cinco mil"). Use `em` com a palavra da fala em que o número é dito, quando ele vem no meio.
-  Nada de gráfico que a fala não explica, nem de número que só aparece no gráfico.
-- `encerramento`, `chamadaFinal` (a chamada do canal, do `canal-postai.md`), `capa` (`titulo`, `destaque`; a `foto` a pesquisadora escolhe) e `post` (`titulo`, `legenda`). Se
+  Nada de gráfico que a fala não explica, nem de número que só aparece no gráfico. Rótulos curtos (até umas 25
+  letras): os compridos saem com a letra menor.
+- `encerramento` (uma frase só, sem colar o nome do canal noutra frase: nada de "Já Caiu? a ficha?"), `chamadaFinal` (a chamada do canal, do `canal-postai.md`), `capa` (`titulo`, `destaque`; a `foto` a pesquisadora escolhe) e `post` (`titulo`, `legenda`). Se
   alguma foto veio do Unsplash, o fim da legenda leva o crédito de cada uma (ex.: `Fotos: Ana Souza e Lee Park no
   Unsplash.`); o `npm run conferir` confere.
 - `fontes`: a lista das páginas que você usou (`[{ "titulo", "url" }]`). Não aparece no vídeo; a checadora confere.

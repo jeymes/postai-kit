@@ -14,6 +14,7 @@ import {
   formatar,
   palavrasDo,
 } from "./numeros";
+import { ANTES_DA_FONTE, letraDosRotulos } from "./rotulos";
 import type { Grafico, NomeDoIcone } from "./schema";
 import { cresce, misturar, mola, textoSobre, type Tema } from "./tema";
 
@@ -499,7 +500,12 @@ const GBarras: React.FC<{ g: De<"barras">; c: Contexto }> = ({ g, c }) => {
     const xDe = (v: number) =>
       L0 + ((L1 - L0) * (v - escala.min)) / (escala.max - escala.min || 1);
     const zero = xDe(0);
-    const letra = Math.min(36, altura * 0.46);
+    // O rótulo fica à esquerda, centrado na barra: até 2 linhas, sem encostar no de cima e no de baixo
+    const larguraDoRotulo = L0 - 140 - 28;
+    const letra = letraDosRotulos(
+      itens.map((i) => ({ texto: i.rotulo, largura: larguraDoRotulo })),
+      { maior: Math.min(36, altura * 0.46), menor: 18, altura: altura - 8, entreLinhas: 1.05 },
+    );
     return (
       <div style={{ position: "absolute", inset: 0 }}>
         {itens.map((item, i) => {
@@ -515,13 +521,14 @@ const GBarras: React.FC<{ g: De<"barras">; c: Contexto }> = ({ g, c }) => {
                 style={{
                   position: "absolute",
                   left: 140,
-                  width: L0 - 140 - 28,
+                  width: larguraDoRotulo,
                   top: y,
                   height: altura * 0.72,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "flex-end",
                   textAlign: "right",
+                  textWrap: "balance",
                   fontFamily: c.texto,
                   fontWeight: forte(item) ? 700 : 500,
                   fontSize: letra,
@@ -590,8 +597,13 @@ const GBarras: React.FC<{ g: De<"barras">; c: Contexto }> = ({ g, c }) => {
     Y1 - ((Y1 - Y0) * (v - escala.min)) / (escala.max - escala.min || 1);
   const zero = yDe(0);
   const letraValor = Math.min(44, vaga * 0.26);
-  const letraRotulo = Math.min(32, vaga * 0.2);
   const base = escala.min < 0 ? Y1 : zero;
+  const topoDoRotulo = base + (escala.min < 0 ? 18 : 22);
+  // Embaixo da barra: até 2 linhas na vaga dela, acabando antes da linha da fonte
+  const letraRotulo = letraDosRotulos(
+    itens.map((i) => ({ texto: i.rotulo, largura: vaga - 8 })),
+    { maior: Math.min(32, vaga * 0.2), menor: 20, altura: ANTES_DA_FONTE - topoDoRotulo, entreLinhas: 1.12 },
+  );
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <div
@@ -649,8 +661,9 @@ const GBarras: React.FC<{ g: De<"barras">; c: Contexto }> = ({ g, c }) => {
                 position: "absolute",
                 left: cx - vaga / 2 + 4,
                 width: vaga - 8,
-                top: base + (escala.min < 0 ? 18 : 22),
+                top: topoDoRotulo,
                 textAlign: "center",
+                textWrap: "balance",
                 fontFamily: c.texto,
                 fontWeight: forte(item) ? 700 : 500,
                 fontSize: letraRotulo,
@@ -994,6 +1007,11 @@ const GComparacao: React.FC<{ g: De<"comparacao">; c: Contexto }> = ({
   const razao = menor > 0 ? maior / menor : 0;
   const iMaior = Math.abs(g.a.valor) >= Math.abs(g.b.valor) ? 0 : 1;
   const palavras = palavrasDo(c.idioma);
+  // O rótulo embaixo de cada lado (ao lado do ícone, se tiver): até 2 linhas, antes da linha da fonte
+  const letraDoRotulo = letraDosRotulos(
+    lados.map((l) => ({ texto: l.rotulo, largura: 640 - (l.icone ? 52 + 16 : 0) })),
+    { maior: 42, menor: 28, altura: ANTES_DA_FONTE - (BASE + 26), entreLinhas: 1.1 },
+  );
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <div
@@ -1068,10 +1086,11 @@ const GComparacao: React.FC<{ g: De<"comparacao">; c: Contexto }> = ({
                 style={{
                   fontFamily: c.texto,
                   fontWeight: forte ? 700 : 500,
-                  fontSize: 42,
+                  fontSize: letraDoRotulo,
                   lineHeight: 1.1,
                   color: forte ? tema.texto : tema.texto2,
                   textAlign: "center",
+                  textWrap: "balance",
                 }}
               >
                 {lado.rotulo}
@@ -1268,11 +1287,17 @@ const GEscala: React.FC<{ g: De<"escala">; c: Contexto }> = ({ g, c }) => {
     algum ? Boolean(g.itens[i].destaque) : g.itens[i].valor === maior;
   const BASE = 650;
   const VAO = 50;
+  // A vaga mínima de cada item (a do rótulo embaixo): 320 quando a linha tem lugar (até 4
+  // itens), senão o que couber, no mínimo 250
+  const vagaMinima = Math.max(
+    250,
+    Math.min(320, (1560 - VAO * (valores.length - 1)) / valores.length),
+  );
   // O raio pela área (círculo com o dobro do valor tem o dobro da área), cabendo na largura
   let rMax = 200;
   const raios = () =>
     valores.map((v) => Math.max(5, rMax * Math.sqrt(v / maior)));
-  const vagas = () => raios().map((r) => Math.max(2 * r, 250));
+  const vagas = () => raios().map((r) => Math.max(2 * r, vagaMinima));
   while (
     vagas().reduce((a, b) => a + b, 0) + VAO * (valores.length - 1) > 1560 &&
     rMax > 60
@@ -1287,6 +1312,15 @@ const GEscala: React.FC<{ g: De<"escala">; c: Contexto }> = ({ g, c }) => {
     x += v + VAO;
     return centro;
   });
+  // O rótulo usa a vaga e um pouco do vão (sobram 14 px entre um e outro); embaixo do número,
+  // até 2 linhas, acabando antes da linha da fonte
+  const larguraDoRotulo = (i: number) => vs[i] + VAO - 14;
+  const NUMERO = 46;
+  const topoDoTexto = BASE + 24 + NUMERO * 1.05 + 8;
+  const letraDoRotulo = letraDosRotulos(
+    g.itens.map((item, i) => ({ texto: item.rotulo, largura: larguraDoRotulo(i) })),
+    { maior: 30, menor: 22, altura: ANTES_DA_FONTE - topoDoTexto, entreLinhas: 1.15 },
+  );
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <div
@@ -1331,8 +1365,8 @@ const GEscala: React.FC<{ g: De<"escala">; c: Contexto }> = ({ g, c }) => {
             <div
               style={{
                 position: "absolute",
-                left: centros[i] - vs[i] / 2,
-                width: vs[i],
+                left: centros[i] - larguraDoRotulo(i) / 2,
+                width: larguraDoRotulo(i),
                 top: BASE + 24,
                 textAlign: "center",
                 opacity: mola(c.te, i * 6, 20),
@@ -1342,7 +1376,7 @@ const GEscala: React.FC<{ g: De<"escala">; c: Contexto }> = ({ g, c }) => {
                 style={{
                   fontFamily: c.numeros,
                   fontWeight: 800,
-                  fontSize: 46,
+                  fontSize: NUMERO,
                   lineHeight: 1.05,
                   color: forte(i) ? tema.destaque : tema.texto,
                   whiteSpace: "nowrap",
@@ -1356,10 +1390,11 @@ const GEscala: React.FC<{ g: De<"escala">; c: Contexto }> = ({ g, c }) => {
                 style={{
                   fontFamily: c.texto,
                   fontWeight: 500,
-                  fontSize: 30,
+                  fontSize: letraDoRotulo,
                   lineHeight: 1.15,
                   color: tema.texto2,
                   marginTop: 8,
+                  textWrap: "balance",
                 }}
               >
                 {item.rotulo}

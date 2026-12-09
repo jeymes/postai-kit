@@ -385,6 +385,9 @@ if (peca.molde === "Documentario") {
       aviso("pesquisadora-de-imagens", `${foto} fica na tela em ${vezes} cenas, contando as sem foto que continuam ela: ponha imagem em algumas dessas cenas`);
   if (!doc.encerramento) aviso("roteirista-narrado", "sem encerramento: o vídeo acaba na última cena");
   else if (tamanho(doc.encerramento) > 50) erro("roteirista-narrado", `encerramento com ${tamanho(doc.encerramento)} caracteres (até 50)`);
+  // "Já Caiu? a ficha?" (07/12/2026): o nome do canal colado numa frase deixa uma pergunta no meio, seguida de minúscula
+  else if (/[?!]\s+\p{Ll}/u.test(doc.encerramento))
+    erro("roteirista-narrado", `encerramento "${doc.encerramento}": depois de ? ou ! a frase recomeça com maiúscula. Não cole o nome do canal noutra frase (ex.: "Já Caiu? a ficha?"): escreva uma frase só`);
   if (!doc.capa?.titulo) erro("roteirista-narrado", "falta capa.titulo");
   else {
     if (palavras(doc.capa.titulo) > 4) erro("roteirista-narrado", `capa.titulo com ${palavras(doc.capa.titulo)} palavras (até 4, letra grande na capa)`);

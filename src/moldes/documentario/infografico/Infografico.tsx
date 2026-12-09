@@ -20,6 +20,7 @@ import { estimarPalavras, quadrosDaFala, TEMPOS } from "../../tempos";
 import { DesenhoDoGrafico, type Contexto } from "./graficos";
 import { Icone } from "./icones";
 import { formatar, normalizarPalavra, palavrasDo, textoDaFonte } from "./numeros";
+import { TOPO_DA_FONTE } from "./rotulos";
 import type { Grafico, NomeDoIcone } from "./schema";
 import { cresce, mola, NO_FIM, temaDo, textoSobre, type Tema } from "./tema";
 
@@ -132,7 +133,7 @@ const Conteudo: React.FC<{
           style={{
             position: "absolute",
             left: 160,
-            top: 826,
+            top: TOPO_DA_FONTE,
             display: "flex",
             alignItems: "center",
             gap: 14,
