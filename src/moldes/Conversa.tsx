@@ -257,7 +257,7 @@ export const conversaSchema = z.object({
     .optional()
     .describe("Personagens que só este episódio precisa: a designer desenha em canais/<canal>/convidados/<id>.json"),
   ctaInicial: z.string().max(60).optional().describe('Balão curto (até 36 caracteres, uma linha; acima de 28 a letra diminui) embaixo do título nos primeiros segundos, ex.: "Marca quem é assim 😂". Sem ele, não há balão'),
-  idioma: z.enum(["pt", "en", "es"]).optional().describe("O idioma do vídeo (o narrar grava): o botão do fim sai nele"),
+  idioma: z.enum(["pt", "en", "es", "it", "fr", "de"]).optional().describe("O idioma do vídeo (o narrar grava): o botão do fim sai nele"),
   musica: z
     .string()
     .optional()

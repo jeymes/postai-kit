@@ -44,10 +44,26 @@ export function porExtenso(n: number, feminino = false): string {
 const NUMEROS_EM_INGLES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred hundreds thousand thousands million millions billion billions and percent dollar dollars cent cents first second third fourth fifth sixth seventh eighth ninth tenth".split(" ");
 const NUMEROS_EM_ESPANHOL = "cero uno una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos mil millón millones y dólares dólar centavos".split(" ");
 
+// Italiano, francês e alemão (09/12/2026): as palavras-base dos números. O
+// Whisper devolve em algarismo; o número composto ("ventitré", "dreiundzwanzig")
+// pode sobrar como aviso, que a equipe já sabe ignorar quando é número.
+const NUMEROS_EM_ITALIANO = "zero uno una due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti trenta quaranta cinquanta sessanta settanta ottanta novanta cento mille mila milione milioni miliardo miliardi e per cento euro dollari".split(" ");
+const NUMEROS_EM_FRANCES = "zéro un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt trente quarante cinquante soixante cent cents mille million millions milliard milliards et pour euros euro dollars".split(" ");
+const NUMEROS_EM_ALEMAO = "null eins ein eine zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig hundert tausend million millionen milliarde milliarden und prozent euro dollar".split(" ");
+
+// O @ e o ponto do site, como a voz fala em cada língua
+const ARROBA_E_PONTO: Record<string, [string, string]> = {
+  en: ["at", "dot"],
+  es: ["arroba", "punto"],
+  it: ["chiocciola", "punto"],
+  fr: ["arobase", "point"],
+  de: ["at", "Punkt"],
+};
+
 const PALAVRAS_DE_NUMERO = new Set(
   [
     ...UNIDADES, ...DEZENAS, ...CENTENAS, "cem", "mil", "e", "reais", "real", "centavos", "centavo", "uma", "duas", "hora", "horas", "por", "cento",
-    ...NUMEROS_EM_INGLES, ...NUMEROS_EM_ESPANHOL,
+    ...NUMEROS_EM_INGLES, ...NUMEROS_EM_ESPANHOL, ...NUMEROS_EM_ITALIANO, ...NUMEROS_EM_FRANCES, ...NUMEROS_EM_ALEMAO,
   ]
     .filter(Boolean)
     .map((p) => normalizar(p)),
@@ -62,11 +78,10 @@ function falarPalavra(palavra: string, pronuncia: Record<string, string>, idioma
   const trocar = Object.entries(pronuncia).find(([de]) => de.toLowerCase() === miolo.toLowerCase());
   let m: RegExpMatchArray | null;
   if (trocar) falado = trocar[1];
-  // Em inglês e em espanhol a voz já lê números, horas e preços na língua dela:
+  // Nas outras línguas a voz já lê números, horas e preços na língua dela:
   // só o @ e o site viram palavras (o resto, em português, é deste arquivo)
   else if (idioma !== "pt") {
-    const arroba = idioma === "es" ? "arroba" : "at";
-    const ponto = idioma === "es" ? "punto" : "dot";
+    const [arroba, ponto] = ARROBA_E_PONTO[idioma] ?? ARROBA_E_PONTO.en;
     if ((m = miolo.match(/^@([\w.]+)$/))) falado = `${arroba} ${m[1].split(".").filter(Boolean).join(` ${ponto} `).replace(/_/g, " ")}`;
     else if ((m = miolo.match(/^(?:https?:\/\/)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?:\/\S*)?$/i)))
       falado = m[1].split(".").join(` ${ponto} `).replace(/-/g, " ");

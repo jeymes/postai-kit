@@ -166,7 +166,7 @@ export const documentarioSchema = z.object({
     .optional()
     .describe('A chamada do canal no cartão final (a do canal-postai.md), ex.: "Está lutando? Comente que a gente ora por você". Sem ela, só o encerramento e o botão'),
   estilo: estiloDoNarradoSchema,
-  idioma: z.enum(["pt", "en", "es"]).optional().describe("O idioma do vídeo (o narrar grava): o botão do fim sai nele"),
+  idioma: z.enum(["pt", "en", "es", "it", "fr", "de"]).optional().describe("O idioma do vídeo (o narrar grava): o botão do fim sai nele"),
 });
 
 export type Documentario = z.infer<typeof documentarioSchema>;

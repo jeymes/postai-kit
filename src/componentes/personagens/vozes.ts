@@ -1,5 +1,6 @@
 // Vozes do kit (sem import de runtime: o ferramentas/narrar.mts também lê
-// daqui). TODAS falam português, inglês e espanhol: o idioma vem do canal
+// daqui). TODAS falam português, inglês e espanhol (e italiano; francês e
+// alemão só pela voz do Google, ver "Outras línguas"): o idioma vem do canal
 // (.postai-idioma) ou do roteiro ("idioma"), e o narrar troca a voz-base pela
 // da língua (vozNoIdioma, no fim deste arquivo), mantendo o timbre. Em
 // português, o Kokoro tem uma voz feminina (pf_dora) e duas masculinas
@@ -57,18 +58,26 @@ export const VOZES_DO_ELENCO: Record<string, Voz> = {
 // Cada voz do catálogo é uma voz-base do português (pf_dora, pm_alex,
 // pm_santa), às vezes misturada com outra para dar o timbre. Em inglês e em
 // espanhol, a voz-base troca pela da língua e a mistura fica: o mesmo catálogo
-// serve às três línguas (o narrar.mts manda o idioma para a voz falar nele).
-export type IdiomaDaVoz = "pt" | "en" | "es";
-export const IDIOMAS_DA_VOZ: IdiomaDaVoz[] = ["pt", "en", "es"];
+// serve a todas as línguas (o narrar.mts manda o idioma para a voz falar nele).
+// Italiano, francês e alemão (09/12/2026): a voz do Google (Chirp 3 HD e
+// Gemini) fala os três. No Kokoro (a voz do PC) só o italiano tem voz de
+// homem e de mulher; francês e alemão pedem a voz do Google.
+export type IdiomaDaVoz = "pt" | "en" | "es" | "it" | "fr" | "de";
+export const IDIOMAS_DA_VOZ: IdiomaDaVoz[] = ["pt", "en", "es", "it", "fr", "de"];
+/** O nome de cada idioma em português, para as mensagens */
+export const NOME_DO_IDIOMA: Record<IdiomaDaVoz, string> = { pt: "português", en: "inglês", es: "espanhol", it: "italiano", fr: "francês", de: "alemão" };
+/** Os idiomas que o Kokoro (a voz local) fala */
+export const IDIOMAS_DO_KOKORO: IdiomaDaVoz[] = ["pt", "en", "es", "it"];
 
-const BASE_NO_IDIOMA: Record<Exclude<IdiomaDaVoz, "pt">, Record<string, string>> = {
+const BASE_NO_IDIOMA: Partial<Record<Exclude<IdiomaDaVoz, "pt">, Record<string, string>>> = {
   en: { pf_dora: "af_heart", pm_alex: "am_michael", pm_santa: "am_onyx" },
   es: { pf_dora: "ef_dora", pm_alex: "em_alex", pm_santa: "em_santa" },
+  it: { pf_dora: "if_sara", pm_alex: "im_nicola", pm_santa: "im_nicola" },
 };
 
 /** A voz (um nome do Kokoro ou uma mistura "a*0.5+b*0.5") falando no idioma pedido. */
 export function vozNoIdioma(voz: string, idioma: IdiomaDaVoz = "pt"): string {
   if (idioma === "pt") return voz;
-  const trocas = BASE_NO_IDIOMA[idioma];
+  const trocas = BASE_NO_IDIOMA[idioma] ?? {};
   return voz.replace(/\b(pf_dora|pm_alex|pm_santa)\b/g, (base) => trocas[base] ?? base);
 }

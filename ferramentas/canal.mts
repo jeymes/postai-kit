@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { exigirChave, ferramenta } from "./postai.ts";
 import { lerVozesDoCanal, nomeDoMotor } from "./voz/motor.ts";
 import { outroMotor } from "../src/componentes/personagens/vozesGoogle.ts";
+import { IDIOMAS_DA_VOZ, NOME_DO_IDIOMA, type IdiomaDaVoz } from "../src/componentes/personagens/vozes.ts";
 
 const pasta = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
 if (!pasta) {
@@ -94,7 +95,7 @@ try {
   try {
     const dark = pasta.replace(/\/+$/, "").endsWith("dark");
     const elenco = JSON.parse(await ferramenta("ver_elenco", dark ? { canal: "dark" } : {})) as {
-      // O idioma dos vídeos do canal (pt, en ou es): o narrar fala nele
+      // O idioma dos vídeos do canal (pt, en, es, it, fr ou de): o narrar fala nele
       idioma?: string;
       personagens: unknown[];
       estiloVisual?: { modelo: string; fundo: string };
@@ -111,9 +112,9 @@ try {
       console.log(`Estilo visual do Canal dark: ${limpo.modelo ?? "classico"}${limpo.letra ? `, letra ${limpo.letra}` : ""}${limpo.cor ? `, cor ${limpo.cor}` : ""}.`);
     }
     // O idioma do canal: o narrar.mts lê (a voz fala nele e o Whisper escuta nele)
-    const idioma = ["pt", "en", "es"].includes(elenco.idioma ?? "") ? (elenco.idioma as string) : "pt";
+    const idioma: IdiomaDaVoz = IDIOMAS_DA_VOZ.includes(elenco.idioma as IdiomaDaVoz) ? (elenco.idioma as IdiomaDaVoz) : "pt";
     writeFileSync(".postai-idioma", `${idioma}\n`);
-    console.log(`Idioma dos vídeos: ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]}.`);
+    console.log(`Idioma dos vídeos: ${NOME_DO_IDIOMA[idioma]}.`);
     // A voz do canal: o narrar.mts lê o vozes.json (Gemini ou Chirp 3 HD pelo Postaí, ou o
     // Kokoro local). Sem "vozes" (Postaí antigo), apaga o de antes: o narrar segue com o Kokoro,
     // nunca com a escolha de outra conta.

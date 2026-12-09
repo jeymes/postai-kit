@@ -124,5 +124,5 @@ test("jeito do Gemini: pelo molde, curto e no idioma", () => {
   assert.match(jeitoDaFala("Conversa", true), /narrador/);
   assert.match(jeitoDaFala("Documentario", true, "en"), /documentary/);
   for (const molde of ["Documentario", "Conversa", "Mundo3D"])
-    for (const idioma of ["pt", "en", "es"] as const) for (const n of [true, false]) assert.ok(jeitoDaFala(molde, n, idioma).length <= 200);
+    for (const idioma of ["pt", "en", "es", "it", "fr", "de"] as const) for (const n of [true, false]) assert.ok(jeitoDaFala(molde, n, idioma).length <= 200);
 });

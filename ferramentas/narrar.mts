@@ -52,7 +52,7 @@ import { alinhar, falar, type Ouvida } from "./voz/texto.ts";
 import { palavrasDificeis, pronunciasDoVideo } from "./voz/pronuncias.ts";
 import { PYTHON, RHUBARB } from "./voz/caminhos.ts";
 import { falaDoNarrador } from "../src/moldes/tempos.ts";
-import { IDIOMAS_DA_VOZ, VOZES, VOZES_DO_ELENCO, vozNoIdioma, type IdiomaDaVoz, type Voz } from "../src/componentes/personagens/vozes.ts";
+import { IDIOMAS_DA_VOZ, IDIOMAS_DO_KOKORO, NOME_DO_IDIOMA, VOZES, VOZES_DO_ELENCO, vozNoIdioma, type IdiomaDaVoz, type Voz } from "../src/componentes/personagens/vozes.ts";
 import {
   PADRAO_FEMININA,
   PADRAO_MASCULINA,
@@ -289,7 +289,7 @@ if (google) {
     const faltam = faltamNo(motor);
     const gasto = gastoNo(motor);
     console.log(
-      `Narrando ${faltam.length} fala(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} no ${nomeDoMotor(motor)} com a voz ${[...new Set(faltam.map((f) => f.voz))].join(", ")}` +
+      `Narrando ${faltam.length} fala(s) em ${NOME_DO_IDIOMA[idioma]} no ${nomeDoMotor(motor)} com a voz ${[...new Set(faltam.map((f) => f.voz))].join(", ")}` +
         ` (${gasto.pedidos} trecho(s) novo(s), ${gasto.letras} letras${gasto.pedidos < faltam.reduce((s, f) => s + f.trechos.length, 0) ? "; o resto já estava guardado" : ""})...`,
     );
     try {
@@ -358,6 +358,12 @@ if (google) {
   resultados = JSON.parse(resposta.stdout);
   console.log(`Voz do Google: ${nomeDoMotor(motorFinal)} no vídeo inteiro.`);
 } else {
+  if (!IDIOMAS_DO_KOKORO.includes(idioma)) {
+    console.error(
+      `A voz do PC (Kokoro) não fala ${NOME_DO_IDIOMA[idioma]}. Para vídeos em ${NOME_DO_IDIOMA[idioma]}, o canal precisa da voz do Google (Chirp 3 HD ou Gemini): escolha em Configurar > Vozes no Postaí e rode o npm run canal de novo.`,
+    );
+    process.exit(1);
+  }
   pendentes = todas
     .map((cena, indice) => {
       if (!cena.fala) return null;
@@ -376,7 +382,7 @@ if (google) {
     process.exit(0);
   }
 
-  console.log(`Narrando ${pendentes.length} fala(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} com a voz ${[...new Set(pendentes.map((p) => p.voz))].join(", ")}...`);
+  console.log(`Narrando ${pendentes.length} fala(s) em ${NOME_DO_IDIOMA[idioma]} com a voz ${[...new Set(pendentes.map((p) => p.voz))].join(", ")}...`);
   const temporaria = mkdtempSync(join(tmpdir(), "narrar-"));
   const pedido = join(temporaria, "pedido.json");
   writeFileSync(
@@ -458,7 +464,7 @@ if (avisos.length) {
   console.log("\nConfira (pode ser pronúncia errada). Se for, ajuste em \"pronuncia\" e narre de novo:");
   console.log(avisos.join("\n"));
   if (idioma !== "pt")
-    console.log(`\nA voz fala ${{ en: "inglês", es: "espanhol" }[idioma]} de verdade (voz nativa da língua): estes avisos são só diferenças do que o Whisper escreveu (nome próprio, número, sigla). Nunca pare o vídeo por eles; corrija só a palavra que estiver errada.`);
+    console.log(`\nA voz fala ${NOME_DO_IDIOMA[idioma]} de verdade (voz nativa da língua): estes avisos são só diferenças do que o Whisper escreveu (nome próprio, número, sigla). Nunca pare o vídeo por eles; corrija só a palavra que estiver errada.`);
 } else console.log("A conferência não achou diferença entre o roteiro e o que a voz disse.");
 
 // Na rotina da nuvem (com o passe do Postaí), o ponto do vídeo é guardado aqui,

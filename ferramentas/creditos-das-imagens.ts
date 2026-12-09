@@ -65,6 +65,9 @@ const TEXTOS = {
   pt: { rotulo: "Imagens", dominio: "obras em domínio público", ia: "ilustrações geradas com IA", e: "e" },
   en: { rotulo: "Images", dominio: "public domain works", ia: "AI-generated illustrations", e: "and" },
   es: { rotulo: "Imágenes", dominio: "obras de dominio público", ia: "ilustraciones generadas con IA", e: "y" },
+  it: { rotulo: "Immagini", dominio: "opere di pubblico dominio", ia: "illustrazioni generate con l'IA", e: "e" },
+  fr: { rotulo: "Images", dominio: "œuvres du domaine public", ia: "illustrations générées par IA", e: "et" },
+  de: { rotulo: "Bilder", dominio: "gemeinfreie Werke", ia: "KI-generierte Illustrationen", e: "und" },
 } as const;
 
 const emLista = (itens: string[], e: string) => (itens.length <= 1 ? itens.join("") : `${itens.slice(0, -1).join(", ")} ${e} ${itens[itens.length - 1]}`);
@@ -93,6 +96,6 @@ export function linhaDeCreditos(fontes: Fonte[], idioma = "pt"): string | null {
 /** Troca a linha "Imagens: ..." da legenda pela montada (ou põe no fim, se não houver) */
 export function comCreditos(legenda: string, linha: string | null): string {
   if (!linha) return legenda;
-  const padrao = /^[ \t]*(Imagens|Images|Imágenes)\s*:.*$/im;
+  const padrao = /^[ \t]*(Imagens|Images|Imágenes|Immagini|Bilder)\s*:.*$/im;
   return padrao.test(legenda) ? legenda.replace(padrao, linha) : `${legenda.trimEnd()}\n\n${linha}`;
 }

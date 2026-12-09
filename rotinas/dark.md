@@ -33,7 +33,7 @@ Não faça commit nem push: o registro fica no Postaí. Se a narração parar co
 
 Resposta final curta, em português do Brasil: título, tipo de vídeo, duração, quantas imagens e o resultado do envio.
 
-IDIOMA: todas as vozes do kit falam português, inglês e espanhol (voz nativa de cada língua). Nunca pare um vídeo dizendo que o kit não tem voz no idioma do canal; avisos de pronúncia em inglês ou espanhol são só diferenças do Whisper.
+IDIOMA: todas as vozes do kit falam português, inglês, espanhol, italiano, francês e alemão (voz nativa de cada língua; francês e alemão só com a voz do Google, que é a da nuvem). Nunca pare um vídeo dizendo que o kit não tem voz no idioma do canal; avisos de pronúncia fora do português são só diferenças do Whisper.
 
 IMAGENS: nunca pare o vídeo por falta de foto (acervo bloqueado, 429, nada achado). A cena sem foto continua a imagem da anterior, que fica mais tempo na tela. Só a cena 1 precisa de imagem; o vídeo só não sai com mais de 2/3 das cenas sem imagem.
 

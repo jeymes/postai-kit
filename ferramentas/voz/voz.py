@@ -2,7 +2,8 @@
 # quem chama é o ferramentas/narrar.mts.
 #
 # Entrada: um JSON com {"voz", "velocidade", "idioma"?, "falas": [{"texto", "saida", "voz"?}]}.
-# "idioma": pt (padrão), en ou es: a língua que a voz fala e que o Whisper escuta.
+# "idioma": pt (padrão), en, es, it, fr ou de: a língua que a voz fala e que o Whisper escuta
+# (o Kokoro fala pt, en, es e it; francês e alemão só chegam aqui prontos, pelo --escutar).
 # A voz pode ser uma só ("pf_dora") ou a mistura de várias, com o peso de cada
 # uma ("pf_dora*0.6+if_sara*0.4"): dá timbres diferentes, falando no idioma
 # pedido. Uma fala com "voz" própria usa a dela (um personagem por voz).
@@ -52,8 +53,8 @@ def voz_de(kokoro, nome):
 
 
 # A língua de cada idioma no Kokoro e no Whisper
-LINGUA_DO_KOKORO = {"pt": "pt-br", "en": "en-us", "es": "es"}
-LINGUA_DO_WHISPER = {"pt": "pt", "en": "en", "es": "es"}
+LINGUA_DO_KOKORO = {"pt": "pt-br", "en": "en-us", "es": "es", "it": "it", "fr": "fr-fr"}
+LINGUA_DO_WHISPER = {"pt": "pt", "en": "en", "es": "es", "it": "it", "fr": "fr", "de": "de"}
 
 
 def escutar(whisper, amostras, taxa, idioma="pt"):

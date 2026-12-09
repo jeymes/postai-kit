@@ -2,9 +2,9 @@
 // es: 1234,56), a unidade no lugar certo (R$ antes, % depois), a escala dos
 // eixos com números redondos e o "mil", "mi", "bi" dos eixos. Sem React.
 
-export type IdiomaDoNumero = "pt" | "en" | "es";
+export type IdiomaDoNumero = "pt" | "en" | "es" | "it" | "fr" | "de";
 
-const LOCAL: Record<IdiomaDoNumero, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
+const LOCAL: Record<IdiomaDoNumero, string> = { pt: "pt-BR", en: "en-US", es: "es-ES", it: "it-IT", fr: "fr-FR", de: "de-DE" };
 const localDo = (idioma?: string) => LOCAL[(idioma as IdiomaDoNumero) in LOCAL ? (idioma as IdiomaDoNumero) : "pt"];
 
 const formatos = new Map<string, Intl.NumberFormat>();
@@ -94,6 +94,9 @@ export const PALAVRAS = {
   pt: { fonte: "Fonte", emCada: "em cada", capitulo: "Capítulo", mais: "mais", vs: "VS" },
   en: { fonte: "Source", emCada: "in every", capitulo: "Chapter", mais: "more", vs: "VS" },
   es: { fonte: "Fuente", emCada: "de cada", capitulo: "Capítulo", mais: "más", vs: "VS" },
+  it: { fonte: "Fonte", emCada: "su", capitulo: "Capitolo", mais: "più", vs: "VS" },
+  fr: { fonte: "Source", emCada: "sur", capitulo: "Chapitre", mais: "plus", vs: "VS" },
+  de: { fonte: "Quelle", emCada: "von", capitulo: "Kapitel", mais: "mehr", vs: "VS" },
 } as const;
 export const palavrasDo = (idioma?: string) => PALAVRAS[(idioma as IdiomaDoNumero) in PALAVRAS ? (idioma as IdiomaDoNumero) : "pt"];
 

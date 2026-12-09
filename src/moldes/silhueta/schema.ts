@@ -131,7 +131,7 @@ export const silhuetaSchema = z.object({
     })
     .optional(),
   post: z.object({ titulo: z.string().optional(), legenda: z.string().optional() }).passthrough().optional(),
-  idioma: z.enum(["pt", "en", "es"]).optional(),
+  idioma: z.enum(["pt", "en", "es", "it", "fr", "de"]).optional(),
 });
 
 export type SilhuetaProps = z.infer<typeof silhuetaSchema>;

@@ -130,21 +130,30 @@ const JEITOS = {
     pt: "Narre como num documentário: voz calma, firme e pausada, sem dramatizar.",
     en: "Narrate like a documentary: calm, steady and unhurried voice, no drama.",
     es: "Narra como en un documental: voz tranquila, firme y pausada, sin dramatizar.",
+    it: "Narra come in un documentario: voce calma, ferma e pacata, senza drammatizzare.",
+    fr: "Raconte comme dans un documentaire : voix calme, posée et sans hâte, sans dramatiser.",
+    de: "Sprich wie in einer Dokumentation: ruhige, feste und gelassene Stimme, ohne Dramatik.",
   },
   narrador: {
     pt: "Conte como narrador, de um jeito natural e envolvente, sem exagero.",
     en: "Tell it as a narrator, natural and engaging, without overdoing it.",
     es: "Cuéntalo como narrador, de forma natural y cercana, sin exagerar.",
+    it: "Raccontalo come un narratore, in modo naturale e coinvolgente, senza esagerare.",
+    fr: "Raconte-le comme un narrateur, de façon naturelle et captivante, sans en faire trop.",
+    de: "Erzähle es wie ein Erzähler, natürlich und fesselnd, ohne zu übertreiben.",
   },
   personagem: {
     pt: "Fale de um jeito natural e expressivo, como numa conversa de verdade, sem exagero.",
     en: "Speak in a natural, expressive way, like a real conversation, without overdoing it.",
     es: "Habla de forma natural y expresiva, como en una conversación real, sin exagerar.",
+    it: "Parla in modo naturale ed espressivo, come in una vera conversazione, senza esagerare.",
+    fr: "Parle de façon naturelle et expressive, comme dans une vraie conversation, sans en faire trop.",
+    de: "Sprich natürlich und ausdrucksstark, wie in einem echten Gespräch, ohne zu übertreiben.",
   },
 } as const;
 
 /** O jeito do Gemini para a fala: pelo molde e por quem fala. */
-export function jeitoDaFala(molde: string | undefined, doNarrador: boolean, idioma: "pt" | "en" | "es" = "pt"): string {
+export function jeitoDaFala(molde: string | undefined, doNarrador: boolean, idioma: keyof typeof JEITOS.narrador = "pt"): string {
   if (molde === "Documentario") return JEITOS.documentario[idioma];
   return (doNarrador ? JEITOS.narrador : JEITOS.personagem)[idioma];
 }

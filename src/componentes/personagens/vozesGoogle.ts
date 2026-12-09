@@ -1,7 +1,7 @@
 // Vozes do Google (sem import de runtime: o ferramentas/narrar.mts também lê
 // daqui). O Gemini TTS e o Chirp 3 HD (Google Cloud) têm as MESMAS 30 vozes,
 // pelo nome: a reserva de um canal usa a mesma voz no outro motor (decisão do
-// dono, 27/11/2026). Todas falam português, inglês e espanhol.
+// dono, 27/11/2026). Todas falam português, inglês, espanhol, italiano, francês e alemão.
 //
 // O canal escolhe a voz de cada personagem no Postaí (vozGoogle no elenco) e a
 // do narrador (vozes.narrador, em canais/<canal>/vozes.json). Quando faltar, o
