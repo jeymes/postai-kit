@@ -26,3 +26,24 @@ export function avisoDeDuracao(segundosDoVideo: number, segundosDeFala: number, 
     `Passa de 120%: corte ou junte cenas antes do render`
   );
 }
+
+/**
+ * Quanto cortar quando o vídeo passa de 130% do alvo do canal (07/12/2026: com só o
+ * aviso de 120%, um vídeo saiu com 137% dos 8 min): para ficar em uns 115%, em segundos,
+ * em palavras (no ritmo da voz deste roteiro) e em cenas (a duração média de uma cena,
+ * com o respiro). Null até 130%.
+ */
+export function corteDaDuracao(o: { segundosDoVideo: number; segundosDeFala: number; palavras: number; cenas: number; minutos: number }): string | null {
+  const alvo = o.minutos * 60;
+  if (o.segundosDoVideo <= alvo * 1.3) return null;
+  const cortar = o.segundosDoVideo - alvo * 1.15;
+  const porPalavra = o.segundosDeFala / Math.max(1, o.palavras);
+  const porCena = o.segundosDoVideo / Math.max(1, o.cenas);
+  const palavras = Math.round(cortar / porPalavra / 10) * 10;
+  return (
+    `o vídeo sai com ${minSeg(o.segundosDoVideo)} (${Math.round((o.segundosDoVideo / alvo) * 100)}% dos ${o.minutos} min do canal; ` +
+    `as falas somam ${minSeg(o.segundosDeFala)}, mais uns 0,7 s de respiro em cada uma das ${o.cenas} cenas e o cartão final). ` +
+    `Passa de 130%: corte uns ${Math.round(cortar)} s antes do render (umas ${palavras} palavras, ou umas ${Math.ceil(cortar / porCena)} cenas inteiras)`
+  );
+}
+

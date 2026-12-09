@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
 import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa, quadrosDoFinal } from "../src/moldes/tempos.ts";
 import { VOZES, VOZES_DO_ELENCO } from "../src/componentes/personagens/vozes.ts";
-import { avisoDeDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
+import { avisoDeDuracao, corteDaDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
 import { palavrasDificeis, pronunciasDoVideo } from "./voz/pronuncias.ts";
 import { graficoSchema, ICONES, TIPOS_DE_GRAFICO } from "../src/moldes/documentario/infografico/schema.ts";
 import { normalizarPalavra } from "../src/moldes/documentario/infografico/numeros.ts";
@@ -342,8 +342,11 @@ if (peca.molde === "Documentario") {
   {
     const falas = longas.reduce((soma, c) => soma + (c.narracao?.duracaoSeg ? Number(c.narracao.duracaoSeg) : quadrosDaFala({ fala: c.fala }) / FPS), 0);
     const video = duracaoDoMolde("Documentario", doc as unknown as Record<string, unknown>) / FPS;
+    // Acima de 130% trava (o aviso sozinho deixou sair um vídeo com 137%); de 120% a 130%, avisa
+    const corte = corteDaDuracao({ segundosDoVideo: video, segundosDeFala: falas, palavras: total, cenas: longas.length, minutos });
     const longo = avisoDeDuracao(video, falas, minutos);
-    if (longo) aviso("roteirista-narrado", longo);
+    if (corte) erro("roteirista-narrado", corte);
+    else if (longo) aviso("roteirista-narrado", longo);
   }
   const capitulos = longas.filter((c) => c.capitulo);
   if (!longas[0]?.capitulo) erro("roteirista-narrado", "a cena 1 precisa abrir um capítulo (vira o 00:00 da descrição)");

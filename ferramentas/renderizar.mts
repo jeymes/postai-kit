@@ -24,7 +24,7 @@ import { basename, join } from "node:path";
 import { arquivosDaPeca, comCreditos, fontesDosArquivos, linhaDeCreditos } from "./creditos-das-imagens.ts";
 import { duracaoDoMolde, FPS, iniciosDasCenas, MOLDES_3D, MOLDES_DE_VIDEO, QUADROS_DA_IMAGEM, quadrosDaPrevia } from "../src/moldes/tempos.ts";
 import { escolherFimDo3D, proximoEpisodio } from "../src/moldes/mundo3d/fim.ts";
-import { avisoDeDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
+import { avisoDeDuracao, corteDaDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
 import { fonte3dDesatualizada, prepararFonte3d } from "./fonte-3d.mts";
 import { quadrosQuebrados } from "./quadros-quebrados.mts";
 import { tirarImagens, type Imagem } from "./varias-imagens.mts";
@@ -338,7 +338,9 @@ function avisarDuracao() {
   if (!minutos) return;
   const cenas = (props.cenas ?? []) as Array<{ fala?: string; narracao?: { duracaoSeg?: number } }>;
   const falas = cenas.reduce((soma, c) => soma + Number(c.narracao?.duracaoSeg ?? 0), 0);
-  const aviso = avisoDeDuracao(duracaoDoMolde(molde, props) / FPS, falas, minutos);
+  const video = duracaoDoMolde(molde, props) / FPS;
+  const palavras = cenas.reduce((soma, c) => soma + (c.fala ?? "").split(/\s+/).filter(Boolean).length, 0);
+  const aviso = corteDaDuracao({ segundosDoVideo: video, segundosDeFala: falas, palavras, cenas: cenas.length, minutos }) ?? avisoDeDuracao(video, falas, minutos);
   if (aviso) console.log(`AVISO  ${aviso}`);
 }
 
