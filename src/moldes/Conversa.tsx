@@ -8,6 +8,7 @@ import { resolverCenario, type CenarioProprio } from "../componentes/cenarios/Ce
 import { HoraEmDestaque, Notificacao } from "../componentes/cenas/Notificacao";
 import { TRACO, type FormaDaBoca, type Momento, type Palavra } from "../componentes/personagens/Boneco";
 import { ELENCO } from "../componentes/personagens/elenco";
+import { expressaoSchema, type Expressao } from "../componentes/personagens/expressoes";
 import { PENTEADOS, type Desenho, type Visual } from "../componentes/personagens/Boneco";
 import { Legendas, type Legenda } from "../componentes/texto/Legendas";
 import { Texto } from "../componentes/texto/Texto";
@@ -42,7 +43,6 @@ import {
   camposDeDirecaoDoTopo,
   enquadrar,
   eventosDasAcoes,
-  EXPRESSOES_DO_ROTEIRO,
   momentoAgora,
   montarMomentos,
   naPoseAgora,
@@ -72,10 +72,9 @@ import { CamadaDosRotulos, rotulosSchema } from "../componentes/rotulos";
 
 // As poses: as de sempre e, desde 27/11/2026, apontando, ombros, bracos-cruzados, acenando, maos-juntas e queixo
 const POSES = POSES_DO_ROTEIRO;
-const EXPRESSOES = EXPRESSOES_DO_ROTEIRO;
 const nomesDosSons = Object.keys(SONS) as [TipoSom, ...TipoSom[]];
 
-const estadoSchema = z.object({ pose: z.enum(POSES), expressao: z.enum(EXPRESSOES) });
+const estadoSchema = z.object({ pose: z.enum(POSES), expressao: expressaoSchema });
 type Estado = z.infer<typeof estadoSchema>;
 
 const cor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "cor em #RRGGBB");
@@ -146,9 +145,9 @@ export const conversaSchema = z.object({
   cartaoFinal: z
     .object({
       pose: z.enum(POSES).optional(),
-      expressao: z.enum(EXPRESSOES).optional(),
+      expressao: expressaoSchema.optional(),
       estados: z
-        .record(z.string(), z.object({ pose: z.enum(POSES).optional(), expressao: z.enum(EXPRESSOES).optional() }))
+        .record(z.string(), z.object({ pose: z.enum(POSES).optional(), expressao: expressaoSchema.optional() }))
         .optional()
         .describe('Por pessoa, pelo id, ex.: o vilão bravo, de mão na cintura, enquanto a heroína comemora: {"vilao": {...}}'),
     })
@@ -1371,7 +1370,7 @@ export const CapaConversa: React.FC<CapaDaConversa> = (props) => {
 
 // Ficha do personagem: 4 jeitos lado a lado, para a designer-de-personagens
 // conferir o desenho (npx remotion still FichaDoPersonagem ... --props=...).
-const SITUACOES_DA_FICHA: Array<{ nome: string; pose: (typeof POSES)[number]; expressao: (typeof EXPRESSOES)[number]; falando?: boolean }> = [
+const SITUACOES_DA_FICHA: Array<{ nome: string; pose: (typeof POSES)[number]; expressao: Expressao; falando?: boolean }> = [
   { nome: "normal", pose: "normal", expressao: "neutra" },
   { nome: "falando", pose: "explicando", expressao: "feliz", falando: true },
   { nome: "comemorando", pose: "comemorando", expressao: "radiante" },

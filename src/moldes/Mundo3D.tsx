@@ -8,6 +8,7 @@ import { SONS, Som, type TipoSom } from "../componentes/audio/Som";
 import { BalaoDeChamada } from "../componentes/cenas/ChamadaAnimada";
 import { FraseNaLuz, VozDoFinal } from "../componentes/cenas/FraseNaLuz";
 import type { Visual } from "../componentes/personagens/Boneco";
+import { EXPRESSOES, expressaoSchema } from "../componentes/personagens/expressoes";
 import type { Momento2D, Pose2D } from "../componentes/personagens/movimento";
 import { Palito } from "../componentes/personagens/Palito";
 import { paginar } from "../componentes/texto/paginar";
@@ -58,11 +59,10 @@ import { duracaoDoMolde, FPS, MUNDO3D, quadrosDoFinal } from "./tempos";
 // fala, cada um com a sua); os passos, o rangido e o estalo, do npm run sons:mundo.
 
 const POSES = ["normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "sentado", "apontando", "caido", "abraco"] as const;
-const EXPRESSOES = ["neutra", "feliz", "radiante", "preocupada", "surpresa", "brava", "sem-graca", "medo", "aliviada"] as const;
 const CHAPEUS = ["coroa", "capacete", "faixa"] as const;
 const estadoSchema = z.object({
   pose: z.enum(POSES).describe('"apontando": o braço esticado para a frente; "caido": tomba e fica deitado no chão'),
-  expressao: z.enum(EXPRESSOES),
+  expressao: expressaoSchema,
   ate: z
     .tuple([z.number(), z.number()])
     .optional()
@@ -120,7 +120,7 @@ const acaoSchema = z.object({
   acao: z.enum(ACOES),
   ate: z.tuple([z.number(), z.number()]).optional().describe("andar/correr: [x, z] para onde vai"),
   para: z.string().optional().describe('Id de quem recebe (entregar), de quem abraça (abracar), para onde olha ou vira ("costas", "frente", "cima", "baixo" ou um id)'),
-  expressao: z.enum(EXPRESSOES).optional(),
+  expressao: expressaoSchema.optional(),
   objeto: z.enum(OBJETOS).optional().describe("entregar: o objeto que passa de mão (sem isso, o que está na mão)"),
 });
 
@@ -164,7 +164,7 @@ export const mundo3dSchema = z.object({
               em: z.number().min(0).describe("Segundos desde o começo da cena"),
               quem: z.string().describe('Id do personagem ou "multidao"'),
               pose: z.enum(POSES),
-              expressao: z.enum(EXPRESSOES),
+              expressao: expressaoSchema,
             }),
           )
           .optional()

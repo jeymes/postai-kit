@@ -25,6 +25,7 @@ import { rotulosSchema } from "../src/componentes/rotulos/schema.ts";
 import { conferirRotulos } from "../src/componentes/rotulos/tempo.ts";
 import { acharPalavra, palavrasEstimadas } from "../src/componentes/ilustracao/tempo.ts";
 import { LIMITES_DA_SILHUETA, silhuetaSchema } from "../src/moldes/silhueta/schema.ts";
+import { EXPRESSOES, expressaoDoRoteiro } from "../src/componentes/personagens/expressoes.ts";
 
 const arquivo = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
 if (!arquivo || !existsSync(arquivo)) {
@@ -471,15 +472,16 @@ if (peca.molde === "Documentario") {
 // combinações que davam defeito na tela (objeto na mão com as duas mãos ocupadas,
 // plano "ombro" sem ninguém, troca de lugar rápida demais).
 if (peca.molde === "Mundo3D") {
-  type Acao3D = { quem?: string; em?: string | number; acao?: string; ate?: [number, number]; para?: string; objeto?: string };
+  type Acao3D = { quem?: string; em?: string | number; acao?: string; ate?: [number, number]; para?: string; objeto?: string; expressao?: string };
   type Cena3D = {
     fala?: string;
     quem?: string;
     plano?: string;
     foco?: string;
     lugar?: string;
-    estados?: Record<string, { pose?: string; ate?: [number, number] }>;
-    mudancas?: Array<{ em?: number; quem?: string; pose?: string }>;
+    estados?: Record<string, { pose?: string; expressao?: string; ate?: [number, number] }>;
+    mudancas?: Array<{ em?: number; quem?: string; pose?: string; expressao?: string }>;
+    multidao?: { expressao?: string };
     acoes?: Acao3D[];
     camera?: { cortar?: boolean };
     narracao?: { duracaoSeg?: number; legendas?: Array<{ texto: string }> };
@@ -532,6 +534,15 @@ if (peca.molde === "Mundo3D") {
     for (const mu of c.mudancas ?? [])
       if (mu.pose && !POSES_3D.includes(mu.pose))
         erro("roteirista", `cena ${i + 1}: mudancas pose "${mu.pose}" não existe (vale só ${POSES_3D.join(", ")}; o resto é ação, em acoes)`);
+    // A expressão sem desenho nem parecida ("triste" vira preocupada) quebrava no render (09/12/2026)
+    const expressoes: Array<[string, string | undefined]> = [
+      ...Object.entries(c.estados ?? {}).map(([quem, e]): [string, string | undefined] => [`estados.${quem}`, e?.expressao]),
+      ...(c.mudancas ?? []).map((mu): [string, string | undefined] => ["mudancas", mu.expressao]),
+      ...(c.acoes ?? []).map((a): [string, string | undefined] => ["acoes", a.expressao]),
+      ["multidao", c.multidao?.expressao],
+    ];
+    for (const [onde, expressao] of expressoes)
+      if (expressao && !expressaoDoRoteiro(expressao)) erro("roteirista", `cena ${i + 1}: ${onde}: expressão "${expressao}" não existe (vale ${EXPRESSOES.join(", ")})`);
   });
   const presente = (id: string, n: number) => {
     const p = (m.personagens ?? []).find((x) => x.id === id);
@@ -1000,12 +1011,14 @@ cenas.forEach((cena, i) => {
     for (const id of ids) {
       const e = estadoNa(cena, id);
       if (e?.pose) posesPorPessoa.set(id, e.pose);
+      if (e?.expressao && !expressaoDoRoteiro(e.expressao)) erro("diretora-de-arte", `cena ${i + 1}: estados.${id}: expressão "${e.expressao}" não existe (${EXPRESSOES.join(", ")})`);
     }
     const legendas = linha2d[i].palavras.map((w) => normalizar(w.texto));
     for (const a of cena.acoes ?? []) {
       if (!a.quem || !ids.includes(a.quem)) erro("diretora-de-arte", `cena ${i + 1}: ação de "${a.quem}", que não está no elenco (${ids.join(", ")})`);
       if (!a.pose && !a.acao && !a.expressao) erro("diretora-de-arte", `cena ${i + 1}: ação sem pose, acao nem expressao (em "${a.em}")`);
       if (a.pose && !(POSES_DO_ROTEIRO as readonly string[]).includes(a.pose)) erro("diretora-de-arte", `cena ${i + 1}: pose "${a.pose}" não existe (${POSES_DO_ROTEIRO.join(", ")})`);
+      if (a.expressao && !expressaoDoRoteiro(a.expressao)) erro("diretora-de-arte", `cena ${i + 1}: expressão "${a.expressao}" não existe (${EXPRESSOES.join(", ")})`);
       if (a.acao && !(ACOES as readonly string[]).includes(a.acao)) erro("diretora-de-arte", `cena ${i + 1}: acao "${a.acao}" não existe (${ACOES.join(", ")})`);
       const alvo = normalizar(a.em ?? "");
       const achou =

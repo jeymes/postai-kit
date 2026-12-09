@@ -32,7 +32,8 @@ const BOCA_ESCURA = "#5A1F2B";
 const LINGUA = "#E0607A";
 const BOCHECHA = "#FF8FA3";
 
-export type Expressao = "neutra" | "feliz" | "radiante" | "preocupada" | "surpresa" | "brava" | "sem-graca" | "medo" | "aliviada";
+import type { Expressao } from "./expressoes";
+export type { Expressao };
 export type Pose =
   | "normal"
   | "cintura"

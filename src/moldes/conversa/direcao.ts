@@ -2,9 +2,10 @@ import { Easing, interpolate, spring } from "remotion";
 import { z } from "zod";
 import type { Expressao, Momento, Palavra } from "../../componentes/personagens/Boneco";
 import { MAOS_OCUPADAS, type Momento2D, type Pose2D } from "../../componentes/personagens/movimento";
-import { ACOES, EXPRESSOES_DO_ROTEIRO, normalizar, PLANOS, POSES_DO_ROTEIRO, type Acao, type Troca } from "./regras2d";
+import { ACOES, normalizar, PLANOS, POSES_DO_ROTEIRO, type Acao, type Troca } from "./regras2d";
 export { ACOES, EXPRESSOES_DO_ROTEIRO, MINIMO_NO_CENARIO, normalizar, PLANOS, POSES_DO_ROTEIRO, trocasDeCenario, type Troca } from "./regras2d";
 import type { TipoDeApoio } from "../../componentes/objetos/ObjetosDeApoio";
+import { expressaoSchema } from "../../componentes/personagens/expressoes";
 import { CAMERA_ABERTA, dentro, type Camera } from "./enquadramento";
 
 // A direção do episódio 2D (27/11/2026): as ações na palavra exata, a câmera viva,
@@ -19,7 +20,7 @@ export const acaoSchema = z.object({
     .describe('A palavra da fala em que a ação acontece, como está escrita (a primeira vez que ela aparece; "inicio" = antes da 1ª palavra, "fim" = depois da última)'),
   vez: z.number().int().min(1).optional().describe("Se a palavra aparece mais de uma vez: qual delas (1 = a primeira)"),
   pose: z.enum(POSES_DO_ROTEIRO).optional(),
-  expressao: z.enum(EXPRESSOES_DO_ROTEIRO).optional(),
+  expressao: expressaoSchema.optional(),
   acao: z.enum(ACOES).optional().describe("Uma ação: pegar/guardar/baixar o celular, cair sentado, levantar, andar, virar, ficar de costas, pular, tremer"),
 });
 export type AcaoDoRoteiro = z.infer<typeof acaoSchema>;

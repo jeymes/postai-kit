@@ -1,5 +1,5 @@
-// As regras do 2D sem dependência nenhuma (27/11/2026): o molde (direcao.ts) e a
-// conferência (ferramentas/conferir.mts, que roda no Node) usam as mesmas listas e contas.
+// As regras do 2D sem React (27/11/2026): o molde (direcao.ts) e a conferência
+// (ferramentas/conferir.mts, que roda no Node) usam as mesmas listas e contas.
 
 export const POSES_DO_ROTEIRO = [
   "normal",
@@ -20,7 +20,7 @@ export const POSES_DO_ROTEIRO = [
   "queixo",
   "sentado-livre",
 ] as const;
-export const EXPRESSOES_DO_ROTEIRO = ["neutra", "feliz", "radiante", "preocupada", "surpresa", "brava", "sem-graca", "medo", "aliviada"] as const;
+export { EXPRESSOES as EXPRESSOES_DO_ROTEIRO } from "../../componentes/personagens/expressoes.ts";
 
 export const ACOES = [
   "pegar-celular",
