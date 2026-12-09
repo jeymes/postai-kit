@@ -158,7 +158,9 @@ const detalhes = args.includes("--detalhes");
 const naNuvem = Boolean(process.env.KIT_NAVEGADOR);
 let navegadorDoRemotion = naNuvem && !args.includes("--navegador-da-maquina");
 // Só para teste do render em blocos: a próxima chamada finge que o navegador fechou
+// (no começo, sem fazer nada; ou no fim, depois de fazer o bloco inteiro)
 let fingirNavegadorFechado = false;
+let fingirFechouNoFim = false;
 function rodarRemotion(comando: string[]): SpawnSyncReturns<string> {
   if (fingirNavegadorFechado) {
     fingirNavegadorFechado = false;
@@ -171,13 +173,18 @@ function rodarRemotion(comando: string[]): SpawnSyncReturns<string> {
     delete env.KIT_NAVEGADOR;
     extra.push("--ignore-certificate-errors");
   }
-  return spawnSync("npx", ["remotion", ...comando, ...gl, ...extra, `--props=${arquivoDeProps}`], {
+  const r = spawnSync("npx", ["remotion", ...comando, ...gl, ...extra, `--props=${arquivoDeProps}`], {
     stdio: detalhes ? "inherit" : "pipe",
     encoding: "utf8",
     maxBuffer: 512 * 1024 * 1024,
     shell: process.platform === "win32",
     env,
   });
+  if (fingirFechouNoFim) {
+    fingirFechouNoFim = false;
+    return { ...r, status: 1, stderr: `${r.stderr ?? ""}\nProtocolError: Protocol error (Target.closeTarget): Target closed (falha de teste, KIT_TESTE_FECHA_NO_FIM)` };
+  }
+  return r;
 }
 
 /**
@@ -186,6 +193,12 @@ function rodarRemotion(comando: string[]): SpawnSyncReturns<string> {
  * tenta de novo com metade das abas (e de novo, até 1 aba) antes de desistir.
  */
 const navegadorFechou = (saida: string) => /Target closed|Target\.closeTarget|No target with given id/i.test(saida);
+/**
+ * O bloco do vídeo longo com os quadros e o som inteiros: o navegador pode fechar só
+ * na hora de sair, com o trabalho pronto (o "Target.closeTarget" é o pedido de fechar
+ * a aba). Antes o kit jogava o bloco fora e fazia de novo, com menos abas, à toa.
+ */
+let blocoInteiro: (() => boolean) | null = null;
 function renderComReserva(abas: number, ...comando: string[]) {
   // Se o navegador fechar de novo, continua baixando as abas (metade a cada vez,
   // até 1) antes de desistir: com metade só, a memória ainda podia não bastar.
@@ -208,6 +221,10 @@ function renderComReserva(abas: number, ...comando: string[]) {
     }
     if (r.status === 0) return atual;
     const saida = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+    if (navegadorFechou(saida) && blocoInteiro?.()) {
+      console.log("O navegador fechou só no fim, com o bloco inteiro (quadros e som conferidos): segue sem refazer.");
+      return atual;
+    }
     if (atual > 1 && navegadorFechou(saida)) {
       const menos = Math.max(1, Math.floor(atual / 2));
       console.log(`O navegador do render fechou no meio (memória?). Tentando de novo com ${menos} abas em vez de ${atual}.`);
@@ -462,11 +479,13 @@ function colarVinheta(video: string, { largura, altura }: { largura: number; alt
  * Vale para o Documentario e para todo vídeo de mais de 3 min; --inteiro faz
  * do jeito antigo, de uma vez. --bloco=N (ou KIT_BLOCO_SEG) muda o tamanho do
  * bloco em segundos. Teste: KIT_TESTE_FALHA_BLOCO=2,5 finge que o navegador
- * fechou na primeira tentativa desses blocos.
+ * fechou na primeira tentativa desses blocos; KIT_TESTE_FECHA_NO_FIM=2 faz o bloco e
+ * finge que o navegador fechou na saída (o bloco inteiro segue sem refazer).
  */
 const BLOCO_SEG = Math.max(1, Number(args.find((arg) => arg.startsWith("--bloco="))?.split("=")[1] ?? process.env.KIT_BLOCO_SEG) || 90);
 const AMOSTRAS_POR_SEG = 48000;
 const blocosDeTeste = new Set((process.env.KIT_TESTE_FALHA_BLOCO ?? "").split(",").map(Number).filter(Boolean));
+const blocosQueFechamNoFim = new Set((process.env.KIT_TESTE_FECHA_NO_FIM ?? "").split(",").map(Number).filter(Boolean));
 
 function ff(programa: "ffmpeg" | "ffprobe", ...argumentos: string[]) {
   return spawnSync("npx", ["remotion", programa, "-v", "error", ...argumentos], {
@@ -525,12 +544,15 @@ function renderizarBlocos(blocos: Bloco[], abas: number, qualidade: string[]): n
     rmSync(parcialV, { force: true });
     rmSync(parcialA, { force: true });
     if (blocosDeTeste.delete(bloco.numero)) fingirNavegadorFechado = true;
+    if (blocosQueFechamNoFim.delete(bloco.numero)) fingirFechouNoFim = true;
+    blocoInteiro = () => blocoPronto({ ...bloco, video: parcialV, som: parcialA });
     // Se um bloco precisou de menos abas, os seguintes já começam com menos
     atual = renderComReserva(
       atual,
       "render", molde, parcialV, "--codec=h264", ...deVideo,
       `--frames=${bloco.de}-${bloco.ate}`, `--separate-audio-to=${parcialA}`, "--enforce-audio-track",
     );
+    blocoInteiro = null;
     renameSync(parcialV, bloco.video);
     renameSync(parcialA, bloco.som);
     if (!blocoPronto(bloco)) {
