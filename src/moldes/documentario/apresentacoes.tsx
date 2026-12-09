@@ -86,6 +86,8 @@ export const Fita: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
 
 /** Quanto o recorte ocupa da tela e onde fica o canto dele (o meio, antes da pose) */
 const CAIXA = { esquerda: 0.15, topo: 0.12, largura: 0.7, altura: 0.76 };
+/** A altura do vídeo longo (1920×1080), para saber onde o papel fica na tela */
+const ALTURA_DA_TELA = 1080;
 /** Quadros da chegada do recorte (deslize) e das tiras */
 const CHEGADA = 15;
 
@@ -122,12 +124,26 @@ const chegaEmTiras = (indice: number) => indice % 3 === 2;
 const escalaDoPapel = (t: number) => 0.98 + 0.03 * t;
 const zoomDaFoto = (t: number) => 1.04 + 0.08 * t;
 
+/**
+ * Quanto a foto inteira desce dentro do papel para o alto dela (já no maior zoom, t = 1)
+ * ficar abaixo de `topoLivre` (px do alto da tela). A foto ocupa o papel menos a margem
+ * de 22 px; o zoom cresce em volta do meio dela.
+ */
+function descerDaFoto(topoLivre: number, yDoPapel: number) {
+  const topoDaFoto = CAIXA.topo * ALTURA_DA_TELA + yDoPapel + 22;
+  const altura = CAIXA.altura * ALTURA_DA_TELA - 44;
+  const cresce = (zoomDaFoto(1) - 1) / 2;
+  return Math.max(0, Math.ceil((topoLivre - topoDaFoto + cresce * altura) / (1 + cresce)) + 12);
+}
+
 /** A imagem de uma cena anterior, que fica por baixo do recorte novo */
 export interface RecorteDeBaixo {
   src: string;
   indice: number;
   inteira?: boolean;
   foco?: [number, number];
+  /** A imagem inteira desce até aqui (px do alto da tela): a legenda no alto fica livre */
+  topoLivre?: number;
 }
 
 /** As linhas rasgadas entre as tiras (em % do recorte): a mesma linha fecha uma tira e abre a outra */
@@ -161,9 +177,16 @@ const PapelDaColagem: React.FC<{
   /** Mais um pouco para fora (o de baixo se afasta devagar enquanto o novo fica: parallax) */
   deriva?: number;
   tremido?: { x: number; y: number; giro: number };
+  /** Imagem inteira com a legenda no alto: a foto começa abaixo desta linha (px do alto da tela) */
+  topoLivre?: number;
   children?: React.ReactNode;
-}> = ({ src, indice, filtro, t, inteira, foco, chegada = 1, sombra = 0, saida = 0, deriva = 0, tremido, children }) => {
+}> = ({ src, indice, filtro, t, inteira, foco, chegada = 1, sombra = 0, saida = 0, deriva = 0, tremido, topoLivre = 0, children }) => {
   const pose = poseDoRecorte(indice);
+  // A imagem inteira (retrato em pé) enche a altura do papel: com a legenda no alto, a legenda
+  // ficava na cabeça da figura (08/12/2026). A foto desce dentro do papel até embaixo da legenda
+  // (o papel fica onde está; em volta, a própria foto desfocada), contando o maior zoom da foto
+  // (cresce para o meio) e 12 px para o papel torto e o tremido.
+  const descer = inteira && topoLivre ? descerDaFoto(topoLivre, pose.y) : 0;
   const semente = `recorte-${indice}`;
   const borda = useMemo(() => bordaRasgada(semente), [semente]);
   const bordaDaFoto = useMemo(() => bordaRasgada(`${semente}-foto`, 26, 1.1), [semente]);
@@ -198,7 +221,8 @@ const PapelDaColagem: React.FC<{
           style={{
             position: "relative",
             width: "100%",
-            height: "100%",
+            height: descer ? `calc(100% - ${descer}px)` : "100%",
+            ...(descer ? { top: descer } : {}),
             objectFit: inteira ? "contain" : "cover",
             ...(foco && !inteira ? { objectPosition: `${foco[0]}% ${foco[1]}%`, transformOrigin: `${foco[0]}% ${foco[1]}%` } : {}),
             scale: String(zoomDaFoto(t)),
@@ -372,7 +396,9 @@ export const Recorte: React.FC<{
   inicio?: number;
   /** Quadros que a palavra e o detalhe esperam (o cartão do capítulo sair): eles entram depois dele */
   esperar?: number;
-}> = ({ src, duracao, indice, filtro, destaque, ritmo, inteira, parada, detalhe, palavra, fonte, foco, debaixo = [], inicio = 0, esperar = 0 }) => {
+  /** Imagem inteira com a legenda no alto: a foto começa abaixo desta linha (px do alto da tela) */
+  topoLivre?: number;
+}> = ({ src, duracao, indice, filtro, destaque, ritmo, inteira, parada, detalhe, palavra, fonte, foco, debaixo = [], inicio = 0, esperar = 0, topoLivre }) => {
   const frameReal = useCurrentFrame();
   // O papel "respira" como animação quadro a quadro (stop-motion): o movimento
   // anda de 3 em 3 quadros e cada passo tem um tremido leve
@@ -420,13 +446,24 @@ export const Recorte: React.FC<{
           t={tAntes}
           inteira={deDuasAtras.inteira}
           foco={deDuasAtras.foco}
+          topoLivre={deDuasAtras.topoLivre}
           sombra={1}
           deriva={1}
           saida={interpolate(frame, [2, SAIDA_DO_DE_BAIXO - 4], [0, 1], preso)}
         />
       )}
       {anterior && !parada && (
-        <PapelDaColagem src={anterior.src} indice={anterior.indice} filtro={filtro} t={tAntes} inteira={anterior.inteira} foco={anterior.foco} sombra={sombraNova} deriva={deriva} />
+        <PapelDaColagem
+          src={anterior.src}
+          indice={anterior.indice}
+          filtro={filtro}
+          t={tAntes}
+          inteira={anterior.inteira}
+          foco={anterior.foco}
+          topoLivre={anterior.topoLivre}
+          sombra={sombraNova}
+          deriva={deriva}
+        />
       )}
       {/* Linha vermelha da reportagem, ligando o recorte à borda (com o detalhe ampliado, a seta faz esse papel) */}
       {!(detalhe && !inteira) && (
@@ -443,7 +480,7 @@ export const Recorte: React.FC<{
           />
         </svg>
       )}
-      <PapelDaColagem src={src} indice={indice} filtro={filtro} t={t} inteira={inteira} foco={detalhe ? undefined : foco} chegada={chegada} tremido={tremido}>
+      <PapelDaColagem src={src} indice={indice} filtro={filtro} t={t} inteira={inteira} foco={detalhe ? undefined : foco} chegada={chegada} tremido={tremido} topoLivre={topoLivre}>
         {/* O círculo de marca-texto em volta do detalhe, desenhado à mão */}
         {detalhe && !inteira && (
           <div style={{ position: "absolute", inset: 0, opacity: pecas }}>
@@ -764,6 +801,13 @@ export const FundoDeLousa: React.FC = () => (
  * Lousa: a imagem vira um desenho a giz (só os traços claros, com grão) sobre o
  * quadro-negro, revelado da esquerda para a direita como se fosse desenhado.
  */
+/** A margem da lousa (90 px em cima e embaixo); com `topoLivre`, o desenho começa abaixo dele mesmo no zoom de 1,05 */
+function paddingDaLousa(topoLivre: number) {
+  if (topoLivre <= 90) return "90px 140px";
+  const folga = Math.ceil(((ALTURA_DA_TELA - 90 - topoLivre) * (1 - 1 / 1.05)) / 2);
+  return `${topoLivre + folga}px 140px ${90 + folga}px`;
+}
+
 export const Giz: React.FC<{
   src: string;
   duracao: number;
@@ -773,7 +817,9 @@ export const Giz: React.FC<{
   parada?: boolean;
   /** Onde está o que importa na imagem ([x, y] em %): o corte fica em volta dele */
   foco?: [number, number];
-}> = ({ src, duracao, indice, ritmo, inteira, parada, foco }) => {
+  /** Imagem inteira com a legenda no alto: o desenho começa abaixo desta linha (px do alto da tela) */
+  topoLivre?: number;
+}> = ({ src, duracao, indice, ritmo, inteira, parada, foco, topoLivre = 0 }) => {
   const posicao = foco && !inteira ? `${foco[0]}% ${foco[1]}%` : undefined;
   const frame = useCurrentFrame();
   const t = (parada ? 1 : interpolate(frame, [0, duracao], [0, 1], { extrapolateRight: "clamp", easing: cinema })) * ritmo;
@@ -801,7 +847,8 @@ export const Giz: React.FC<{
           <feComposite in="traco" in2="buracos" operator="in" />
         </filter>
       </svg>
-      <AbsoluteFill style={{ padding: "90px 140px", alignItems: "center", justifyContent: "center" }}>
+      {/* Imagem inteira com a legenda no alto: o desenho começa embaixo dela, contando o zoom de 5% */}
+      <AbsoluteFill style={{ padding: paddingDaLousa(inteira ? topoLivre : 0), alignItems: "center", justifyContent: "center" }}>
         <div
           style={{
             position: "relative",

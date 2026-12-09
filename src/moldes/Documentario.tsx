@@ -201,6 +201,9 @@ const cinema = Easing.bezier(0.45, 0, 0.55, 1);
 
 const movimentoDa = (cena: Cena, indice: number) => cena.movimento ?? MOVIMENTOS[indice % MOVIMENTOS.length];
 
+/** O maior zoom leve da imagem inteira: o "afastar" começa em 1,18, e a inteira usa 40% do zoom */
+const ZOOM_MAXIMO_DA_INTEIRA = 1 + (1.18 - 1) * 0.4;
+
 /** Foto em tela cheia com zoom e deslize lentos (ken burns), do começo ao fim da cena. `parada`: fica no fim do movimento (a cena anterior, na mistura) */
 const FotoEmMovimento: React.FC<{
   src: string;
@@ -213,7 +216,9 @@ const FotoEmMovimento: React.FC<{
   ritmo?: number;
   /** Onde está o que importa, em % da imagem: o corte e o zoom ficam em volta dele */
   foco?: [number, number];
-}> = ({ src, duracao, movimento, inteira, parada, filtro = "none", ritmo = 1, foco = [50, 50] }) => {
+  /** Imagem inteira com a legenda no alto: a imagem começa abaixo desta linha (px do alto da tela) */
+  topoLivre?: number;
+}> = ({ src, duracao, movimento, inteira, parada, filtro = "none", ritmo = 1, foco = [50, 50], topoLivre = 0 }) => {
   const frame = useCurrentFrame();
   const t = (parada ? 1 : interpolate(frame, [0, duracao], [0, 1], { extrapolateRight: "clamp", easing: cinema })) * ritmo;
   const escala =
@@ -230,13 +235,17 @@ const FotoEmMovimento: React.FC<{
     // Retrato ou mapa: a imagem inteira no meio, com zoom bem leve, e ela mesma desfocada no fundo,
     // quase com o brilho dela (30/11/2026: com brightness 0,45 os lados viravam faixas cinza-escuras)
     const leve = 1 + (escala - 1) * 0.4;
+    // Com a legenda no alto, a caixa da imagem começa embaixo dela e encolhe o tanto do maior
+    // zoom leve (1,072, no "afastar"), para o zoom nunca subir a imagem até a legenda
+    const topo = Math.max(40, topoLivre);
+    const folga = topoLivre ? Math.ceil(((1040 - topo) * (1 - 1 / ZOOM_MAXIMO_DA_INTEIRA)) / 2) : 0;
     return (
       <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
         <Img
           src={arquivo(src)}
           style={{ width: "100%", height: "100%", objectFit: "cover", filter: `blur(40px) brightness(${BRILHO_DOS_LADOS}) saturate(1.1) ${filtro === "none" ? "" : filtro}`, scale: "1.15" }}
         />
-        <AbsoluteFill style={{ padding: "40px 0", alignItems: "center", justifyContent: "center" }}>
+        <AbsoluteFill style={{ padding: `${topo + folga}px 0 ${40 + folga}px`, alignItems: "center", justifyContent: "center" }}>
           <Img
             src={arquivo(src)}
             style={{ height: "100%", maxWidth: "90%", objectFit: "contain", transform: `scale(${leve})`, boxShadow: "0 30px 90px rgba(0,0,0,0.6)", filter: filtro }}
@@ -276,7 +285,9 @@ const ImagemDaCena: React.FC<{
   inicio?: number;
   /** Colagem: quadros que a palavra e o detalhe esperam o cartão do capítulo sair */
   esperar?: number;
-}> = ({ cena, indice, duracao, ap, parada, debaixo, inicio, esperar }) => {
+  /** Imagem inteira com a legenda no alto: a imagem começa abaixo desta linha (topoLivreDa) */
+  topoLivre?: number;
+}> = ({ cena, indice, duracao, ap, parada, debaixo, inicio, esperar, topoLivre }) => {
   const foto = cena.foto as string;
   if (cena.rota)
     return (
@@ -300,10 +311,22 @@ const ImagemDaCena: React.FC<{
         debaixo={debaixo}
         inicio={inicio}
         esperar={esperar}
+        topoLivre={topoLivre}
       />
     );
   if (ap.apresentacao === "giz")
-    return <Giz src={foto} duracao={duracao} indice={indice} ritmo={ap.ritmo} inteira={cena.inteira} parada={parada} foco={cena.foco ? pontoDoFoco(cena.foco) : undefined} />;
+    return (
+      <Giz
+        src={foto}
+        duracao={duracao}
+        indice={indice}
+        ritmo={ap.ritmo}
+        inteira={cena.inteira}
+        parada={parada}
+        foco={cena.foco ? pontoDoFoco(cena.foco) : undefined}
+        topoLivre={topoLivre}
+      />
+    );
   return (
     <FotoEmMovimento
       src={foto}
@@ -314,6 +337,7 @@ const ImagemDaCena: React.FC<{
       filtro={ap.filtro}
       ritmo={ap.ritmo}
       foco={pontoDoFoco(cena.foco)}
+      topoLivre={topoLivre}
     />
   );
 };
@@ -437,12 +461,12 @@ function comImagem(cenas: Cena[], indice: number): Cena {
  * também no começo de capítulo). Sem elas (cena de vídeo ou de mapa de um dos
  * lados), a cena entra do jeito de sempre, misturando.
  */
-function recortesDeBaixo(cenas: Cena[], indice: number): RecorteDeBaixo[] | undefined {
+function recortesDeBaixo(cenas: Cena[], indice: number, topoLivreDe: (c: Cena) => number = () => 0): RecorteDeBaixo[] | undefined {
   const daCena = (j: number): RecorteDeBaixo | undefined => {
     if (j < 0) return undefined;
     const c = comImagem(cenas, j);
     if (!c.foto || c.video || c.rota) return undefined;
-    return { src: c.foto, indice: j, inteira: c.inteira, foco: c.detalhe || !c.foco ? undefined : pontoDoFoco(c.foco) };
+    return { src: c.foto, indice: j, inteira: c.inteira, foco: c.detalhe || !c.foco ? undefined : pontoDoFoco(c.foco), topoLivre: topoLivreDe(c) };
   };
   const cena = comImagem(cenas, indice);
   const anterior = daCena(indice - 1);
@@ -479,6 +503,22 @@ const FalaDoQuadro: React.FC<{ cena: Cena; props: Documentario; ap: Aparencia }>
     </>
   ) : null;
 
+/**
+ * Onde a legenda começa (px do alto). No alto, fica embaixo do texto do canto (data, lugar)
+ * e da palavra recortada da Colagem: na mesma faixa, os dois se encostavam (30/11/2026)
+ */
+const topoDaLegendaDa = (cena: Cena, colagem: boolean) => (!cena.legendaNoAlto ? 920 : cena.texto || (colagem && cena.palavra) ? 230 : 110);
+
+/**
+ * A imagem inteira (retrato em pé, mapa) ocupa a altura toda: com a legenda no alto, a
+ * legenda ficava em cima da cabeça da figura (08/12/2026, recabitas). Nessas cenas a
+ * imagem começa embaixo da faixa da legenda: até onde (px do alto) fica livre; 0 nas outras.
+ */
+function topoLivreDa(cena: Cena, props: Documentario, ap: Aparencia) {
+  if (!cena.inteira || !cena.legendaNoAlto || !props.legendas || !cena.narracao || cena.rota || cena.video) return 0;
+  return topoDaLegendaDa(cena, ap.apresentacao === "recorte") + Math.ceil(ap.legenda.tamanho * (1.15 + (ap.legenda.caixa ? 0.4 : 0))) + 24;
+}
+
 const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Documentario; ap: Aparencia; inicio?: number; duracao: number }> = ({
   indice,
   props,
@@ -492,7 +532,8 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
     return <CenaDeInfografico cenas={props.cenas as CenaDoInfografico[]} indice={indice} ap={ap} estilo={props.estilo} idioma={props.idioma} legendas={props.legendas} />;
   const cena = comImagem(props.cenas, indice);
   const colagem = ap.apresentacao === "recorte";
-  const debaixo = colagem ? recortesDeBaixo(props.cenas, indice) : undefined;
+  const topoLivreDe = (c: Cena) => topoLivreDa(c, props, ap);
+  const debaixo = colagem ? recortesDeBaixo(props.cenas, indice, topoLivreDe) : undefined;
   // Dentro do capítulo, a foto nova se mistura com a anterior; no começo de capítulo, entra do preto
   const antes = indice > 0 && !cena.capitulo ? comImagem(props.cenas, indice - 1) : undefined;
   // A mesma imagem (cena sem foto que continua a anterior): troca direto. Misturar
@@ -519,13 +560,11 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
   // O cartão fica embaixo (o rosto e a figura costumam estar no meio ou em cima); no alto
   // só quando o foco da cena está embaixo e a legenda não subiu para lá
   const cartaoNoAlto = !cena.legendaNoAlto && pontoDoFoco(cena.foco)[1] > 60;
-  // A legenda no alto fica embaixo do texto do canto (data, lugar) e da palavra recortada
-  // da Colagem: na mesma faixa, os dois se encostavam (30/11/2026)
-  const topoDaLegenda = !cena.legendaNoAlto ? 920 : cena.texto || (colagem && cena.palavra) ? 230 : 110;
+  const topoDaLegenda = topoDaLegendaDa(cena, colagem);
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       {anterior?.foto && frame < entrada && !debaixo && (
-        <ImagemDaCena cena={anterior} indice={indice - 1} duracao={quadrosDaFala(anterior)} ap={ap} parada />
+        <ImagemDaCena cena={anterior} indice={indice - 1} duracao={quadrosDaFala(anterior)} ap={ap} parada topoLivre={topoLivreDe(anterior)} />
       )}
       <AbsoluteFill style={{ opacity: fade }}>
         {cena.video ? (
@@ -533,7 +572,16 @@ const CenaDoDocumentario: React.FC<{ cena: Cena; indice: number; props: Document
             <Video src={arquivo(cena.video)} muted loop objectFit="cover" style={{ width: "100%", height: "100%", filter: ap.filtro }} />
           </AbsoluteFill>
         ) : cena.foto ? (
-          <ImagemDaCena cena={cena} indice={indice} duracao={duracao} ap={ap} debaixo={debaixo} inicio={inicio} esperar={cena.capitulo ? inicioDoCartao + DURACAO_DO_CARTAO : 0} />
+          <ImagemDaCena
+            cena={cena}
+            indice={indice}
+            duracao={duracao}
+            ap={ap}
+            debaixo={debaixo}
+            inicio={inicio}
+            esperar={cena.capitulo ? inicioDoCartao + DURACAO_DO_CARTAO : 0}
+            topoLivre={topoLivreDe(cena)}
+          />
         ) : (
           <FundoSemFoto destaque={ap.destaque} fundo={ap.fundo} />
         )}
