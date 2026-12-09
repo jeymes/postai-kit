@@ -168,11 +168,21 @@ export const descreverRecorte = (r: Recorte) =>
 // Uso à mão: corta e grava por cima
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  const arquivos = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--corte");
   // --corte e,c,d,b: o quanto cortar de cada lado, em % (esquerda, cima, direita, baixo), olhando a imagem.
   // Para a margem que o corte sozinho não pega (papel velho rasgado, manchado)
-  // Aceita "10%" e espaços ("10, 20, 10, 25"): a equipe às vezes escreve assim
-  const textoDoCorte = args.includes("--corte") ? (args[args.indexOf("--corte") + 1] ?? "") : undefined;
+  // Aceita "10%", espaços ("10, 20, 10, 25"), "--corte=10,20,10,25" e os números soltos
+  // ("--corte 10 20 10 25"): a equipe escreve de vários jeitos (09/12/2026)
+  let textoDoCorte: string | undefined;
+  const arquivos: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a.startsWith("--corte=")) textoDoCorte = a.slice(8);
+    else if (a === "--corte") {
+      const partes: string[] = [];
+      while (i + 1 < args.length && /^[\d.,%\s]+$/.test(args[i + 1])) partes.push(args[++i]);
+      textoDoCorte = partes.join(",").replace(/,+/g, ",");
+    } else if (!a.startsWith("--")) arquivos.push(a);
+  }
   const manual = textoDoCorte === undefined ? undefined : textoDoCorte.replace(/[%\s]/g, "").split(",").map(Number);
   if (!arquivos.length || (manual && (manual.length !== 4 || manual.some((n) => !(n >= 0 && n < 50))))) {
     // Diz o que recebeu: só o "Uso:" não deixava ver o que estava errado (08/12/2026)

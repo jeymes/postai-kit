@@ -816,11 +816,15 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
   const camera = cameraAgora(alvosDaCamera, frame);
   // Onde a ilustração do alto tem que parar em cada fala: acima da cabeça, pelo plano da fala
   // (28/11/2026: no medio/close a cabeça sobe e o gráfico cobria o rosto da Bia na aula)
-  const fimDoTopoNaFala = (k: number) => {
+  // A câmera leva 16 quadros para mudar de plano e ainda está a caminho quando a ilustração entra
+  // (09/12/2026: o gráfico cobriu a cabeça da Bia por 0,3 s ao sair do plano fechado): a faixa vale
+  // o menor entre o plano da fala e o da fala de antes
+  const fimDoTopoNoPlano = (k: number) => {
     const c = alvosDaCamera[k]?.camera ?? enquadrar("aberto", null);
     const cabeca = 960 + c.z * 1.03 * (TOPO_DA_CABECA - c.y);
     return Math.min(850, Math.round(cabeca - 30));
   };
+  const fimDoTopoNaFala = (k: number) => (k > 0 ? Math.min(fimDoTopoNoPlano(k), fimDoTopoNoPlano(k - 1)) : fimDoTopoNoPlano(k));
   let falaAgora = 0;
   linha.forEach((l, i) => {
     if (l.inicio <= frame) falaAgora = i;
