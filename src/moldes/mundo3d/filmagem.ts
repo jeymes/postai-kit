@@ -47,6 +47,8 @@ export type Palco = {
   rumoDe?: (id: string, quadro: number) => number;
   /** O meio da multidão ou da ponte (o foco "multidao" ou "ponte") */
   meioDoGrupo: (foco: string) => Ponto | null;
+  /** Quanto o plano abre quando o foco é um objeto (pelo tamanho dele); null: não é objeto */
+  escalaDoFoco?: (foco: string, plano: string) => number | null;
   multidao: Array<[number, number]>;
   alturaDaMultidao: number;
   sozinho: boolean;
@@ -120,7 +122,7 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
     const plano = t.plano === "ombro" && (!parceiro || longe < 1.1 || Math.hypot(chao(parceiro, t.fim - 1)[0] - chao(t.foco, t.fim - 1)[0], chao(parceiro, t.fim - 1)[1] - chao(t.foco, t.fim - 1)[1]) < 1.1) ? (parceiro ? "medio" : "close") : t.plano;
     // O plano aberto pega quem está a até 6 m do foco e abre o bastante para caber todos
     let grupo = [t.foco];
-    let escala = doGrupo ? 1.9 : 1;
+    let escala = doGrupo ? (palco.escalaDoFoco?.(t.foco, plano) ?? 1.9) : 1;
     let escalas: number[] | undefined;
     if (!doGrupo && (plano === "aberto" || plano === "por-cima")) {
       grupo = [t.foco, ...perto.filter((x) => x.d < 6).map((x) => x.o)];

@@ -33,7 +33,9 @@ import { caminhoLivre, poseDaTomadaPronta, rostoDaTomada } from "./mundo3d/filma
 import { ACOES, batidaDaFala, curva, giroCurto, GRAUS, misturar, passo, posicaoNoQuadro, posturaDaAcao, posturaNoQuadro, poseDoPalito, POSTURAS, viver } from "./mundo3d/animacao";
 import { donoNoQuadro, numeroSuave } from "./mundo3d/atuacao";
 import { ObjetoDeCena, OBJETOS } from "./mundo3d/objetos";
-import { ehObjetoDeMao, ObjetoNaMao3D } from "./mundo3d/objetos";
+import { ehObjetoDeMao, ObjetoNaMao3D, type TipoDeObjeto } from "./mundo3d/objetos";
+import { medidasDoObjeto, objetoDePecasSchema, type ObjetoDePecas } from "./mundo3d/pecas";
+import { ObjetoDePecas3D } from "./mundo3d/ObjetoDePecas3D";
 import { TestaContexto, testaAgora, TIPOS_DE_TESTA } from "../componentes/personagens/MarcaNaTesta";
 import { ObjetoNaMaoContexto, type TipoDeApoio } from "../componentes/objetos/ObjetosDeApoio";
 
@@ -121,7 +123,7 @@ const acaoSchema = z.object({
   ate: z.tuple([z.number(), z.number()]).optional().describe("andar/correr: [x, z] para onde vai"),
   para: z.string().optional().describe('Id de quem recebe (entregar), de quem abraça (abracar), para onde olha ou vira ("costas", "frente", "cima", "baixo" ou um id)'),
   expressao: expressaoSchema.optional(),
-  objeto: z.enum(OBJETOS).optional().describe("entregar: o objeto que passa de mão (sem isso, o que está na mão)"),
+  objeto: z.string().min(1).optional().describe("entregar: o objeto que passa de mão (sem isso, o que está na mão); um do kit ou um id de objetosProprios"),
 });
 
 export const mundo3dSchema = z.object({
@@ -154,7 +156,7 @@ export const mundo3dSchema = z.object({
         fala: z.string().describe("O que o narrador (ou quem fala) diz nesta cena"),
         quem: z.string().optional().describe("Id de quem fala (a boca mexe); sem isso, é o narrador"),
         plano: z.enum(PLANOS),
-        foco: z.string().describe('Id de um personagem, "multidao" ou "ponte"'),
+        foco: z.string().describe('Id de um personagem, "multidao", "ponte" ou o tipo de um objeto no chão (com onde ou perto): a câmera mostra o objeto inteiro'),
         destaque: z.array(z.string()).default([]).describe("Palavras que saem em amarelo na legenda"),
         estados: z.record(z.string(), estadoSchema).optional(),
         multidao: estadoSchema.optional(),
@@ -242,7 +244,10 @@ export const mundo3dSchema = z.object({
   objetos: z
     .array(
       z.object({
-        tipo: z.enum(OBJETOS),
+        tipo: z
+          .string()
+          .min(1)
+          .describe(`Um do kit (${OBJETOS.join(", ")}) ou o id de um objeto de objetosProprios (o npm run objetos traz da biblioteca do Postaí)`),
         onde: z.tuple([z.number(), z.number()]).optional().describe("[x, z] no chão do mundo"),
         perto: z.string().optional().describe("Id do personagem: o objeto fica ao lado dele (segue quando ele anda)"),
         lado: z.enum(["esquerda", "direita"]).default("direita"),
@@ -251,13 +256,18 @@ export const mundo3dSchema = z.object({
         naMao: z
           .boolean()
           .optional()
-          .describe("Com perto: na mão de quem está perto (caixinha-de-alianca, buque, bolo, presente, terno-no-cabide, cajado, jarro, cesto-de-frutos, feixe-de-trigo)"),
+          .describe("Com perto: na mão de quem está perto (caixinha-de-alianca, buque, bolo, presente, terno-no-cabide, cajado, jarro, cesto-de-frutos, feixe-de-trigo, ou um objeto próprio com naMao)"),
       }),
     )
     .optional()
     .describe(
-      "Objetos e animais da história: ovelha, cordeiro, altar, altar-com-fogo, fogueira, cesto-de-frutos, feixe-de-trigo, cajado, serpente, jarro, arvore-com-frutos, pedra-grande, caixinha-de-alianca, buque, bolo, presente, terno-no-cabide",
+      "Objetos e animais da história: os do kit (ovelha, cordeiro, altar, altar-com-fogo, fogueira, cesto-de-frutos, feixe-de-trigo, cajado, serpente, jarro, arvore-com-frutos, pedra-grande, caixinha-de-alianca, buque, bolo, presente, terno-no-cabide) ou os de objetosProprios",
     ),
+  objetosProprios: z
+    .array(objetoDePecasSchema)
+    .max(16)
+    .optional()
+    .describe("Os objetos feitos de peças que o vídeo usa e o kit não tem (camelo, arca, torre...): a modeladora cria e o npm run objetos traz da biblioteca. Não escreva à mão"),
   qr: z
     .object({
       texto: z.string().max(300).optional().describe("O endereço (sem ele: o site da marca, do marca.json)"),
@@ -492,13 +502,14 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
         personagens: props.personagens,
         multidao,
         objetos: props.objetos ?? [],
+        tamanhos: Object.fromEntries((props.objetosProprios ?? []).map((o) => [o.id, medidasDoObjeto(o as ObjetoDePecas)])),
         ambiente: props.cenario.ambiente,
         semente,
         linha,
         largura: width,
         altura: height,
       }),
-    [props.personagens, multidao, props.objetos, props.cenario.ambiente, semente, linha, width, height],
+    [props.personagens, multidao, props.objetos, props.objetosProprios, props.cenario.ambiente, semente, linha, width, height],
   );
   const { atuacao, lugares, presentes, presentesNoQuadro, ondeNoChao, rumoDe, meioDoGrupo, sozinho, palco, tomadas } = plano;
 
@@ -633,6 +644,9 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
 
   // Os objetos: no chão (num lugar fixo ou ao lado de alguém) ou na mão (e passam de mão)
   const objetos = props.objetos ?? [];
+  // Os objetos feitos de peças pela equipe (09/12/2026): o tipo é o id de um deles
+  const proprios = new Map((props.objetosProprios ?? []).map((o) => [o.id, o as ObjetoDePecas]));
+  const cabeNaMao = (tipo: string) => (proprios.has(tipo) ? Boolean(proprios.get(tipo)?.naMao) : ehObjetoDeMao(tipo as TipoDeObjeto));
   const visivelDe = (o: (typeof objetos)[number]) => {
     // Sem buraco: aparece da primeira à última cena da lista (o objeto não some e volta)
     if (!o.cenas?.length) return { de: 0, ate: Infinity };
@@ -641,7 +655,7 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
     return { de: linha[primeira]?.inicio ?? 0, ate: linha[ultima]?.fim ?? Infinity };
   };
   // No palito, só os objetos de festa (que ele sabe desenhar) vão na mão; os outros ficam ao lado
-  const vaiNaMao = (o: (typeof objetos)[number]) => Boolean(o.naMao && o.perto && ehObjetoDeMao(o.tipo) && ids.includes(o.perto) && (pecas || APOIO_2D[o.tipo]));
+  const vaiNaMao = (o: (typeof objetos)[number]) => Boolean(o.naMao && o.perto && cabeNaMao(o.tipo) && ids.includes(o.perto) && (pecas || APOIO_2D[o.tipo]));
   const objetosDaCena = objetos
     .map((o, i) => ({ o, i }))
     .filter(({ o }) => !vaiNaMao(o) && frame >= visivelDe(o).de && frame < visivelDe(o).ate)
@@ -723,8 +737,12 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
     const obj = objetoNaMao(id);
     const ocupado = POSES_COM_AS_DUAS_MAOS.has(daCapa?.pose ?? chave.nome) ? Math.min(1, chave.desde / 8) : POSES_COM_AS_DUAS_MAOS.has(chave.anterior ?? "") ? Math.max(0, 1 - chave.desde / 8) : 0;
     const naMao =
-      obj && ehObjetoDeMao(obj.tipo)
-        ? { objeto: <ObjetoNaMao3D tipo={obj.tipo} />, escala: obj.escala * (1 - ocupado), lado: (celular ? -1 : 1) as 1 | -1 }
+      obj && cabeNaMao(obj.tipo)
+        ? {
+            objeto: proprios.has(obj.tipo) ? <ObjetoProprioNaMao objeto={proprios.get(obj.tipo)!} /> : <ObjetoNaMao3D tipo={obj.tipo as TipoDeObjeto} />,
+            escala: obj.escala * (1 - ocupado),
+            lado: (celular ? -1 : 1) as 1 | -1,
+          }
         : null;
     const pulo = !naCapa && chave.trocouExpressao && chave.desde < 10 ? Math.sin((chave.desde / 10) * Math.PI) * 0.035 : 0;
     // O fim: de pé, de frente para a câmera, fazendo o gesto (com um pulinho na pose final)
@@ -918,9 +936,12 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
         {(placasPorCena[indiceDaCena] ?? []).map((p) => (
           <Placa3D key={p.chave} placa={p.placa} estilo={p.estilo} posicao={p.posicao} giro={p.giro} />
         ))}
-        {objetosDaCena.map((o) => (
-          <ObjetoDeCena key={o.chave} tipo={o.tipo} posicao={o.posicao} escala={o.escala} giro={o.lado === "esquerda" ? Math.PI : 0} />
-        ))}
+        {objetosDaCena.map((o) => {
+          const proprio = proprios.get(o.tipo);
+          if (proprio) return <ObjetoDePecas3D key={o.chave} objeto={proprio} posicao={o.posicao} escala={o.escala} giro={o.lado === "esquerda" ? Math.PI : 0} />;
+          if (!(OBJETOS as readonly string[]).includes(o.tipo)) return null;
+          return <ObjetoDeCena key={o.chave} tipo={o.tipo as TipoDeObjeto} posicao={o.posicao} escala={o.escala} giro={o.lado === "esquerda" ? Math.PI : 0} />;
+        })}
         {/* Bonecos de peças: todos em 3D, o elenco com as cores dele; a multidão e os figurantes, variados */}
         {pecas &&
           props.personagens.map((p, n) => {
@@ -1078,6 +1099,18 @@ export function fimDoMundo3D(props: Pick<Mundo3DProps, "fimDoVideo3d" | "titulo"
   const naUltima = props.personagens.filter((p) => !p.cenas?.length || p.cenas.includes(ultima));
   return fim === "pose" && !naUltima.length ? "grua" : fim;
 }
+
+/** Um objeto feito de peças na mão: a base dele na mão, do tamanho de verdade (até ~60 cm) */
+const ObjetoProprioNaMao: React.FC<{ objeto: ObjetoDePecas }> = ({ objeto }) => {
+  const m = medidasDoObjeto(objeto);
+  const maior = Math.max(m.largura, m.altura, m.fundo);
+  const escala = maior > 0.6 ? 0.6 / maior : 1;
+  return (
+    <group scale={escala} position={[0, -m.altura * escala * 0.35, 0]}>
+      <ObjetoDePecas3D objeto={objeto} posicao={[-m.centro[0], -m.chao, -m.centro[2]]} semSombra />
+    </group>
+  );
+};
 
 export const Mundo3D: React.FC<Mundo3DProps> = (props) => {
   const frame = useCurrentFrame();

@@ -22,6 +22,8 @@ import { corpoSemBracos } from "../src/componentes/personagens/semMangas.ts";
 import { conferirIlustra } from "../src/componentes/ilustracao/tempo.ts";
 import type { CenaDoPlano } from "../src/moldes/mundo3d/plano.ts";
 import { ilustraSchema } from "../src/componentes/ilustracao/schema.ts";
+import { OBJETOS } from "../src/moldes/mundo3d/nomes-dos-objetos.ts";
+import { medidasDoObjeto, objetoDePecasSchema, type ObjetoDePecas } from "../src/moldes/mundo3d/pecas.ts";
 import { rotulosSchema } from "../src/componentes/rotulos/schema.ts";
 import { conferirRotulos } from "../src/componentes/rotulos/tempo.ts";
 import { acharPalavra, palavrasEstimadas } from "../src/componentes/ilustracao/tempo.ts";
@@ -512,7 +514,8 @@ if (peca.molde === "Mundo3D") {
     personagens?: Array<{ id: string; visual?: unknown; onde?: [number, number]; cenas?: number[]; figurino?: number }>;
     multidao?: unknown;
     cenas?: Cena3D[];
-    objetos?: Array<{ tipo: string; perto?: string; naMao?: boolean; cenas?: number[] }>;
+    objetos?: Array<{ tipo: string; perto?: string; naMao?: boolean; cenas?: number[]; onde?: [number, number]; lado?: string; escala?: number }>;
+    objetosProprios?: unknown[];
     ctaFinal?: string;
     botaoFinal?: string;
     fimDoVideo3d?: string;
@@ -590,6 +593,30 @@ if (peca.molde === "Mundo3D") {
   };
   const objetoNaMao = (id: string, n: number) =>
     (m.objetos ?? []).some((o) => o.naMao && donoNaCena(o, n) === id && (!o.cenas?.length || (n >= Math.min(...o.cenas) && n <= Math.max(...o.cenas))));
+  // Os objetos (09/12/2026): do kit ou próprios (objetosProprios, feitos pela modeladora ou
+  // trazidos da biblioteca do Postaí pelo npm run objetos). O que não existe vira erro da
+  // modeladora: ela cria, em vez de a equipe trocar a história ou anotar um limite
+  const proprios = new Map<string, ObjetoDePecas>();
+  for (const [i, bruto] of (m.objetosProprios ?? []).entries()) {
+    const lido = objetoDePecasSchema.safeParse(bruto);
+    if (!lido.success) {
+      erro("modeladora", `objetosProprios[${i}]: ${lido.error.issues.slice(0, 3).map((x) => `${x.path.join(".")}: ${x.message}`).join("; ")}`);
+      continue;
+    }
+    if ((OBJETOS as readonly string[]).includes(lido.data.id)) erro("modeladora", `objetosProprios: "${lido.data.id}" já é um objeto do kit (use outro id)`);
+    proprios.set(lido.data.id, lido.data);
+  }
+  const faltam = [...new Set((m.objetos ?? []).map((o) => o.tipo).filter((t) => !(OBJETOS as readonly string[]).includes(t) && !proprios.has(t)))];
+  if (faltam.length)
+    erro(
+      "modeladora",
+      `objeto${faltam.length > 1 ? "s" : ""} que ainda não existe${faltam.length > 1 ? "m" : ""}: ${faltam.join(", ")}. Rode npm run objetos -- <roteiro> (traz da biblioteca do Postaí); o que faltar, a modeladora cria`,
+    );
+  for (const o of m.objetos ?? []) {
+    const p = proprios.get(o.tipo);
+    if (o.naMao && p && !p.naMao) erro("diretora-de-arte", `objeto ${o.tipo}: naMao, mas o objeto próprio não é de mão (naMao dele está desligado)`);
+  }
+  const objetosNoChao = new Set((m.objetos ?? []).filter((o) => !o.naMao && (o.onde || (o.perto && ids.has(o.perto)))).map((o) => o.tipo));
   conferirIlustracoes(cenas);
   conferirTextoNaCena(cenas as Array<Cena3D & { rotulos?: unknown; ilustra?: unknown[] }>, "Mundo3D", ids);
   cenas.forEach((cena, i) => {
@@ -599,8 +626,8 @@ if (peca.molde === "Mundo3D") {
     conferirVoz("roteirista", `cena ${n}`, cena.fala);
     if (!PLANOS.includes(cena.plano ?? "")) erro("roteirista", `cena ${n}: plano "${cena.plano}" (use ${PLANOS.join(", ")})`);
     const foco = cena.foco ?? "";
-    if (!(ids.has(foco) || (foco === "multidao" && m.multidao) || (foco === "ponte" && temPonte)))
-      erro("roteirista", `cena ${n}: foco "${foco}" não existe (um id de personagens, "multidao" ou "ponte")`);
+    if (!(ids.has(foco) || (foco === "multidao" && m.multidao) || (foco === "ponte" && temPonte) || objetosNoChao.has(foco)))
+      erro("roteirista", `cena ${n}: foco "${foco}" não existe (um id de personagens, "multidao", "ponte" ou o tipo de um objeto no chão, com "onde" ou "perto")`);
     else if (ids.has(foco) && !presente(foco, n)) erro("roteirista", `cena ${n}: o foco "${foco}" não está nesta cena (veja "cenas" dele em personagens)`);
     if (cena.quem && !ids.has(cena.quem)) erro("roteirista", `cena ${n}: quem "${cena.quem}" não está em personagens`);
     for (const id of Object.keys(cena.estados ?? {})) if (!ids.has(id)) erro("roteirista", `cena ${n}: estado de "${id}", que não está em personagens`);
@@ -664,6 +691,7 @@ if (peca.molde === "Mundo3D") {
         personagens: (m.personagens ?? []).map((p) => ({ ...p, onde: p.onde as [number, number] })),
         multidao: doc3d.multidao ? { quantos: doc3d.multidao.quantos, naPonte: doc3d.multidao.naPonte ?? true } : null,
         objetos: m.objetos ?? [],
+        tamanhos: Object.fromEntries([...proprios].map(([id, o]) => [id, medidasDoObjeto(o)])),
         ambiente: ambiente,
         semente: doc3d.cenario?.semente ?? sementeDoTexto(doc3d.titulo ?? ""),
         linha,

@@ -48,3 +48,7 @@ canais/*/cenarios.json
 canais/*/cenarios-novos/
 canais/*/ficha-cenario-*.png
 public/videos-do-app/
+
+# Objetos que a modeladora monta numa execução (o que fica bom vai para a biblioteca do Postaí; os que vêm com o kit ficam em objetos-prontos/)
+objetos-novos
+conteudo/.ficha-*.json

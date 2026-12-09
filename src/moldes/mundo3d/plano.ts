@@ -2,7 +2,7 @@ import type { FormaDaBoca, Palavra } from "../../componentes/personagens/Boneco"
 import { estimarPalavras, FPS, quadrosDaCenaDoMundo3D } from "../tempos.ts";
 import { meioDaCabeca, posicaoNoQuadro, posturaNoQuadro } from "./animacao.ts";
 import { anguloSuave, montarAtuacao, rumoBase, type CenaParaAtuar } from "./atuacao.ts";
-import { planejarTomadas, type MovimentoDaCamera, type Plano, type Ponto } from "./camera.ts";
+import { alturaDoPlano, planejarTomadas, type MovimentoDaCamera, type Plano, type Ponto } from "./camera.ts";
 import { lugaresDaMultidao, prepararTomadas, type Palco } from "./filmagem.ts";
 
 // O plano de filmagem do Mundo3D (28/11/2026): a linha do tempo, a atuação e as
@@ -74,7 +74,9 @@ export function linhaDoTempo<C extends CenaDoPlano>(cenas: C[]) {
 export type EntradaDoPlano<C extends CenaDoPlano> = {
   personagens: Array<{ id: string; onde: [number, number]; naPonte?: boolean; cenas?: number[] }>;
   multidao?: { quantos: number; naPonte?: boolean } | null;
-  objetos: Array<{ tipo: string; perto?: string; naMao?: boolean }>;
+  objetos: Array<{ tipo: string; perto?: string; naMao?: boolean; onde?: [number, number]; lado?: string; escala?: number }>;
+  /** O tamanho dos objetos próprios (objetosProprios), em metros: o foco num objeto enquadra por ele */
+  tamanhos?: Record<string, { altura: number; largura: number }>;
   /** O lugar da história (cenario.ambiente) */
   ambiente: string;
   semente: number;
@@ -131,9 +133,22 @@ export function planejarFilmagem<C extends CenaDoPlano>(e: EntradaDoPlano<C>) {
     const giro = rumoDe(id, quadro);
     return [pes[0] + r[0] * Math.cos(giro) + r[2] * Math.sin(giro), pes[1] + r[1], pes[2] - r[0] * Math.sin(giro) + r[2] * Math.cos(giro)];
   };
-  // O meio do grupo (multidão) ou da ponte
+  // O objeto no foco (09/12/2026: "o narrador fala do camelo e a câmera fica no rosto"): o foco
+  // da cena pode ser o tipo de um objeto da cena (do kit ou próprio), que não esteja na mão
+  const objetoDoFoco = (foco: string) => {
+    const o = e.objetos.find((x) => x.tipo === foco && !x.naMao && (x.onde || (x.perto && ids.includes(x.perto))));
+    if (!o) return null;
+    const t = e.tamanhos?.[o.tipo] ?? { altura: 1.2, largura: 1.2 };
+    const k = o.escala ?? 1;
+    const base: [number, number] =
+      o.perto && ids.includes(o.perto) ? [ondeNoChao(o.perto, 0)[0] + (o.lado === "esquerda" ? -0.75 : 0.75), ondeNoChao(o.perto, 0)[1] + 0.25] : (o.onde as [number, number]);
+    return { base, altura: t.altura * k, largura: t.largura * k };
+  };
+  // O meio do grupo (multidão), da ponte ou do objeto no foco
   const meioDoGrupo = (foco: string): Ponto | null => {
     if (foco === "ponte") return [0, PONTE.altura + 1.3, (PONTE.z1 + PONTE.z2) / 2];
+    const obj = objetoDoFoco(foco);
+    if (obj) return [obj.base[0], obj.altura * 0.55, obj.base[1]];
     if (foco === "multidao" && lugares.length) {
       const meio = lugares[Math.floor(lugares.length / 2)];
       return [meio[0], (multidao?.naPonte ? PONTE.altura : 0) + 1.3, meio[1]];
@@ -151,6 +166,15 @@ export function planejarFilmagem<C extends CenaDoPlano>(e: EntradaDoPlano<C>) {
     pesDe,
     rumoDe,
     meioDoGrupo,
+    escalaDoFoco: (foco, plano) => {
+      const obj = objetoDoFoco(foco);
+      if (!obj) return null;
+      // Quanto de altura a tela precisa para o objeto inteiro (a tela tem 0,56 da altura de
+      // largura), e o plano diz quão perto: o aberto mostra o objeto no lugar, o close um pedaço
+      const precisa = Math.max(obj.altura * 1.7, (obj.largura * 1.35) / 0.5625, 1.2);
+      const perto: Record<string, number> = { aberto: 1.7, "por-cima": 1.4, "medio-aberto": 1.05, "de-baixo": 1.05, medio: 0.85, ombro: 0.7, close: 0.6, detalhe: 0.45 };
+      return (precisa * (perto[plano] ?? 1)) / alturaDoPlano(plano as Plano);
+    },
     multidao: lugares,
     alturaDaMultidao: multidao?.naPonte ? PONTE.altura : 0,
     sozinho,

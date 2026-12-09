@@ -9,26 +9,9 @@ import { useSoftware } from "./software";
 // vídeo mostra só os personagens"). Formas simples e low-poly, como o resto do
 // mundo (Mundo.tsx), sem baixar modelo nenhum. Medidas em metros; chão em y = 0.
 
-export const OBJETOS = [
-  "ovelha",
-  "cordeiro",
-  "altar",
-  "altar-com-fogo",
-  "fogueira",
-  "cesto-de-frutos",
-  "feixe-de-trigo",
-  "cajado",
-  "serpente",
-  "jarro",
-  "arvore-com-frutos",
-  "pedra-grande",
-  // 26/11/2026 (pedido da crítica: objetos de casamento e festa)
-  "caixinha-de-alianca",
-  "buque",
-  "bolo",
-  "presente",
-  "terno-no-cabide",
-] as const;
+import { OBJETOS } from "./nomes-dos-objetos";
+
+export { OBJETOS };
 export type TipoDeObjeto = (typeof OBJETOS)[number];
 
 const LA = "#F4F1EA";

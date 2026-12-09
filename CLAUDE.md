@@ -94,7 +94,14 @@ npm run fonte-3d                              # fonte da marca para o 3D (o rend
 npm run diagnostico                           # o que este computador aguenta (3D, voz, avatar) e o tempo de cada vídeo
 npm run dev                                   # Remotion Studio, para ajustar à mão
 npm run lint                                  # confere o código
+npm run objetos -- conteudo/<nome>.json       # Mundo 3D: traz da biblioteca do Postaí os objetos que o roteiro pede e o kit não tem
+npm run objeto -- objetos-novos/<id>.json     # a ficha de um objeto novo feito de peças (+ --gravar: guarda na biblioteca)
 ```
+
+Objeto, bicho ou construção que o Mundo 3D não tem (camelo, arca, pomba...) não é limite do kit: a
+agente `modeladora` monta com peças (formato em `src/moldes/mundo3d/pecas.ts`, exemplo em
+`objetos-prontos/camelo.json`), confere a ficha e guarda na biblioteca do Postaí para todas as contas.
+O roteiro põe em `objetosProprios` e usa o id em `objetos[].tipo`; `"foco": "<id>"` mostra o objeto inteiro.
 
 ## 3D
 

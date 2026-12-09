@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "remotion studio",
     "lint": "eslint src && tsc",
-    "testes": "node --test src/moldes/tempos.test.ts src/componentes/texto/paginar.test.ts src/componentes/rotulos/tempo.test.ts src/componentes/ilustracao/tempo.test.ts src/componentes/ilustracao/layout.test.ts src/moldes/documentario/infografico/rotulos.test.ts src/moldes/conversa/enquadramento.test.ts src/moldes/mundo3d/fim.test.ts src/componentes/texto/destaque.test.ts src/componentes/personagens/vozesGoogle.test.ts src/componentes/personagens/expressoes.test.ts ferramentas/voz/motor.test.ts ferramentas/voz/texto.test.ts ferramentas/quadros-quebrados.test.ts ferramentas/creditos-das-imagens.test.ts ferramentas/duracao-do-canal.test.ts ferramentas/motivos-das-fotos.test.ts ferramentas/imagem-na-tela.test.ts ferramentas/temas-youtube.test.ts src/moldes/silhueta/planos.test.ts",
+    "testes": "node --test src/moldes/tempos.test.ts src/componentes/texto/paginar.test.ts src/componentes/rotulos/tempo.test.ts src/componentes/ilustracao/tempo.test.ts src/componentes/ilustracao/layout.test.ts src/moldes/documentario/infografico/rotulos.test.ts src/moldes/conversa/enquadramento.test.ts src/moldes/mundo3d/fim.test.ts src/moldes/mundo3d/pecas.test.ts src/componentes/texto/destaque.test.ts src/componentes/personagens/vozesGoogle.test.ts src/componentes/personagens/expressoes.test.ts ferramentas/voz/motor.test.ts ferramentas/voz/texto.test.ts ferramentas/quadros-quebrados.test.ts ferramentas/creditos-das-imagens.test.ts ferramentas/duracao-do-canal.test.ts ferramentas/motivos-das-fotos.test.ts ferramentas/imagem-na-tela.test.ts ferramentas/temas-youtube.test.ts src/moldes/silhueta/planos.test.ts",
     "renderizar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/renderizar.mts",
     "fundo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/fundo.mts",
     "ponto": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/ponto.mts",
@@ -52,7 +52,9 @@
     "fonte-3d": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/fonte-3d.mts",
     "diagnostico": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/diagnostico.mts",
     "avatar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/avatar.mts",
-    "avatar:instalar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/avatar/instalar.mts"
+    "avatar:instalar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/avatar/instalar.mts",
+    "objeto": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/objeto.mts",
+    "objetos": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/objetos.mts"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
