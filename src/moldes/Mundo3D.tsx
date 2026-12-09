@@ -7,7 +7,8 @@ import { z } from "zod";
 import { SONS, Som, type TipoSom } from "../componentes/audio/Som";
 import { BalaoDeChamada } from "../componentes/cenas/ChamadaAnimada";
 import { FraseNaLuz } from "../componentes/cenas/FraseNaLuz";
-import type { Momento, Pose, Visual } from "../componentes/personagens/Boneco";
+import type { Visual } from "../componentes/personagens/Boneco";
+import type { Momento2D, Pose2D } from "../componentes/personagens/movimento";
 import { Palito } from "../componentes/personagens/Palito";
 import { paginar } from "../componentes/texto/paginar";
 import {
@@ -45,6 +46,7 @@ import { CamadaDosRotulos, rotulosSchema, type Placa } from "../componentes/rotu
 import { estiloDaPlaca, estiloDoLetreiro, LetreiroDoFim3D, Placa3D } from "./mundo3d/placa";
 import { cameraDoFim, escolherFimDo3D, filaDoFim, FINS_DO_3D, GESTOS_DA_GRUA, GESTOS_DA_PLACA, GESTOS_DA_POSE, longeDosTrechos, placaDoFim, trechosDoFim, type FimDo3D } from "./mundo3d/fim";
 import { TextoDoFim3D } from "./mundo3d/FimDoVideo";
+import { FeixeDoCeu } from "./mundo3d/luz";
 import { cores, fontes, marca } from "../nucleo/marca";
 import { ESTRADA } from "./mundo3d/estrada";
 import { marcarDestaque } from "../componentes/texto/destaque";
@@ -402,29 +404,6 @@ const Legenda: React.FC<{ paginas: PaginaDaLegenda[]; destaque: string[]; close?
         );
       })}
     </div>
-  );
-};
-
-/** O feixe de luz do céu sobre quem está no foco (Deus falando, um milagre) */
-const LuzDoCeu: React.FC<{ x: number; y: number; desde: number }> = ({ x, y, desde }) => {
-  const entra = Math.min(1, Math.max(0, desde / 14));
-  const brilho = 0.85 + Math.sin(desde / 9) * 0.15;
-  const chao = Math.min(1920, Math.max(700, y + 120));
-  return (
-    <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0, opacity: entra * brilho, mixBlendMode: "screen" }}>
-      <defs>
-        <linearGradient id="luz-do-ceu" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFF6CF" stopOpacity={0.85} />
-          <stop offset="1" stopColor="#FFE58A" stopOpacity={0.12} />
-        </linearGradient>
-        <radialGradient id="luz-no-chao">
-          <stop offset="0" stopColor="#FFF3B0" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#FFF3B0" stopOpacity={0} />
-        </radialGradient>
-      </defs>
-      <polygon points={`${x - 90},0 ${x + 90},0 ${x + 300},${chao} ${x - 300},${chao}`} fill="url(#luz-do-ceu)" />
-      <ellipse cx={x} cy={chao - 40} rx={320} ry={110} fill="url(#luz-no-chao)" />
-    </svg>
   );
 };
 
@@ -817,20 +796,21 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
         .filter((q2) => q2.a.naFrente && q2.alturaPx > 8 && q2.alturaPx < height * 3)
         .sort((m, n) => n.dist - m.dist);
   /** As poses do palito (as de sempre): a ação 3D vira a pose 2D mais parecida */
-  const momentosDoPalito = (id: string): Momento[] => {
+  const momentosDoPalito = (id: string): Momento2D[] => {
     const daCapa = naCapa ? props.capa?.estados?.[id] : undefined;
-    if (daCapa) return [{ em: 0, pose: (poseDoPalito(daCapa.pose) ?? "normal") as Pose, expressao: daCapa.expressao }];
+    if (daCapa) return [{ em: 0, pose: poseDoPalito(daCapa.pose) ?? "normal", expressao: daCapa.expressao }];
     const chaves = trilhas[id]?.chaves ?? [];
-    // Sentado ou caído que olha para cima ou mexe os braços continua sentado ou caído (o palito só tem uma pose por vez)
-    const poseDaChave = (c: (typeof chaves)[number]): Pose => (c.postura.deitado > 0.5 ? "caido" : c.postura.sentado > 0.5 ? "sentado" : ((poseDoPalito(c.nome) ?? "normal") as Pose));
+    // Sentado ou caído que olha para cima ou mexe os braços continua sentado ou caído (o palito só tem uma pose por vez).
+    // Sentado é de mãos no colo ("sentado-livre"): o "sentado" do Conversa é com o celular na mão
+    const poseDaChave = (c: (typeof chaves)[number]): Pose2D => (c.postura.deitado > 0.5 ? "caido" : c.postura.sentado > 0.5 ? "sentado-livre" : (poseDoPalito(c.nome) ?? "normal"));
     const lista = chaves.map((c) => ({ em: c.quadro, pose: poseDaChave(c), expressao: c.expressao }));
     // O fim: de pé, no gesto do fim (o palito só tem as poses de sempre)
     const gestoDoFim = doFim?.gestoDe[id];
     if (gestoDoFim)
       return [
-        ...(lista.length ? lista.filter((m) => m.em < inicioDoFim) : [{ em: 0, pose: "normal" as Pose, expressao: "neutra" as const }]),
-        { em: inicioDoFim, pose: "normal" as Pose, expressao: "feliz" as const },
-        { em: inicioDoFim + gestoDoFim.atraso, pose: (poseDoPalito(gestoDoFim.gesto) ?? "comemorando") as Pose, expressao: "radiante" as const },
+        ...(lista.length ? lista.filter((m) => m.em < inicioDoFim) : [{ em: 0, pose: "normal" as Pose2D, expressao: "neutra" as const }]),
+        { em: inicioDoFim, pose: "normal" as Pose2D, expressao: "feliz" as const },
+        { em: inicioDoFim + gestoDoFim.atraso, pose: poseDoPalito(gestoDoFim.gesto) ?? "comemorando", expressao: "radiante" as const },
       ];
     return lista.length ? lista : [{ em: 0, pose: "normal", expressao: "neutra" }];
   };
@@ -875,8 +855,15 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
     cabecas[p.id] = naTelaAgora.naFrente ? { x: naTelaAgora.x, y: naTelaAgora.y } : null;
   }
 
-  // A luz do céu: um feixe dourado que desce sobre o foco
-  const focoNaTela = cena.luz ? projetar(camera, grupoAgora ? [grupoAgora[0], grupoAgora[1] - 1.3, grupoAgora[2]] : pontoNoChao(tomada.foco, frame), width, height) : null;
+  // A luz do céu: um feixe dourado que desce sobre o foco, dentro do mundo e logo atrás dele, para
+  // não lavar o rosto (mundo3d/luz.tsx). Entra em 14 quadros, pulsa de leve e sai nos últimos 12
+  // da cena (se a seguinte não tiver luz)
+  const luzNoChao: Ponto | null = cena.luz ? (grupoAgora ? [grupoAgora[0], grupoAgora[1] - 1.3, grupoAgora[2]] : pontoNoChao(tomada.foco, frame)) : null;
+  const desdeALuz = frame - agora.inicio;
+  const forcaDaLuz =
+    Math.min(1, Math.max(0, desdeALuz / 14)) *
+    (linha[indiceDaCena + 1]?.cena.luz ? 1 : Math.min(1, Math.max(0, (agora.fim - frame) / 12))) *
+    (0.9 + Math.sin(desdeALuz / 9) * 0.1);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#9ED2F6" }}>
@@ -907,6 +894,7 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
           semGrama={semGrama}
           figurantes={props.cenario.figurantes ?? COM_RUA.includes(ambiente)}
         />
+        {luzNoChao && forcaDaLuz > 0 && <FeixeDoCeu camera={camera} chao={luzNoChao} forca={forcaDaLuz} largura={width} altura={height} />}
         {/* A vida da rua: gente passando no fundo, o veículo e o gato (bonecos de peças) */}
         {pecas && (props.cenario.figurantes ?? COM_RUA.includes(ambiente)) && <Figurantes ambiente={ambiente} semente={semente % 1000} rio={temRio} livre={livre} comMultidao={lugares.length > 0} />}
         {/* O letreiro do fim "placa": brota do chão atrás do elenco */}
@@ -1031,7 +1019,6 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
       })}
       {/* A troca de lugar passa por um escurecer rápido (nunca um corte seco de mundo) */}
       {escuro > 0 && <AbsoluteFill style={{ backgroundColor: "#0B0910", opacity: Math.min(1, escuro * 1.15) }} />}
-      {focoNaTela && <LuzDoCeu x={focoNaTela.x} y={focoNaTela.y} desde={frame - agora.inicio} />}
       {/* Ilustração da fala (27/11/2026): número, conta, gráfico, ícone etc. na palavra dita, por cima do mundo */}
       {!props.semLegenda &&
         frame < fimDasCenas &&

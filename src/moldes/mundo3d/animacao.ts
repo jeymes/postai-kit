@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Expressao, Pose } from "../../componentes/personagens/Boneco";
+import type { Pose2D } from "../../componentes/personagens/movimento";
 
 // A animação dos bonecos de peças (27/11/2026): o boneco ganhou cotovelo, joelho,
 // tronco e cabeça que giram, e cada pose virou uma "postura" (os ângulos de todas
@@ -269,9 +270,12 @@ export function posturaPorCima(acao: string, nova: Postura, atual: Postura): Pos
   return nova;
 }
 /** A pose 2D mais parecida (para o palito, que só tem as poses de sempre) */
-export function poseDoPalito(acao: string): Pose | null {
+export function poseDoPalito(acao: string): Pose2D | null {
   const nome = ALIAS[acao] ?? acao;
-  const direto = ["normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "sentado", "apontando", "caido", "abraco"];
+  // Sentado no mundo 3D é sentado de mãos no colo: o "sentado" do Conversa segura o celular, e o
+  // palito sentado numa pedra aparecia de celular na mão (08/12/2026)
+  if (nome === "sentado") return "sentado-livre";
+  const direto = ["normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "apontando", "caido", "abraco"];
   if (direto.includes(nome)) return nome as Pose;
   const perto: Record<string, Pose> = {
     ajoelhar: "normal",
