@@ -107,6 +107,17 @@ test("dividirTexto: até 1500 letras, nas pontas das frases", () => {
   assert.equal(pedacos.join(" "), semPonto);
 });
 
+test("dividirTexto: não corta depois de inicial de nome (cada trecho é um pedido à voz)", () => {
+  // Sem a regra: "Uma frase curta aqui. O arqueólogo A. H." | "Sayce leu a tábua."
+  assert.deepEqual(dividirTexto("Uma frase curta aqui. O arqueólogo A. H. Sayce leu a tábua.", 40), [
+    "Uma frase curta aqui.",
+    "O arqueólogo A. H. Sayce leu a tábua.",
+  ]);
+  assert.deepEqual(dividirTexto("Leia J.R.R. Tolkien hoje. Depois leia o resto.", 30), ["Leia J.R.R. Tolkien hoje.", "Depois leia o resto."]);
+  // Sigla no fim da frase corta como sempre
+  assert.deepEqual(dividirTexto("Ele mora nos EUA. Depois voltou ao Brasil.", 30), ["Ele mora nos EUA.", "Depois voltou ao Brasil."]);
+});
+
 test("jeito do Gemini: pelo molde, curto e no idioma", () => {
   assert.match(jeitoDaFala("Documentario", true), /documentário/);
   assert.match(jeitoDaFala("Conversa", false), /natural e expressivo/);

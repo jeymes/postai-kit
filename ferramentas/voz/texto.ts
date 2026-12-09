@@ -89,7 +89,8 @@ function falarPalavra(palavra: string, pronuncia: Record<string, string>, idioma
   return `${antes}${falado}${depois}`;
 }
 
-export type Palavra = { original: string; falado: string };
+/** inicial: inicial de nome ("A." de "A. H. Sayce"), ver ehInicialDeNome */
+export type Palavra = { original: string; falado: string; inicial?: true };
 
 /** O roteiro em palavras, cada uma com o que a voz lê */
 export function falar(roteiro: string, pronuncia: Record<string, string> = {}, idioma = "pt"): Palavra[] {
@@ -106,8 +107,36 @@ export function falar(roteiro: string, pronuncia: Record<string, string> = {}, i
   pronuncia = porPalavra;
   // "R$ 12,90" é uma palavra só
   const palavras = roteiro.replace(/R\$\s+(?=\d)/g, "R$").split(/\s+/).filter(Boolean);
-  return palavras.map((original) => ({ original, falado: falarPalavra(original, pronuncia, idioma) }));
+  return palavras.map((original, i) => ({
+    original,
+    falado: falarPalavra(original, pronuncia, idioma),
+    ...(ehInicialDeNome(original, palavras[i - 1], palavras[i + 1]) ? { inicial: true as const } : {}),
+  }));
 }
+
+const ehInicial = (palavra: string | undefined) => palavra !== undefined && /^[A-Z]\.$/.test(palavra);
+
+/**
+ * Inicial de nome ("A. H. Sayce", "C. S. Lewis", "J.R.R. Tolkien", "John F. Kennedy").
+ * A voz lê como está escrito: o Chirp lê "A. H." sem parar, e o nome da letra por
+ * extenso ele soletra ("ésse" saiu "é, acento agudo, s, s, e"; testado em 09/12/2026).
+ * O que muda é a legenda (o ponto fica e a página não fecha em cada letra) e a
+ * conferência (o Whisper escreve letra solta como quer: "Gassai", ".S", ".I.").
+ */
+function ehInicialDeNome(palavra: string, antes: string | undefined, depois: string | undefined) {
+  // Grudadas: "J.R.R." ou "A.H."
+  if (/^(?:[A-Z]\.){2,}$/.test(palavra)) return true;
+  if (!ehInicial(palavra)) return false;
+  if (ehInicial(antes) || ehInicial(depois)) return true;
+  // Uma só, no meio do nome ("John F. Kennedy"); "vitamina A. Depois" é fim de frase
+  return antes !== undefined && depois !== undefined && /^\p{Lu}\p{Ll}+$/u.test(antes) && /^\p{Lu}\p{Ll}/u.test(depois);
+}
+
+/** Como o Whisper pode escrever a letra que ouviu ("agá" por "H."): o nome → a letra */
+const LETRA_PELO_NOME: Record<string, string> = {
+  be: "b", ce: "c", de: "d", efe: "f", ge: "g", aga: "h", jota: "j", ca: "k", ele: "l", eme: "m", ene: "n",
+  pe: "p", que: "q", erre: "r", esse: "s", te: "t", ve: "v", dablio: "w", xis: "x", ipsilon: "y", ze: "z",
+};
 
 /** Para comparar: minúsculas, sem acento e sem pontuação */
 export function normalizar(palavra: string) {
@@ -134,13 +163,15 @@ const ehNumero = (p: string) => /\d/.test(p) || PALAVRAS_DE_NUMERO.has(p);
 
 function custo(a: string, b: string) {
   if (a === b) return 0;
+  // A inicial ("H.") que o Whisper escreveu pelo nome ("agá"), ou o contrário
+  if (LETRA_PELO_NOME[a] === b || LETRA_PELO_NOME[b] === a) return 0;
   // O Whisper escreve número em algarismo ("quinze" volta "15")
   if (ehNumero(a) && ehNumero(b)) return 0.3;
   return Math.min(1, (distancia(a, b) / Math.max(a.length, b.length)) * 1.3);
 }
 
 export type Ouvida = { palavra: string; inicio: number; fim: number };
-export type Legenda = { texto: string; inicioMs: number; fimMs: number };
+export type Legenda = { texto: string; inicioMs: number; fimMs: number; fimDeFrase?: true };
 
 /**
  * Casa o que foi ouvido com o roteiro. Devolve a legenda (palavras do roteiro,
@@ -149,7 +180,10 @@ export type Legenda = { texto: string; inicioMs: number; fimMs: number };
 export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) {
   // Cada palavra falada sabe de qual palavra do roteiro veio
   const faladas: Array<{ p: string; origem: number }> = [];
-  roteiro.forEach((palavra, origem) => pedacos(palavra.falado).forEach((p) => faladas.push({ p, origem })));
+  roteiro.forEach((palavra, origem) =>
+    // "J.R.R.": uma peça por letra, como o Whisper costuma escrever ("J. R. R.")
+    pedacos(palavra.inicial ? palavra.falado.replace(/\./g, " ") : palavra.falado).forEach((p) => faladas.push({ p, origem })),
+  );
   const escutadas: Array<{ p: string; inicio: number; fim: number; bruta: string }> = [];
   for (const o of ouvidas)
     for (const p of pedacos(o.palavra)) escutadas.push({ p, inicio: o.inicio, fim: o.fim, bruta: o.palavra });
@@ -185,6 +219,9 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
     tempos[origem].fim = Math.max(tempos[origem].fim, e.fim);
   };
   const diferencas: string[] = [];
+  // Inicial de nome: o Whisper escreve letra solta como quer ("Gassai", ".S", ".I.");
+  // não vira aviso (a agente mexia na pronúncia de uma leitura que estava certa)
+  const daInicial = (k: number) => k >= 0 && k < n && Boolean(roteiro[faladas[k].origem].inicial);
   let i = n;
   let j = m;
   while (i > 0 || j > 0) {
@@ -193,7 +230,7 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
       const f = faladas[i - 1];
       const e = escutadas[j - 1];
       marcar(f.origem, e);
-      if (custo(f.p, e.p) >= 0.5 && !ehNumero(f.p))
+      if (custo(f.p, e.p) >= 0.5 && !ehNumero(f.p) && !daInicial(i - 1))
         diferencas.unshift(`ouvi "${e.bruta}" onde o roteiro diz "${roteiro[f.origem].original}"`);
       i--;
       j--;
@@ -209,11 +246,11 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
       j -= 2;
     } else if (passo === "faltou") {
       const f = faladas[i - 1];
-      if (!ehNumero(f.p)) diferencas.unshift(`não ouvi "${roteiro[f.origem].original}"`);
+      if (!ehNumero(f.p) && !daInicial(i - 1)) diferencas.unshift(`não ouvi "${roteiro[f.origem].original}"`);
       i--;
     } else {
       const e = escutadas[j - 1];
-      if (!ehNumero(e.p)) diferencas.unshift(`ouvi "${e.bruta}" a mais`);
+      if (!ehNumero(e.p) && !(e.p.length <= 3 && (daInicial(i - 1) || daInicial(i)))) diferencas.unshift(`ouvi "${e.bruta}" a mais`);
       j--;
     }
   }
@@ -242,12 +279,13 @@ export function alinhar(roteiro: Palavra[], ouvidas: Ouvida[], duracao: number) 
 
   const alinhadas: Legenda[] = roteiro.map((p, indice) => ({
     // A palavra como está no roteiro: as vírgulas ajudam a ler; só o ponto final sai
-    texto: p.original.replace(/(?<!\.)\.$/, "").replace(/^R\$(?=\d)/, "R$ "),
+    // (a inicial de nome fica com o ponto: "A. H. Sayce", e a página não fecha nela)
+    texto: p.inicial ? p.original : p.original.replace(/(?<!\.)\.$/, "").replace(/^R\$(?=\d)/, "R$ "),
     inicioMs: Math.round(tempos[indice].inicio * 1000),
     fimMs: Math.round(Math.max(tempos[indice].fim, tempos[indice].inicio + 0.05) * 1000),
     // O ponto sai da legenda, mas a frase termina aqui: a página fecha (23/11/2026; sem
     // isso as frases se emendavam: "Que bom Só que a tia", 10 anotações da crítica)
-    ...(/[.!?…]["”')]*$/.test(p.original) ? { fimDeFrase: true } : {}),
+    ...(!p.inicial && /[.!?…]["”')]*$/.test(p.original) ? { fimDeFrase: true } : {}),
   }));
   // Número por extenso ("cento e noventa") volta do Whisper com as palavras no mesmo
   // instante e ~50 ms cada: espalha pelo tempo até a próxima palavra (30/11/2026)

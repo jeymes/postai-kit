@@ -101,7 +101,9 @@ export function erroDeCota(mensagem: string): "COTA_ACABOU" | "VOZ_FALHOU" | nul
 export function dividirTexto(texto: string, max = 1500): string[] {
   const limpo = texto.replace(/\s+/g, " ").trim();
   if (limpo.length <= max) return limpo ? [limpo] : [];
-  const frases = limpo.split(/(?<=[.!?…;:])\s+/);
+  // Não corta depois de inicial de nome ("A. H. Sayce"): cada trecho é um pedido à voz,
+  // e o corte ali dava fim de frase e pausa no meio do nome
+  const frases = limpo.split(/(?<=[.!?…;:])(?<!(?:^|[\s.])[A-Z]\.)\s+/);
   const trechos: string[] = [];
   let atual = "";
   const por = (pedaco: string) => {
