@@ -6,8 +6,11 @@
 //       pega o próximo vídeo da pauta (fica "em produção" no Postaí) e grava
 //       em canais/<canal>/pauta-de-hoje.md. Se a pauta estiver vazia, avisa.
 //   npm run pauta -- --propor <arquivo.json>
-//       grava os próximos vídeos propostos: [{ "titulo": "...", "resumo": "..." }]
+//       grava os próximos vídeos propostos: [{ "titulo": "...", "resumo": "...", "porque"?: "..." }]
 //       (até 10, na ordem em que devem sair), depois dos que já estão na pauta.
+// Pauta vazia (09/12/2026): quem propõe é a cacadora-de-temas (o que está em alta
+// e o que as pessoas perguntam e quase ninguém respondeu, dentro do nicho), com o
+// porquê de cada ideia, que o dono vê no Postaí e a roteirista recebe.
 // No canal de carrosséis (.postai-canal = carrossel, 24/11/2026), a pauta é a
 // dos próximos carrosséis e as mensagens falam de carrossel.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -30,14 +33,16 @@ if (indice !== -1) {
     console.error("Uso: npm run pauta -- --propor <arquivo.json>");
     process.exit(1);
   }
-  const propostos = JSON.parse(readFileSync(arquivo, "utf8")) as Array<{ titulo: string; resumo?: string }>;
-  const atuais = (json(await ferramenta("ver_pauta", {})) as { itens: Array<{ id: string; titulo: string; resumo: string }> }).itens;
-  const itens = [...atuais.map(({ id, titulo, resumo }) => ({ id, titulo, resumo })), ...propostos].slice(0, 10);
+  const propostos = (JSON.parse(readFileSync(arquivo, "utf8")) as Array<{ titulo: string; resumo?: string; porque?: string }>).map(
+    ({ titulo, resumo, porque }) => ({ titulo, resumo: resumo ?? "", ...(porque ? { porque: porque.slice(0, 400) } : {}) }),
+  );
+  const atuais = (json(await ferramenta("ver_pauta", {})) as { itens: Array<{ id: string; titulo: string; resumo: string; porque?: string }> }).itens;
+  const itens = [...atuais.map(({ id, titulo, resumo, porque }) => ({ id, titulo, resumo, ...(porque ? { porque } : {}) })), ...propostos].slice(0, 10);
   console.log(await ferramenta("salvar_pauta", { itens }));
   process.exit(0);
 }
 
-const { item } = json(await ferramenta("pegar_da_pauta", {})) as { item: { titulo: string; resumo: string } | null };
+const { item } = json(await ferramenta("pegar_da_pauta", {})) as { item: { titulo: string; resumo: string; porque?: string } | null };
 if (!item) {
   // O que está em alta no nicho (aba Nicho do Postaí), para a roteirista propor
   // a partir do que funciona no YouTube. Se falhar, segue sem.
@@ -57,33 +62,36 @@ if (!item) {
   } catch {
     // sem o nicho, a pauta sai só da bíblia do canal
   }
-  if (carrossel) {
-    console.log(
-      "PAUTA VAZIA (carrosséis). Peça à redatora-de-carrossel 5 próximos carrosséis que sigam o canal e os modelos ligados (canal-postai.md, parte Modelos de carrossel): " +
-        "título até 120 caracteres e um resumo de uma ou duas frases que diga o modelo (ex.: \"dicas: os 6 passos de...\"). " +
-        "Grave em conteudo/pauta-carrossel.json como [{\"titulo\", \"resumo\"}] e rode npm run pauta -- --propor conteudo/pauta-carrossel.json; depois rode npm run pauta de novo." +
-        nicho,
-    );
-    process.exit(0);
-  }
+  const tipo = carrossel ? "carrossel" : canal === "dark" ? "Canal dark (vídeo longo)" : "Animação (vídeo curto)";
+  const reserva = carrossel
+    ? "a redatora-de-carrossel propõe 5 carrosséis que sigam o canal e os modelos ligados, com um resumo que diga o modelo"
+    : "a roteirista propõe 5 vídeos que sigam o canal (título até 120 caracteres e um resumo de uma ou duas frases)";
   console.log(
-    "PAUTA VAZIA. Peça à roteirista 5 próximos vídeos que sigam o canal (título até 120 caracteres e um resumo de uma ou duas frases), " +
-      "grave em conteudo/pauta.json como [{\"titulo\", \"resumo\"}] e rode npm run pauta -- --propor conteudo/pauta.json; depois rode npm run pauta de novo." +
-      nicho,
+    `PAUTA VAZIA${carrossel ? " (carrosséis)" : ""}. Rode npm run andamento -- cacadora-de-temas trabalhando "Procurando os próximos temas em alta" e chame a cacadora-de-temas ` +
+      `(canal ${pasta}, tipo ${tipo}): ela pesquisa o que está em alta e o que as pessoas perguntam e quase ninguém respondeu, dentro do nicho, e grava 5 ideias com ` +
+      `npm run pauta -- --propor conteudo/pauta-temas.json. Depois rode npm run andamento -- cacadora-de-temas feito "<os 5 temas em poucas palavras>" e npm run pauta de novo. ` +
+      `Só se ela falhar (não gravou nada em uns 25 minutos): ${reserva}, grave em conteudo/pauta.json como [{"titulo", "resumo"}] e rode npm run pauta -- --propor conteudo/pauta.json.` +
+      nicho.replace("a roteirista lê", "a cacadora-de-temas lê"),
   );
   process.exit(0);
+}
+// O porquê da cacadora-de-temas: a pergunta que as pessoas fazem e o que falta no YouTube. A roteirista responde a ela.
+function porqueDo(i: { porque?: string }) {
+  return i.porque
+    ? `\n## Por que este tema (a pesquisa da cacadora-de-temas)\n\n${i.porque}\n\nResponda no vídeo exatamente à dúvida que as pessoas têm, e use no título e no gancho o jeito como elas perguntam.\n`
+    : "";
 }
 mkdirSync(pasta, { recursive: true });
 if (carrossel) {
   writeFileSync(
     `${pasta}/pauta-de-hoje.md`,
-    `# O carrossel de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n\nFaça exatamente este carrossel: o título pode melhorar, mas o tema é este.\n`,
+    `# O carrossel de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este carrossel: o título pode melhorar, mas o tema é este.\n`,
   );
   console.log(`CARROSSEL DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
   process.exit(0);
 }
 writeFileSync(
   `${pasta}/pauta-de-hoje.md`,
-  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n\nFaça exatamente este vídeo: o título pode melhorar, mas o assunto é este.\n`,
+  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este vídeo: o título pode melhorar, mas o assunto é este.\n`,
 );
 console.log(`VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
