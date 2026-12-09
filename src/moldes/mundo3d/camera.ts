@@ -44,6 +44,9 @@ const ENQUADRES: Record<Exclude<Plano, "ombro">, { h: number; fov: number; az: n
   detalhe: { h: 1.3, fov: 26, az: 24, el: -6, rosto: 0.46 },
 };
 
+/** Quantos metros de altura cabem na tela no plano (sem abrir para o grupo) */
+export const alturaDoPlano = (plano: Plano) => ENQUADRES[plano === "ombro" ? "close" : plano].h;
+
 /** O plano que vem depois, quando a fala comprida ganha um segundo plano */
 const SEGUNDO: Record<Plano, Plano> = {
   aberto: "medio",

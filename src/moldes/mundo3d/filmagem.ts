@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { sorteio } from "./animacao.ts";
-import { aplicar, distancia, poseDaTomada, projetar, type PoseDaCamera, type Ponto, type Tomada } from "./camera.ts";
+import { alturaDoPlano, aplicar, distancia, poseDaTomada, projetar, type PoseDaCamera, type Ponto, type Tomada } from "./camera.ts";
 
 // A filmagem (27/11/2026): o que se decide uma vez por tomada, antes de desenhar.
 // - O lado da câmera e um ajuste no ângulo, para ninguém do elenco ficar na
@@ -26,7 +26,10 @@ export type TomadaPronta = Tomada & {
   parceiro: string | null;
   /** Quem entra no meio do plano (o grupo do plano aberto, ou só o foco) */
   grupo: string[];
+  /** Quanto o plano abre para caber o grupo (1 = o plano de sempre): a maior da tomada */
   escala: number;
+  /** A escala ao longo da tomada (medidas iguais do começo ao fim): a câmera chega perto quando o grupo se junta */
+  escalas?: number[];
   /** Onde a cena acontece (a sombra do sol cobre em volta) */
   centro: [number, number];
   /** Os índices da multidão que saem deste plano */
@@ -51,6 +54,15 @@ export type Palco = {
   altura: number;
 };
 
+/** A escala no ponto da tomada (0 a 1): em linha reta entre as medidas do grupo */
+export function escalaNoProgresso(t: Pick<TomadaPronta, "escala" | "escalas">, progresso: number) {
+  const e = t.escalas;
+  if (!e || e.length < 2) return t.escala;
+  const x = Math.min(1, Math.max(0, progresso)) * (e.length - 1);
+  const i = Math.min(e.length - 2, Math.floor(x));
+  return e[i] + (e[i + 1] - e[i]) * (x - i);
+}
+
 /** O ponto que a câmera mira: o rosto do foco, o meio do grupo ou o meio da multidão */
 export function rostoDaTomada(t: Pick<TomadaPronta, "foco" | "grupo" | "plano">, quadro: number, palco: Pick<Palco, "rostoDe" | "meioDoGrupo">): Ponto {
   const grupo = palco.meioDoGrupo(t.foco);
@@ -72,7 +84,14 @@ export function rostoDaTomada(t: Pick<TomadaPronta, "foco" | "grupo" | "plano">,
 }
 
 export function poseDaTomadaPronta(t: TomadaPronta, progresso: number, rosto: Ponto, parceiro: Ponto | null, palco: Pick<Palco, "sozinho" | "ids">): PoseDaCamera {
-  return poseDaTomada(t, progresso, rosto, { lado: t.lado, ajuste: t.ajuste, subir: t.subir, escala: t.escala, sozinho: palco.sozinho && t.foco === palco.ids[0], parceiro: t.plano === "ombro" ? parceiro : null });
+  return poseDaTomada(t, progresso, rosto, {
+    lado: t.lado,
+    ajuste: t.ajuste,
+    subir: t.subir,
+    escala: escalaNoProgresso(t, progresso),
+    sozinho: palco.sozinho && t.foco === palco.ids[0],
+    parceiro: t.plano === "ombro" ? parceiro : null,
+  });
 }
 
 export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] {
@@ -102,16 +121,25 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
     // O plano aberto pega quem está a até 6 m do foco e abre o bastante para caber todos
     let grupo = [t.foco];
     let escala = doGrupo ? 1.9 : 1;
+    let escalas: number[] | undefined;
     if (!doGrupo && (plano === "aberto" || plano === "por-cima")) {
       grupo = [t.foco, ...perto.filter((x) => x.d < 6).map((x) => x.o)];
       if (grupo.length > 1) {
-        const xs = grupo.map((id) => chao(id, meio)[0]);
-        const largo = Math.max(...xs) - Math.min(...xs) + 1.6;
-        // A tela tem 0,56 da altura de largura; no aberto cabem 7,6 m de altura
-        escala = Math.max(1, largo / (7.6 * 0.5625 * 0.85));
+        // A largura do grupo ao longo da tomada (9 medidas): o plano abre quando o grupo se
+        // espalha e chega perto quando ele se junta (08/12/2026: medida só no meio, quem chegava
+        // andando ficava cortado na borda no começo, e o plano ficava parado)
+        // A tela tem 0,56 da altura de largura; cabem alturaDoPlano metros de altura (7,6 no
+        // aberto, 4,8 no de cima: antes usava os 7,6 nos dois e o de cima cortava o grupo)
+        const cabe = alturaDoPlano(plano) * 0.5625 * 0.85;
+        escalas = Array.from({ length: 9 }, (_, k) => {
+          const q = Math.round(t.inicio + ((t.fim - 1 - t.inicio) * k) / 8);
+          const xs = grupo.map((id) => chao(id, q)[0]);
+          return Math.max(1, (Math.max(...xs) - Math.min(...xs) + 1.6) / cabe);
+        });
+        escala = Math.max(...escalas);
       }
     }
-    const pronta: TomadaPronta = { ...t, plano, ajuste: 0, subir: 0, tapado: false, tapadoPor: null, lado, parceiro, grupo, escala, centro: aqui, escondidos: [] };
+    const pronta: TomadaPronta = { ...t, plano, ajuste: 0, subir: 0, tapado: false, tapadoPor: null, lado, parceiro, grupo, escala, escalas, centro: aqui, escondidos: [] };
     const rosto = (q: number) => rostoDaTomada(pronta, q, palco);
     const parceiroRosto = (q: number) => (parceiro ? palco.rostoDe(parceiro, q) : null);
     const filmar = (ajuste: number, k: number, q: number, subir = 0) => aplicar(teste, poseDaTomadaPronta({ ...pronta, ajuste, subir }, k, rosto(q), parceiroRosto(q), palco));
