@@ -1,12 +1,31 @@
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { cores, fontes } from "../../nucleo/marca";
+import { FINAL_NA_LUZ, FPS } from "../../moldes/tempos";
 
 // "Frase na luz": cena final escura, um feixe de luz desce do alto e a frase
 // aparece grande na cor de destaque do canal, com brilho, palavra a palavra; a
 // linha menor embaixo (autor, referência, fonte); o personagem pode aparecer
 // no feixe; e o botão da chamada final do canal. Serve para qualquer estilo e
-// qualquer canal (no Conversa, o campo "final"). Dura CONVERSA.final quadros.
+// qualquer canal (o campo "final"). Dura quadrosDoFinal (moldes/tempos.ts).
+
+/**
+ * A voz do narrador lendo a frase na luz (o npm run narrar grava em final.narracao):
+ * entra quando o feixe já acendeu e sai suave, sem corte seco. Vai dentro da
+ * Sequence do fim, em qualquer molde (o Silhueta desenha a luz do jeito dele).
+ */
+export const VozDoFinal: React.FC<{ narracao?: { audio: string; duracaoSeg: number } }> = ({ narracao }) => {
+  if (!narracao) return null;
+  const fim = Math.ceil(narracao.duracaoSeg * FPS);
+  return (
+    <Sequence from={FINAL_NA_LUZ.antesDaVoz} layout="none" name="Voz da frase">
+      <Audio
+        src={staticFile(narracao.audio)}
+        volume={(f) => interpolate(f, [0, 2, fim - 4, fim], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+      />
+    </Sequence>
+  );
+};
 
 export const FraseNaLuz: React.FC<{ frase: string; linha?: string; botao?: string; figura?: React.ReactNode; cor?: string }> = ({
   frase: versiculo,

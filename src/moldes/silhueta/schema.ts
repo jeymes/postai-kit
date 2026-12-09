@@ -116,6 +116,7 @@ export const silhuetaSchema = z.object({
       frase: z.string().max(180),
       linha: z.string().max(60).optional(),
       botao: z.string().max(30).optional(),
+      narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()
     .describe("Frase na luz (só se o dono escolheu terminar na luz)"),

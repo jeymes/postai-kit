@@ -10,6 +10,11 @@
 // conteudo/<peça>.json, em "narracao" de cada cena. Só refaz a cena cujo
 // texto, voz ou velocidade mudou.
 //
+// A frase na luz (o "final" do Conversa, do Mundo3D e do Silhueta) também ganha
+// a voz do narrador lendo a frase, em final.narracao (08/12/2026: a crítica achou
+// o versículo do fim em silêncio). Só quando o vídeo acaba na luz
+// (public/marca/fim.json), como no renderizar: fora disso o final não sai.
+//
 // Uso: npm run narrar -- conteudo/<peça>.json [--refazer] [--canal canais/<canal>]
 // Antes, uma vez: npm run voz:instalar (o Whisper e o Rhubarb servem às duas vozes)
 //
@@ -95,6 +100,26 @@ if (!cenas.some((cena) => cena.fala)) {
 }
 
 const nome = basename(caminho, ".json");
+const fimNaLuz = (() => {
+  try {
+    return existsSync("public/marca/fim.json") && (JSON.parse(readFileSync("public/marca/fim.json", "utf8")) as { fim?: string }).fim === "luz";
+  } catch {
+    return false;
+  }
+})();
+const final: Cena | undefined =
+  ["Conversa", "Mundo3D", "Silhueta"].includes(peca.molde) && fimNaLuz && typeof peca.final?.frase === "string" && peca.final.frase.trim()
+    ? { fala: peca.final.frase, narracao: peca.final.narracao }
+    : undefined;
+// Todas as falas: as das cenas e, no fim, a da frase na luz (sem "quem": o narrador)
+const todas: Cena[] = final ? [...cenas, final] : cenas;
+const ehFinal = (indice: number) => final !== undefined && indice === cenas.length;
+const nomeDaFala = (indice: number) => (ehFinal(indice) ? "frase do fim" : `cena ${indice + 1}`);
+// O nome do áudio leva uma marca da fala (22/11/2026): com só o número da cena,
+// cenas novas no meio do roteiro gravavam por cima do áudio das que mudaram de
+// número, e o vídeo saía com a fala de uma cena na outra.
+const arquivoDaFala = (indice: number, chave: string) =>
+  `narracao/${nome}/${ehFinal(indice) ? "final" : `cena-${String(indice + 1).padStart(2, "0")}`}-${createHash("sha1").update(chave).digest("hex").slice(0, 8)}.wav`;
 // O idioma: o do roteiro ou o do canal (o npm run canal grava em .postai-idioma);
 // sem nenhum, português. A voz fala nele e o Whisper escuta nele.
 const doCanal = existsSync(".postai-idioma") ? readFileSync(".postai-idioma", "utf8").trim() : "";
@@ -112,7 +137,7 @@ const velocidade: number = peca.velocidade ?? doCatalogo?.velocidade ?? 1;
 const pronuncia: Record<string, string> = pronunciasDoVideo(peca.pronuncia, idioma);
 {
   const dificeis = palavrasDificeis(
-    cenas.map((c) => c.fala ?? "").filter(Boolean),
+    todas.map((c) => c.fala ?? "").filter(Boolean),
     pronuncia,
     idioma,
   );
@@ -222,7 +247,7 @@ if (google) {
   const rhubarbNaChave = comMascote && existsSync(RHUBARB);
 
   type Fala = { indice: number; roteiro: ReturnType<typeof falar>; textoDaVoz: string; voz: string; jeito: string; trechos: string[] };
-  const falas: Fala[] = cenas.flatMap((cena, indice) => {
+  const falas: Fala[] = todas.flatMap((cena, indice) => {
     if (!cena.fala) return [];
     const roteiro = falar(cena.fala, pronuncia, idioma);
     const textoDaVoz = roteiro.map((p) => p.falado).join(" ");
@@ -230,10 +255,9 @@ if (google) {
   });
   const jeitoNo = (motor: MotorGoogle, f: Fala) => (motor === "gemini" ? f.jeito : "");
   const chaveDe = (motor: MotorGoogle, f: Fala) => JSON.stringify([f.textoDaVoz, motor, f.voz, jeitoNo(motor, f), velocidadeGoogle, rhubarbNaChave]);
-  const audioDe = (f: Fala, chave: string) =>
-    `narracao/${nome}/cena-${String(f.indice + 1).padStart(2, "0")}-${createHash("sha1").update(chave).digest("hex").slice(0, 8)}.wav`;
+  const audioDe = (f: Fala, chave: string) => arquivoDaFala(f.indice, chave);
   const pronta = (motor: MotorGoogle, f: Fala) => {
-    const n = cenas[f.indice].narracao;
+    const n = todas[f.indice].narracao;
     return n?.chave === chaveDe(motor, f) && typeof n.audio === "string" && existsSync(join("public", n.audio));
   };
   // Os trechos que o Google já devolveu ficam guardados (não gastam a cota de novo)
@@ -265,7 +289,7 @@ if (google) {
     const faltam = faltamNo(motor);
     const gasto = gastoNo(motor);
     console.log(
-      `Narrando ${faltam.length} cena(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} no ${nomeDoMotor(motor)} com a voz ${[...new Set(faltam.map((f) => f.voz))].join(", ")}` +
+      `Narrando ${faltam.length} fala(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} no ${nomeDoMotor(motor)} com a voz ${[...new Set(faltam.map((f) => f.voz))].join(", ")}` +
         ` (${gasto.pedidos} trecho(s) novo(s), ${gasto.letras} letras${gasto.pedidos < faltam.reduce((s, f) => s + f.trechos.length, 0) ? "; o resto já estava guardado" : ""})...`,
     );
     try {
@@ -308,7 +332,7 @@ if (google) {
       { encoding: "utf8", env: { ...process.env, PATH: `${pasta}${delimiter}${process.env.PATH}`, LD_LIBRARY_PATH: pasta, DYLD_LIBRARY_PATH: pasta } },
     );
     if (r.status !== 0) {
-      console.error(`Não consegui juntar a fala da cena ${f.indice + 1}: ${r.stderr.slice(-300)}`);
+      console.error(`Não consegui juntar a fala da ${nomeDaFala(f.indice)}: ${r.stderr.slice(-300)}`);
       process.exit(1);
     }
     return saida;
@@ -334,16 +358,13 @@ if (google) {
   resultados = JSON.parse(resposta.stdout);
   console.log(`Voz do Google: ${nomeDoMotor(motorFinal)} no vídeo inteiro.`);
 } else {
-  pendentes = cenas
+  pendentes = todas
     .map((cena, indice) => {
       if (!cena.fala) return null;
       const roteiro = falar(cena.fala, pronuncia, idioma);
       const textoDaVoz = roteiro.map((p) => p.falado).join(" ");
       const chave = JSON.stringify([textoDaVoz, vozDa(cena), velocidadeDa(cena), comMascote && existsSync(RHUBARB)]);
-      // O nome do áudio leva uma marca da fala (22/11/2026): com só o número da cena,
-      // cenas novas no meio do roteiro gravavam por cima do áudio das que mudaram de
-      // número, e o vídeo saía com a fala de uma cena na outra.
-      const audio = `narracao/${nome}/cena-${String(indice + 1).padStart(2, "0")}-${createHash("sha1").update(chave).digest("hex").slice(0, 8)}.wav`;
+      const audio = arquivoDaFala(indice, chave);
       const anterior = cena.narracao?.audio;
       const pronta = cena.narracao?.chave === chave && typeof anterior === "string" && existsSync(join("public", anterior));
       return pronta && !refazer ? null : { indice, roteiro, textoDaVoz, chave, audio, voz: vozDa(cena), velocidade: velocidadeDa(cena) };
@@ -355,7 +376,7 @@ if (google) {
     process.exit(0);
   }
 
-  console.log(`Narrando ${pendentes.length} cena(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} com a voz ${[...new Set(pendentes.map((p) => p.voz))].join(", ")}...`);
+  console.log(`Narrando ${pendentes.length} fala(s) em ${{ pt: "português", en: "inglês", es: "espanhol" }[idioma]} com a voz ${[...new Set(pendentes.map((p) => p.voz))].join(", ")}...`);
   const temporaria = mkdtempSync(join(tmpdir(), "narrar-"));
   const pedido = join(temporaria, "pedido.json");
   writeFileSync(
@@ -395,17 +416,17 @@ const avisos: string[] = [];
 pendentes.forEach((p, i) => {
   const { duracao, palavras } = resultados[i];
   const { legendas, diferencas } = alinhar(p.roteiro, palavras, duracao);
-  cenas[p.indice].narracao = {
+  // Na Conversa, a fala do narrador não mexe a boca de ninguém: sem Rhubarb nela (nem na frase do fim)
+  const doNarrador = ehFinal(p.indice) || (peca.molde === "Conversa" && falaDoNarrador(todas[p.indice].quem, idsDoElenco));
+  todas[p.indice].narracao = {
     audio: p.audio,
     duracaoSeg: duracao,
     legendas,
-    // Na Conversa, a fala do narrador não mexe a boca de ninguém: sem Rhubarb nela
-    ...(comMascote && existsSync(RHUBARB) && !(peca.molde === "Conversa" && falaDoNarrador(cenas[p.indice].quem, idsDoElenco)) ? { boca: boca(p.audio) } : {}),
+    ...(comMascote && existsSync(RHUBARB) && !doNarrador ? { boca: boca(p.audio) } : {}),
     chave: p.chave,
   };
-  const doNarrador = peca.molde === "Conversa" && falaDoNarrador(cenas[p.indice].quem, idsDoElenco);
-  console.log(`  cena ${p.indice + 1}${doNarrador ? " (narrador)" : ""}: ${duracao.toFixed(1)} s`);
-  for (const d of diferencas) avisos.push(`  cena ${p.indice + 1}: ${d}`);
+  console.log(`  ${nomeDaFala(p.indice)}${doNarrador && !ehFinal(p.indice) ? " (narrador)" : ""}: ${duracao.toFixed(1)} s`);
+  for (const d of diferencas) avisos.push(`  ${nomeDaFala(p.indice)}: ${d}`);
 });
 
 // Grava só a narração, no roteiro como ele está AGORA: no Canal dark a
@@ -414,20 +435,24 @@ pendentes.forEach((p, i) => {
 // caminho fica sem esta narração (narre de novo).
 const atual = JSON.parse(readFileSync(caminho, "utf8"));
 const cenasAtuais: Cena[] = atual.cenas ?? [];
-const mudaram: number[] = [];
+const mudaram: string[] = [];
 cenas.forEach((cena, i) => {
   if (!cena.narracao) return;
   if (!cenasAtuais[i] || cenasAtuais[i].fala !== cena.fala) {
-    mudaram.push(i + 1);
+    mudaram.push(nomeDaFala(i));
     return;
   }
   cenasAtuais[i].narracao = cena.narracao;
 });
+if (final?.narracao) {
+  if (atual.final?.frase === final.fala) atual.final.narracao = final.narracao;
+  else mudaram.push("frase do fim");
+}
 // O vídeo usa o idioma nos textos fixos (o botão do fim, o "Inscreva-se")
 atual.idioma = idioma;
 writeFileSync(caminho, `${JSON.stringify(atual, null, 2)}\n`);
-if (mudaram.length) console.log(`\nAtenção: a fala das cenas ${mudaram.join(", ")} mudou enquanto a narração rodava. Rode o narrar de novo.`);
-const total = cenasAtuais.reduce((soma, c) => soma + Number(c.narracao?.duracaoSeg ?? 0), 0);
+if (mudaram.length) console.log(`\nAtenção: o texto de ${mudaram.join(", ")} mudou enquanto a narração rodava. Rode o narrar de novo.`);
+const total = cenasAtuais.reduce((soma, c) => soma + Number(c.narracao?.duracaoSeg ?? 0), 0) + Number(atual.final?.narracao?.duracaoSeg ?? 0);
 console.log(`\nPronto: ${total.toFixed(1)} s de fala, gravados em ${caminho}.`);
 if (avisos.length) {
   console.log("\nConfira (pode ser pronúncia errada). Se for, ajuste em \"pronuncia\" e narre de novo:");

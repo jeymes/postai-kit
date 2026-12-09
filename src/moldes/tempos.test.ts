@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FPS, iniciosDasCenas, quadrosDaFala, quadrosDasCenasDoDocumentario } from "./tempos.ts";
+import { duracaoDoMolde, FINAL_NA_LUZ, FPS, iniciosDasCenas, quadrosDaFala, quadrosDasCenasDoDocumentario, quadrosDoFinal } from "./tempos.ts";
 
 const cena = (duracaoSeg: number, capitulo?: string) => ({ fala: "x", narracao: { duracaoSeg }, ...(capitulo ? { capitulo } : {}) });
 
@@ -19,4 +19,24 @@ test("Documentario: todo capítulo começa num segundo inteiro (o mesmo da lista
     if (cenas[i + 1]?.capitulo) assert.ok(extra >= 0 && extra < FPS);
     else assert.equal(extra, 0);
   });
+});
+
+test("Frase na luz: 5 s sem voz; com a voz do narrador, o tempo dela e o respiro", () => {
+  assert.equal(quadrosDoFinal(undefined), 0);
+  assert.equal(quadrosDoFinal({ frase: "Deus é amor." }), FINAL_NA_LUZ.quadros);
+  // Voz curta: nunca menos que os 5 s de sempre
+  assert.equal(quadrosDoFinal({ frase: "Deus é amor.", narracao: { duracaoSeg: 1.2 } }), FINAL_NA_LUZ.quadros);
+  // Voz longa: a cena espera a voz acabar
+  assert.equal(quadrosDoFinal({ frase: "x", narracao: { duracaoSeg: 8 } }), FINAL_NA_LUZ.antesDaVoz + 8 * FPS + FINAL_NA_LUZ.depoisDaVoz);
+  // Antes do narrar, o conferir estima a leitura; o vídeo sem a voz fica nos 5 s
+  const longa = { frase: "O Senhor é o meu pastor, nada me faltará; deitar-me faz em verdes pastos, guia-me mansamente a águas tranquilas." };
+  assert.ok(quadrosDoFinal(longa, true) > FINAL_NA_LUZ.quadros);
+  assert.equal(quadrosDoFinal(longa), FINAL_NA_LUZ.quadros);
+  // A duração do vídeo acompanha (Mundo3D, Silhueta e Conversa)
+  const cenas = [{ fala: "x", narracao: { duracaoSeg: 3 } }];
+  for (const molde of ["Mundo3D", "Silhueta", "Conversa"]) {
+    const sem = duracaoDoMolde(molde, { cenas, final: { frase: "x" } });
+    const com = duracaoDoMolde(molde, { cenas, final: { frase: "x", narracao: { duracaoSeg: 8 } } });
+    assert.equal(com - sem, FINAL_NA_LUZ.antesDaVoz + 8 * FPS + FINAL_NA_LUZ.depoisDaVoz - FINAL_NA_LUZ.quadros, molde);
+  }
 });

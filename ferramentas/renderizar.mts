@@ -115,6 +115,10 @@ if ((molde === "Narrado" || molde === "Documentario" || molde === "CorteVertical
   console.error(`Falta a voz de alguma cena. Rode antes: npm run narrar -- ${caminho}`);
   process.exit(1);
 }
+// A frase na luz sem a voz do narrador (o narrar lê a frase desde 08/12/2026): o vídeo
+// sai, mas acaba em silêncio. Só avisa: um vídeo narrado antes disso não para aqui.
+if (props.final && !props.final.narracao && !previa && ((props.cenas ?? []) as Array<{ narracao?: unknown }>).every((c) => c.narracao))
+  console.log(`Aviso: a frase do fim está sem voz (o vídeo acaba em silêncio na luz). Para o narrador ler a frase: npm run narrar -- ${caminho} (só narra o que falta) e renderize de novo.`);
 
 // 3D: molde do kit ou um molde seu que use os componentes de src/componentes/3d
 const meu = join("src", "moldes", "meus", `${molde}.tsx`);

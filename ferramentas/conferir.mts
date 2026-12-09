@@ -10,7 +10,7 @@
 // Uso: npm run conferir -- conteudo/<arquivo>.json
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
-import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa } from "../src/moldes/tempos.ts";
+import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa, quadrosDoFinal } from "../src/moldes/tempos.ts";
 import { VOZES, VOZES_DO_ELENCO } from "../src/componentes/personagens/vozes.ts";
 import { avisoDeDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
 import { palavrasDificeis, pronunciasDoVideo } from "./voz/pronuncias.ts";
@@ -99,16 +99,38 @@ function conferirVoz(quem: string, onde: string, fala = "") {
   if (travessoes >= 2) aviso(quem, `${onde}: ${travessoes} travessões (—) na mesma fala soam como IA`);
 }
 
+/** Como o dono escolheu terminar o vídeo (public/marca/fim.json): "luz" é a frase na luz */
+function fimDoDono(): string | undefined {
+  try {
+    return existsSync("public/marca/fim.json") ? (JSON.parse(readFileSync("public/marca/fim.json", "utf8")) as { fim?: string }).fim : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function resultado(): never {
   // Palavra estrangeira ou difícil sem "pronuncia" (26/11/2026: "splagchnizomai" saiu
   // entrecortado num vídeo postado; a conferência da voz não pega palavra estrangeira)
   {
     const doCanal = existsSync(".postai-idioma") ? readFileSync(".postai-idioma", "utf8").trim() : "";
     const idioma = String((peca as Record<string, unknown>).idioma ?? (doCanal || "pt"));
-    const falas = ((peca.cenas ?? []) as Array<{ fala?: string }>).map((c) => c.fala ?? "").filter(Boolean);
+    const final = (peca as { final?: { frase?: string } }).final;
+    const falas = [...((peca.cenas ?? []) as Array<{ fala?: string }>).map((c) => c.fala ?? ""), final?.frase ?? ""].filter(Boolean);
     const dificeis = palavrasDificeis(falas, pronunciasDoVideo((peca as Record<string, unknown>).pronuncia as Record<string, string> | undefined, idioma), idioma);
     if (dificeis.length)
       aviso("roteirista", `a voz pode ler errado: ${dificeis.join(", ")}. Ponha em "pronuncia" como se lê (ex.: "splagchnizomai": "splanknízomai") ou troque por português`);
+  }
+  // A frase na luz sem a voz, com as cenas já narradas: o vídeo acabaria em silêncio na luz
+  // (desde 08/12/2026 o narrar lê a frase quando o vídeo acaba na luz)
+  {
+    const p = peca as { molde?: string; cenas?: Array<{ narracao?: unknown }>; final?: { frase?: string; narracao?: unknown } };
+    const cenasDoVideo = p.cenas ?? [];
+    if (["Conversa", "Mundo3D", "Silhueta"].includes(p.molde ?? "") && fimDoDono() === "luz" && p.final) {
+      if (!p.final.narracao && cenasDoVideo.length > 0 && cenasDoVideo.every((c) => c.narracao))
+        aviso("producao", "a frase do fim está sem voz (o vídeo acabaria em silêncio na luz): rode o narrar de novo, ele só narra o que falta");
+      const palavrasDoFim = (p.final.frase ?? "").split(/\s+/).filter(Boolean).length;
+      if (palavrasDoFim > 25) aviso("roteirista", `a frase do fim tem ${palavrasDoFim} palavras: o narrador lê a frase e o fim fica longo; deixe em até umas 25`);
+    }
   }
   for (const texto of avisos) console.log(`AVISO  ${texto}`);
   for (const texto of erros) console.log(`ERRO   ${texto}`);
@@ -654,6 +676,10 @@ if (peca.molde === "Mundo3D") {
     else if (m.fimDoVideo3d === "placa" && m.qr) aviso("diretora-de-arte", 'fimDoVideo3d "placa" com qr: o QR fica pequeno ao lado; prefira "cinema" ou "pose"');
   }
   if (!m.post?.titulo || !m.post?.legenda) erro("roteirista", 'falta "post": { "titulo", "legenda" }');
+  // Como o vídeo termina: a frase na luz só quando o dono escolheu (public/marca/fim.json)
+  const temFinal = Boolean((peca as { final?: unknown }).final);
+  if (fimDoDono() === "luz" && !temFinal) erro("roteirista", 'o dono escolheu terminar na frase na luz: ponha "final" { frase, linha, botao (pedindo para seguir) }');
+  if (fimDoDono() !== "luz" && temFinal) aviso("roteirista", 'o "final" (frase na luz) não sai: o dono não escolheu terminar na luz (o vídeo acaba no fim da marca)');
   console.log(`Mundo3D: ${cenas.length} cenas, uns ${Math.round(segundos)} s de fala, ${cenas.reduce((s2, c) => s2 + (c.acoes?.length ?? 0), 0)} ações.`);
   resultado();
 }
@@ -754,12 +780,14 @@ if (peca.molde === "Silhueta") {
   // O vídeo pronto: a fala mais os respiros de cada cena e o fim (com as mesmas regras do renderizar:
   // na luz, sem o cartão; fora dela, sem a frase). Uma fala de 58 s saía num vídeo de 70 s sem
   // aviso (crítica de 04/12/2026)
+  // Desde 08/12/2026 o narrador lê a frase na luz: antes do narrar, conta a leitura estimada
   const comoSai = fimEscolhido === "luz" ? { ...doc, ctaFinal: doc.final ? "" : doc.ctaFinal } : { ...doc, final: undefined };
-  const total = duracaoDoMolde("Silhueta", comoSai) / FPS;
+  const finalQueSai = fimEscolhido === "luz" ? (doc.final as { frase?: string } | undefined) : undefined;
+  const total = (duracaoDoMolde("Silhueta", { ...comoSai, final: undefined }) + quadrosDoFinal(finalQueSai, true)) / FPS;
   if (total > 60.5)
     aviso(
       "roteirista",
-      `o vídeo pronto fica com uns ${Math.round(total)} s (uns ${Math.round(segundos)} s de fala, mais os respiros entre as cenas e o fim): passa de 60 s. Para caber, a fala fica em uns ${Math.max(30, Math.floor(segundos - (total - 60)))} s`,
+      `o vídeo pronto fica com uns ${Math.round(total)} s (uns ${Math.round(segundos)} s de fala, mais os respiros entre as cenas e o fim${finalQueSai ? ", com a frase na luz lida pelo narrador" : ""}): passa de 60 s. Para caber, a fala fica em uns ${Math.max(30, Math.floor(segundos - (total - 60)))} s${finalQueSai ? " (ou a frase do fim mais curta)" : ""}`,
     );
   const textoTodo = JSON.stringify({ ...doc, cenas: cenas.map(({ narracao: _n, ...resto }) => resto) });
   if (/sua ?marca|@suamarca|lorem ipsum/i.test(textoTodo)) erro("roteirista", 'texto de exemplo ("Sua Marca") no roteiro');

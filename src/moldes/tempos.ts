@@ -47,6 +47,7 @@ type Conteudo = {
 };
 
 type CenaNarrada = { fala?: string; narracao?: { duracaoSeg: number } };
+type FinalNaLuz = { frase?: string; narracao?: { duracaoSeg: number } };
 
 /** Cena do Narrado: o tempo da fala; antes do `npm run narrar`, uma estimativa pelo texto */
 export function quadrosDaFala(cena: CenaNarrada) {
@@ -82,19 +83,40 @@ export const falaDoNarrador = (quem: string | undefined, idsDoElenco: string[]) 
   !quem || (quem === "narrador" && !idsDoElenco.includes("narrador"));
 
 /** Conversa: respiro antes da primeira fala, entre as falas e no fim */
-export const CONVERSA = { inicio: 20, entreFalas: 12, fim: 18, ctaFinal: 105, final: 150 } as const;
+export const CONVERSA = { inicio: 20, entreFalas: 12, fim: 18, ctaFinal: 105 } as const;
 /** O trecho do vídeo real do app no fim do Conversa (de 1 a 6 s), antes do cartão final */
 export const quadrosDoVideoDoApp = (v: { de: number; ate: number }) => Math.round(Math.min(6, Math.max(1, v.ate - v.de)) * 30);
 
 /** Mundo3D: respiro entre as cenas, o tempo da queda (na cena que tem) e o fim da marca (grua, placa, cinema ou pose: 4 s) */
-export const MUNDO3D = { entreCenas: 10, queda: 16, cartao: 120, final: 150 } as const;
+export const MUNDO3D = { entreCenas: 10, queda: 16, cartao: 120 } as const;
 
 /**
  * Silhueta: o respiro antes da voz em cada cena, o respiro depois (a câmera
- * segue andando e a cena seguinte entra por cima, devagar), a frase na luz e o
- * cartão do fim. O título aparece desde o quadro 0, junto com a primeira fala.
+ * segue andando e a cena seguinte entra por cima, devagar) e o cartão do fim
+ * (a frase na luz: quadrosDoFinal). O título aparece desde o quadro 0, junto
+ * com a primeira fala.
  */
-export const SILHUETA = { antes: 6, depois: 14, transicao: 18, final: 150, ctaFinal: 105 } as const;
+export const SILHUETA = { antes: 6, depois: 14, transicao: 18, ctaFinal: 105 } as const;
+
+/**
+ * A frase na luz (o "final" do Conversa, do Mundo3D e do Silhueta): 5 s quando
+ * ninguém lê a frase. Desde 08/12/2026 o narrar põe a voz do narrador lendo a
+ * frase (a crítica achou o versículo do fim em silêncio): o feixe acende, a voz
+ * entra em `antesDaVoz` quadros e a cena espera ela acabar e mais `depoisDaVoz`.
+ */
+export const FINAL_NA_LUZ = { quadros: 150, antesDaVoz: 12, depoisDaVoz: 36 } as const;
+
+/**
+ * Quantos quadros dura a frase na luz (0 sem ela). Com `estimar`, a frase ainda
+ * sem voz conta pelo tempo estimado da leitura (o conferir, antes do narrar);
+ * sem, ela dura os 5 s de sempre (o vídeo sem a voz do fim).
+ */
+export function quadrosDoFinal(final: FinalNaLuz | null | undefined, estimar = false) {
+  if (!final) return 0;
+  const palavras = !final.narracao && estimar ? estimarPalavras(final.frase ?? "") : [];
+  const voz = final.narracao ? Math.ceil(final.narracao.duracaoSeg * FPS) : palavras.length ? palavras[palavras.length - 1].fim : 0;
+  return voz ? Math.max(FINAL_NA_LUZ.quadros, FINAL_NA_LUZ.antesDaVoz + voz + FINAL_NA_LUZ.depoisDaVoz) : FINAL_NA_LUZ.quadros;
+}
 
 /** Uma cena do Silhueta: o respiro, a fala (a voz ou a estimativa) e o respiro depois */
 export function quadrosDaCenaSilhueta(cena: CenaNarrada) {
@@ -156,15 +178,15 @@ export function cenasDoMolde(molde: string, c: Conteudo): number[] {
     case "CorteVertical":
       return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaFala), QUADROS_DO_FIM_DO_CORTE];
     case "Mundo3D":
-      return [...((c.cenas ?? []) as Array<{ fala?: string; narracao?: { duracaoSeg: number }; queda?: string }>).map(quadrosDaCenaDoMundo3D), ...(c.final ? [MUNDO3D.final] : []), ...(c.ctaFinal ? [MUNDO3D.cartao] : [])];
+      return [...((c.cenas ?? []) as Array<{ fala?: string; narracao?: { duracaoSeg: number }; queda?: string }>).map(quadrosDaCenaDoMundo3D), ...(c.final ? [quadrosDoFinal(c.final as FinalNaLuz)] : []), ...(c.ctaFinal ? [MUNDO3D.cartao] : [])];
     case "Silhueta":
-      return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaCenaSilhueta), ...(c.final ? [SILHUETA.final] : []), ...(c.ctaFinal ? [SILHUETA.ctaFinal] : [])];
+      return [...((c.cenas ?? []) as CenaNarrada[]).map(quadrosDaCenaSilhueta), ...(c.final ? [quadrosDoFinal(c.final as FinalNaLuz)] : []), ...(c.ctaFinal ? [SILHUETA.ctaFinal] : [])];
     case "Conversa":
       return [
         CONVERSA.inicio,
         ...((c.cenas ?? []) as CenaNarrada[]).map((cena) => quadrosDaFalaConversa(cena) + CONVERSA.entreFalas),
         CONVERSA.fim,
-        ...(c.final ? [CONVERSA.final] : []),
+        ...(c.final ? [quadrosDoFinal(c.final as FinalNaLuz)] : []),
         ...(c.videoDoApp ? [quadrosDoVideoDoApp(c.videoDoApp as { de: number; ate: number })] : []),
         ...(c.ctaFinal ? [CONVERSA.ctaFinal] : []),
       ];

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { z } from "zod";
 import { SONS, Som, type TipoSom } from "../componentes/audio/Som";
 import { BalaoDeChamada } from "../componentes/cenas/ChamadaAnimada";
-import { FraseNaLuz } from "../componentes/cenas/FraseNaLuz";
+import { FraseNaLuz, VozDoFinal } from "../componentes/cenas/FraseNaLuz";
 import type { Visual } from "../componentes/personagens/Boneco";
 import type { Momento2D, Pose2D } from "../componentes/personagens/movimento";
 import { Palito } from "../componentes/personagens/Palito";
@@ -50,7 +50,7 @@ import { FeixeDoCeu } from "./mundo3d/luz";
 import { cores, fontes, marca } from "../nucleo/marca";
 import { ESTRADA } from "./mundo3d/estrada";
 import { marcarDestaque } from "../componentes/texto/destaque";
-import { duracaoDoMolde, FPS, MUNDO3D } from "./tempos";
+import { duracaoDoMolde, FPS, MUNDO3D, quadrosDoFinal } from "./tempos";
 
 // PROTÓTIPO (18/11/2026, branch prototipo-mundo3d): personagens de palito
 // dentro de um mundo 3D low-poly, com planos de câmera de cinema, multidão e
@@ -270,6 +270,7 @@ export const mundo3dSchema = z.object({
       frase: z.string().max(180).describe("A frase grande (versículo, citação, lição)"),
       linha: z.string().max(60).optional().describe("A linha menor embaixo: a referência, o autor"),
       botao: z.string().max(30).optional(),
+      narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()
     .describe("Frase na luz: cena final escura com feixe de luz e a frase (versículo com a referência), antes do fim da marca"),
@@ -1082,20 +1083,28 @@ export const Mundo3D: React.FC<Mundo3DProps> = (props) => {
   const frame = useCurrentFrame();
   const linha = useMemo(() => linhaDoTempo(props.cenas), [props.cenas]);
   const fimDasCenas = linha[linha.length - 1].fim;
-  const inicioDoFim = fimDasCenas + (props.final ? MUNDO3D.final : 0);
+  // A frase na luz (se tiver) vem antes do fim da marca; com a voz lendo a frase, dura o tempo dela
+  const quadrosDaLuz = quadrosDoFinal(props.final);
+  const inicioDoFim = fimDasCenas + quadrosDaLuz;
   const fim = fimDoMundo3D(props);
   // Cinema: o último plano congela, desfoca de leve e chega um pouco mais perto
   const congelar = fim === "cinema" && frame >= inicioDoFim;
   const t = interpolate(frame - inicioDoFim, [0, 30], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   const aproxima = interpolate(frame - inicioDoFim, [0, MUNDO3D.cartao], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const qr = props.qr && textoDoQr(props.qr.texto) ? { texto: textoDoQr(props.qr.texto), legenda: props.qr.legenda } : null;
+  // A frase na luz tem fundo escuro e cobre a tela inteira: no vídeo que acaba nela (sem o fim
+  // da marca depois), o mundo 3D não é desenhado por baixo (08/12/2026: cada quadro 3D custa
+  // caro no render, e com a voz lendo a frase o fim ficou mais longo)
+  const soALuz = Boolean(props.final) && !(fim && props.ctaFinal) && frame >= fimDasCenas;
   return (
     <AbsoluteFill style={{ backgroundColor: "#0B0910" }}>
-      <AbsoluteFill style={congelar ? { filter: `blur(${(5 * t).toFixed(2)}px) saturate(${1 - 0.3 * t})`, transform: `scale(${1.02 + 0.05 * aproxima})` } : undefined}>
-        <Freeze frame={Math.max(0, fimDasCenas - 1)} active={congelar}>
-          <CenaDoMundo3D {...props} fim={fim} inicioDoFim={inicioDoFim} />
-        </Freeze>
-      </AbsoluteFill>
+      {!soALuz && (
+        <AbsoluteFill style={congelar ? { filter: `blur(${(5 * t).toFixed(2)}px) saturate(${1 - 0.3 * t})`, transform: `scale(${1.02 + 0.05 * aproxima})` } : undefined}>
+          <Freeze frame={Math.max(0, fimDasCenas - 1)} active={congelar}>
+            <CenaDoMundo3D {...props} fim={fim} inicioDoFim={inicioDoFim} />
+          </Freeze>
+        </AbsoluteFill>
+      )}
       {/* A voz de cada cena, a música baixinho e os sons do mundo */}
       {linha.map((t2, i) => (
         <Sequence key={i} from={t2.inicio} durationInFrames={t2.fim - t2.inicio} layout="none" name={`Cena ${i + 1}`}>
@@ -1109,8 +1118,9 @@ export const Mundo3D: React.FC<Mundo3DProps> = (props) => {
       {props.musica && <Audio src={staticFile(props.musica)} volume={() => props.volumeMusica} />}
       {/* O versículo (ou a lição) na luz, antes do fim da marca */}
       {props.final && (
-        <Sequence from={fimDasCenas} durationInFrames={MUNDO3D.final} name="Frase na luz">
+        <Sequence from={fimDasCenas} durationInFrames={quadrosDaLuz} name="Frase na luz">
           <FraseNaLuz frase={props.final.frase} linha={props.final.linha} botao={props.final.botao ?? props.botaoFinal} />
+          <VozDoFinal narracao={props.final.narracao} />
         </Sequence>
       )}
       {/* O fim da marca, dentro da cena (grua, placa, cinema ou pose: ver mundo3d/fim.ts) */}

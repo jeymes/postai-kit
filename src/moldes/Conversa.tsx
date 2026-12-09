@@ -18,8 +18,8 @@ import { FiltrosDosEstilos } from "../estilos/filtros";
 import { OBJETOS_DA_SOMBRA, Sombra, topoDoDesenho } from "../componentes/personagens/Sombra";
 import { CelularAceso } from "../componentes/personagens/Boneco";
 import { LuzDoAviso } from "../componentes/efeitos/LuzDoAviso";
-import { FraseNaLuz } from "../componentes/cenas/FraseNaLuz";
-import { CONVERSA, estimarPalavras, falaDoNarrador, FPS, quadrosDaFalaConversa, quadrosDoVideoDoApp } from "./tempos";
+import { FraseNaLuz, VozDoFinal } from "../componentes/cenas/FraseNaLuz";
+import { CONVERSA, estimarPalavras, falaDoNarrador, FPS, quadrosDaFalaConversa, quadrosDoFinal, quadrosDoVideoDoApp } from "./tempos";
 import { useConferirTexto } from "../componentes/conferir";
 import { PoltronaNaFrente, TODOS_ATRAS_DA_FRENTE } from "../componentes/cenarios/Cenarios";
 import { TestaContexto } from "../componentes/personagens/MarcaNaTesta";
@@ -271,6 +271,7 @@ export const conversaSchema = z.object({
       frase: z.string().max(180).describe("A frase grande (versículo, citação, lição)"),
       linha: z.string().max(60).optional().describe("A linha menor embaixo: autor, referência, fonte"),
       botao: z.string().max(30).optional().describe("Texto do botão (sem ele: o botaoFinal do roteiro)"),
+      narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()
     .describe("Frase na luz: cena final escura com feixe de luz, a frase na cor de destaque do canal, a linha embaixo, a pessoa no feixe e o botão (antes do CTA final)"),
@@ -638,8 +639,9 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
   // Onde termina a conversa (e começa o cartão do CTA final)
   const ultima = linha[linha.length - 1];
   const fimDasFalas = ultima.inicio + quadrosDaFalaConversa(ultima.cena) + CONVERSA.entreFalas + CONVERSA.fim;
-  // A cena do versículo (se tiver) vem antes do CTA final
-  const inicioDoApp = fimDasFalas + (props.final ? CONVERSA.final : 0);
+  // A cena do versículo (se tiver) vem antes do CTA final; com a voz lendo a frase, dura o tempo dela
+  const quadrosDaLuz = quadrosDoFinal(props.final);
+  const inicioDoApp = fimDasFalas + quadrosDaLuz;
   const quadrosDoApp = props.videoDoApp ? quadrosDoVideoDoApp(props.videoDoApp) : 0;
   const inicioDoCta = inicioDoApp + quadrosDoApp;
   // Trocas de lugar (e de dia e noite) com tempo mínimo e cortina (direcao.ts, TrocaDeCena.tsx)
@@ -1186,7 +1188,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
           </React.Fragment>
         ))}
         {props.final && (
-          <Sequence from={fimDasFalas} durationInFrames={CONVERSA.final} name="Frase na luz">
+          <Sequence from={fimDasFalas} durationInFrames={quadrosDaLuz} name="Frase na luz">
             <FraseNaLuz
               frase={props.final.frase}
               linha={props.final.linha}
@@ -1199,6 +1201,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
                 ) : undefined;
               })()}
             />
+            <VozDoFinal narracao={props.final.narracao} />
           </Sequence>
         )}
         {props.videoDoApp && (
