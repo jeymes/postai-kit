@@ -10,7 +10,8 @@
 // Uso: npm run conferir -- conteudo/<arquivo>.json
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
-import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa, quadrosDoFinal } from "../src/moldes/tempos.ts";
+import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa, quadrosDasCenasDoDocumentario, quadrosDoFinal } from "../src/moldes/tempos.ts";
+import { trechosLongos } from "./imagem-na-tela.ts";
 import { VOZES, VOZES_DO_ELENCO } from "../src/componentes/personagens/vozes.ts";
 import { avisoDeDuracao, corteDaDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
 import { palavrasDificeis, pronunciasDoVideo } from "./voz/pronuncias.ts";
@@ -370,6 +371,19 @@ if (peca.molde === "Documentario") {
     if (!c.foto && !c.video && !c.busca && !doInfo) erro("roteirista-narrado", `cena ${n}: sem busca de imagem${infografico ? " nem gráfico" : ""}`);
     if (c.foto && !existsSync(`public/${c.foto}`)) erro("pesquisadora-de-imagens", `cena ${n}: a imagem ${c.foto} não existe em public/`);
     if (c.video && !existsSync(`public/${c.video}`)) erro("pesquisadora-de-imagens", `cena ${n}: o vídeo ${c.video} não existe em public/`);
+    // "lugares" são os nomes dos pontos da rota: sem a rota (o mapa animado), o molde não
+    // mostra nada e o campo sumia sem aviso (09/12/2026: cena 48 do Baruque, foto que não era mapa)
+    const { lugares, rota } = c as { lugares?: unknown; rota?: unknown };
+    if (Array.isArray(lugares) && lugares.some((l) => typeof l === "string" && l.trim())) {
+      if (!Array.isArray(rota)) {
+        if (c.foto || c.video)
+          erro(
+            "pesquisadora-de-imagens",
+            `cena ${n}: tem "lugares" sem "rota": os nomes só aparecem no mapa animado (a rota marcada na foto de um mapa). Ache um mapa com todos os lugares e marque a rota, ou tire "lugares" e use a cena como foto comum`,
+          );
+      } else if (lugares.length > rota.length)
+        aviso("pesquisadora-de-imagens", `cena ${n}: ${lugares.length} lugares e ${rota.length} pontos na rota: os nomes a mais não aparecem`);
+    }
   });
   // Cena sem imagem continua a imagem da anterior (o molde faz): o vídeo não para por
   // falta de foto. Só barra sem imagem na 1ª cena ou com mais de 2/3 das cenas sem imagem.
@@ -379,19 +393,24 @@ if (peca.molde === "Documentario") {
   if (longas[0] && !temImagem(longas[0])) erro("pesquisadora-de-imagens", "a cena 1 precisa de foto ou vídeo (as cenas sem imagem continuam a anterior)");
   else if (semFoto > (longas.length * 2) / 3)
     erro("pesquisadora-de-imagens", `${semFoto} de ${longas.length} cenas sem imagem: é imagem de menos (tente termos mais gerais ou outra fonte)`);
-  else if (semFoto) {
-    // Quanto tempo a mesma imagem fica na tela (aviso: o ideal é até uns 30 s)
-    let maior = 0;
-    let atual = 0;
-    for (const c of longas) {
-      const quadros = quadrosDaFala({ fala: c.fala, narracao: c.narracao?.duracaoSeg ? { duracaoSeg: c.narracao.duracaoSeg } : undefined });
-      atual = temImagem(c) ? quadros : atual + quadros;
-      maior = Math.max(maior, atual);
-    }
-    aviso(
-      "pesquisadora-de-imagens",
-      `${semFoto} cena(s) sem imagem: continuam a imagem anterior (a mais longa fica ${Math.round(maior / FPS)} s na tela; o ideal é até uns 30 s, mas não pare o vídeo por isso)`,
+  else if (semFoto) aviso("pesquisadora-de-imagens", `${semFoto} cena(s) sem imagem: continuam a imagem anterior (não pare o vídeo por isso)`);
+  // Quanto tempo a mesma imagem fica SEGUIDA na tela, somando as cenas sem foto e a mesma
+  // foto em cenas seguidas (antes só as sem foto: 09/12/2026, cidade.jpg nas cenas 15 a 18
+  // do Baruque, uns 35 s, passou sem aviso). O ideal é até uns 30 s
+  {
+    const quadros = quadrosDasCenasDoDocumentario(
+      longas.map((c) => ({ fala: c.fala, capitulo: c.capitulo, narracao: c.narracao?.duracaoSeg ? { duracaoSeg: c.narracao.duracaoSeg } : undefined })),
     );
+    const longos = trechosLongos(
+      longas.map((c, i) => ({ foto: c.foto, video: c.video, propria: !c.foto && !c.video && temImagem(c), quadros: quadros[i] })),
+      FPS,
+    );
+    for (const t of longos.slice(0, 5))
+      aviso(
+        "pesquisadora-de-imagens",
+        `${t.imagem} fica ${Math.round(t.segundos)} s seguidos na tela (${t.de === t.ate ? `cena ${t.de}` : `cenas ${t.de} a ${t.ate}`}): o ideal é até uns 30 s; ponha outra imagem em alguma dessas cenas, mas não pare o vídeo por isso`,
+      );
+    if (longos.length > 5) aviso("pesquisadora-de-imagens", `e mais ${longos.length - 5} trecho(s) com a mesma imagem por mais de 30 s seguidos`);
   }
   const usos = new Map<string, number>();
   for (const c of longas) if (c.foto) usos.set(c.foto, (usos.get(c.foto) ?? 0) + 1);
