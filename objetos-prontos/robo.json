@@ -1,0 +1,482 @@
+{
+  "id": "robo",
+  "nome": "Robô",
+  "categoria": "criatura",
+  "descricao": "robô de duas pernas, cinza e azul, com visor, olhos e boca de luz e antena; anda, fala e acena",
+  "etiquetas": [
+    "robot",
+    "robô",
+    "android",
+    "andróide",
+    "tecnologia",
+    "technology",
+    "inteligência artificial",
+    "ai",
+    "máquina",
+    "futuro"
+  ],
+  "pecas": [
+    {
+      "forma": "caixa",
+      "pos": [
+        0,
+        1.05,
+        0
+      ],
+      "tam": [
+        0.5,
+        0.66,
+        0.6
+      ],
+      "cor": "#C9CED6"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.26,
+        1.1,
+        0
+      ],
+      "tam": [
+        0.03,
+        0.3,
+        0.36
+      ],
+      "cor": "#3E6E8E"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0.28,
+        1.16,
+        0.1
+      ],
+      "tam": [
+        0.06,
+        0.06,
+        0.03
+      ],
+      "cor": "#F2C14E",
+      "brilho": true
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0,
+        0.67,
+        0
+      ],
+      "tam": [
+        0.42,
+        0.14,
+        0.5
+      ],
+      "cor": "#4A4F57"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        1.43,
+        0
+      ],
+      "tam": [
+        0.14,
+        0.14,
+        0.14
+      ],
+      "cor": "#4A4F57"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.02,
+        1.7,
+        0
+      ],
+      "tam": [
+        0.46,
+        0.42,
+        0.5
+      ],
+      "cor": "#C9CED6",
+      "parte": "cabeca"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.25,
+        1.7,
+        0
+      ],
+      "tam": [
+        0.03,
+        0.28,
+        0.42
+      ],
+      "cor": "#2E3440",
+      "parte": "cabeca"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        1.7,
+        0.27
+      ],
+      "tam": [
+        0.17,
+        0.05,
+        0.17
+      ],
+      "rot": [
+        90,
+        0,
+        0
+      ],
+      "cor": "#3E6E8E",
+      "parte": "cabeca"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        1.7,
+        -0.27
+      ],
+      "tam": [
+        0.17,
+        0.05,
+        0.17
+      ],
+      "rot": [
+        90,
+        0,
+        0
+      ],
+      "cor": "#3E6E8E",
+      "parte": "cabeca"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        1.99,
+        0
+      ],
+      "tam": [
+        0.03,
+        0.18,
+        0.03
+      ],
+      "cor": "#4A4F57",
+      "parte": "cabeca"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0,
+        2.1,
+        0
+      ],
+      "tam": [
+        0.08,
+        0.08,
+        0.08
+      ],
+      "cor": "#F2C14E",
+      "brilho": true,
+      "parte": "antena"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0.275,
+        1.76,
+        0.1
+      ],
+      "tam": [
+        0.03,
+        0.09,
+        0.09
+      ],
+      "cor": "#7FE3F0",
+      "brilho": true,
+      "parte": "olhos"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0.275,
+        1.76,
+        -0.1
+      ],
+      "tam": [
+        0.03,
+        0.09,
+        0.09
+      ],
+      "cor": "#7FE3F0",
+      "brilho": true,
+      "parte": "olhos"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.275,
+        1.61,
+        0
+      ],
+      "tam": [
+        0.02,
+        0.04,
+        0.16
+      ],
+      "cor": "#7FE3F0",
+      "brilho": true,
+      "parte": "boca"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0,
+        1.3,
+        0.37
+      ],
+      "tam": [
+        0.17,
+        0.17,
+        0.17
+      ],
+      "cor": "#3E6E8E",
+      "parte": "braco-d"
+    },
+    {
+      "forma": "capsula",
+      "pos": [
+        0,
+        1.02,
+        0.38
+      ],
+      "tam": [
+        0.12,
+        0.52,
+        0.12
+      ],
+      "cor": "#C9CED6",
+      "parte": "braco-d"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0,
+        0.74,
+        0.38
+      ],
+      "tam": [
+        0.14,
+        0.14,
+        0.14
+      ],
+      "cor": "#4A4F57",
+      "parte": "braco-d"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0,
+        1.3,
+        -0.37
+      ],
+      "tam": [
+        0.17,
+        0.17,
+        0.17
+      ],
+      "cor": "#3E6E8E",
+      "parte": "braco-e"
+    },
+    {
+      "forma": "capsula",
+      "pos": [
+        0,
+        1.02,
+        -0.38
+      ],
+      "tam": [
+        0.12,
+        0.52,
+        0.12
+      ],
+      "cor": "#C9CED6",
+      "parte": "braco-e"
+    },
+    {
+      "forma": "esfera",
+      "pos": [
+        0,
+        0.74,
+        -0.38
+      ],
+      "tam": [
+        0.14,
+        0.14,
+        0.14
+      ],
+      "cor": "#4A4F57",
+      "parte": "braco-e"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        0.36,
+        0.13
+      ],
+      "tam": [
+        0.15,
+        0.52,
+        0.15
+      ],
+      "cor": "#4A4F57",
+      "parte": "perna-d"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.05,
+        0.05,
+        0.13
+      ],
+      "tam": [
+        0.28,
+        0.1,
+        0.17
+      ],
+      "cor": "#3E6E8E",
+      "parte": "perna-d"
+    },
+    {
+      "forma": "cilindro",
+      "pos": [
+        0,
+        0.36,
+        -0.13
+      ],
+      "tam": [
+        0.15,
+        0.52,
+        0.15
+      ],
+      "cor": "#4A4F57",
+      "parte": "perna-e"
+    },
+    {
+      "forma": "caixa",
+      "pos": [
+        0.05,
+        0.05,
+        -0.13
+      ],
+      "tam": [
+        0.28,
+        0.1,
+        0.17
+      ],
+      "cor": "#3E6E8E",
+      "parte": "perna-e"
+    }
+  ],
+  "partes": {
+    "cabeca": {
+      "pivo": [
+        0,
+        1.46,
+        0
+      ],
+      "mov": "respira",
+      "forca": 0.1
+    },
+    "olhos": {
+      "pivo": [
+        0.275,
+        1.76,
+        0
+      ],
+      "mov": "pisca",
+      "vel": 0.4
+    },
+    "boca": {
+      "pivo": [
+        0.275,
+        1.61,
+        0
+      ],
+      "mov": "respira",
+      "forca": 0.1
+    },
+    "antena": {
+      "pivo": [
+        0,
+        2.1,
+        0
+      ],
+      "mov": "pisca",
+      "vel": 0.8
+    },
+    "braco-d": {
+      "pivo": [
+        0,
+        1.3,
+        0.37
+      ],
+      "mov": "balanca",
+      "forca": 0.12
+    },
+    "braco-e": {
+      "pivo": [
+        0,
+        1.3,
+        -0.37
+      ],
+      "mov": "balanca",
+      "forca": 0.12,
+      "fase": 0.5
+    },
+    "perna-d": {
+      "pivo": [
+        0,
+        0.62,
+        0.13
+      ],
+      "mov": "anda",
+      "forca": 0
+    },
+    "perna-e": {
+      "pivo": [
+        0,
+        0.62,
+        -0.13
+      ],
+      "mov": "anda",
+      "forca": 0
+    }
+  },
+  "ator": {
+    "cabeca": "cabeca",
+    "boca": "boca",
+    "bocaJeito": "acende",
+    "olhos": "olhos",
+    "naCabeca": [
+      "antena"
+    ],
+    "pernas": [
+      "perna-d",
+      "perna-e"
+    ],
+    "bracos": [
+      "braco-d",
+      "braco-e"
+    ]
+  }
+}

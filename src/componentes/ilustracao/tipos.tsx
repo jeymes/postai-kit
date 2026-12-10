@@ -6,6 +6,8 @@
 import React from "react";
 import { spring } from "remotion";
 import { APOIOS, DesenhoDoApoio, type TipoDeApoio } from "../objetos/ObjetosDeApoio";
+import { useObjetoProprio2d } from "../objetos/DesenhoDoObjeto2D";
+import { caixaNaMao } from "../objetos/objeto2d";
 import { formatar, casasDe } from "../../moldes/documentario/infografico/numeros";
 import { cresce, mola } from "../../moldes/documentario/infografico/tema";
 import { GraficoCompacto } from "./graficos";
@@ -340,7 +342,12 @@ const CAIXA_DO_OBJETO: Record<TipoDeApoio, [number, number, number, number]> = {
 const TObjeto: React.FC<{ item: De<"objeto">; c: Caixa }> = ({ item, c }) => {
   const { tema } = c;
   const p = pop(c.t);
-  const [x, y, w, h] = CAIXA_DO_OBJETO[item.objeto];
+  // O objeto do kit ou um criado pela equipe (objetosProprios2d, 09/12/2026); sem nenhum dos dois, nada
+  const proprio = useObjetoProprio2d(item.objeto);
+  const doKit = Object.prototype.hasOwnProperty.call(CAIXA_DO_OBJETO, item.objeto) ? CAIXA_DO_OBJETO[item.objeto as TipoDeApoio] : undefined;
+  const caixa = doKit ?? (proprio ? caixaNaMao(proprio) : undefined);
+  if (!caixa) return null;
+  const [x, y, w, h] = caixa;
   const diametro = 250;
   const lado = diametro * 0.66;
   return (

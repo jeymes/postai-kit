@@ -1,6 +1,8 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { QrCode, textoDoQr } from "../midia/QrCode";
+import { Objeto2DDesenhado, useObjetoProprio2d } from "./DesenhoDoObjeto2D";
+import { abaixoDaPega, apoioDe, escalaDoObjeto2d, exageroAoLado, fatorNaMao, metadeNaTela, pegaDe, type Objeto2D } from "./objeto2d";
 
 // O contorno do kit (o mesmo TRACO do Boneco; aqui sem importar, para não fazer ciclo com ele)
 const TRACO = "#2B2340";
@@ -14,6 +16,11 @@ const TRACO = "#2B2340";
 //   - ao lado: de pé no chão, ao lado da pessoa (os pequenos numa mesinha, as
 //     roupas num cabideiro).
 // O ponto (0, 0) de cada desenho é onde a mão segura.
+//
+// Desde 09/12/2026 o tipo também pode ser o id de um objeto 2D criado pela equipe
+// (objetosProprios2d do roteiro, formato em objeto2d.ts): ele chega pelo contexto
+// ObjetosProprios2dContexto (Objeto2D.tsx) e é desenhado aqui do mesmo jeito, na mão,
+// ao lado e no selo. Sem o contexto, nada muda para os 9 do kit.
 
 export const APOIOS = ["alianca", "caixinha-de-alianca", "terno", "vestido-de-noiva", "buque", "bolo", "presente", "convite", "tacas"] as const;
 export type TipoDeApoio = (typeof APOIOS)[number];
@@ -179,23 +186,36 @@ const DESENHOS: Record<TipoDeApoio, React.FC> = {
   tacas: Tacas,
 };
 
+/** É um dos 9 do kit? (hasOwn: um id como "constructor" não pode achar coisa do Object) */
+const doKit = (tipo: string): tipo is TipoDeApoio => Object.prototype.hasOwnProperty.call(DESENHOS, tipo);
+
 /** Os que vão pendurados (no cabide, na mão pelo gancho; ao lado, num cabideiro) */
 const PENDURADOS = new Set<TipoDeApoio>(["terno", "vestido-de-noiva"]);
 
 /** O objeto como ele é segurado (0, 0 = a mão). `escala` sobre o tamanho do personagem */
-export const DesenhoDoApoio: React.FC<{ tipo: TipoDeApoio; escala?: number }> = ({ tipo, escala = 1 }) => {
-  const Desenho = DESENHOS[tipo];
-  return Desenho ? (
-    <g transform={`scale(${escala})`}>
-      <Desenho />
+export const DesenhoDoApoio: React.FC<{ tipo: string; escala?: number }> = ({ tipo, escala = 1 }) => {
+  const Desenho = doKit(tipo) ? DESENHOS[tipo] : undefined;
+  const proprio = useObjetoProprio2d(Desenho ? null : tipo);
+  if (Desenho)
+    return (
+      <g transform={`scale(${escala})`}>
+        <Desenho />
+      </g>
+    );
+  if (!proprio) return null;
+  // O objeto criado: no tamanho de verdade (cm), com a pega em (0, 0)
+  const [px, py] = pegaDe(proprio);
+  return (
+    <g transform={`scale(${escala * escalaDoObjeto2d(proprio)}) translate(${-px} ${-py})`}>
+      <Objeto2DDesenhado objeto={proprio} />
     </g>
-  ) : null;
+  );
 };
 
 // ---- Na mão ----
 
 /** O objeto que este personagem segura agora (o molde põe por pessoa) */
-export const ObjetoNaMaoContexto = React.createContext<TipoDeApoio | null>(null);
+export const ObjetoNaMaoContexto = React.createContext<string | null>(null);
 
 /**
  * Desenha, na ponta do braço, o objeto do contexto (se houver). Fica dentro da
@@ -204,12 +224,15 @@ export const ObjetoNaMaoContexto = React.createContext<TipoDeApoio | null>(null)
  */
 export const ObjetoNaMao: React.FC<{ angulo: number; y: number }> = ({ angulo, y }) => {
   const tipo = React.useContext(ObjetoNaMaoContexto);
+  const proprio = useObjetoProprio2d(tipo && !doKit(tipo) ? tipo : null);
   if (!tipo) return null;
   // O cabide pendura da mão; os outros ficam um pouco acima dela (na palma)
-  const pendurado = PENDURADOS.has(tipo);
+  const pendurado = PENDURADOS.has(tipo as TipoDeApoio) || proprio?.apoio === "cabide";
+  // O objeto criado cresce (coisa miúda) ou encolhe (coisa alta) para caber na mão
+  const fator = proprio ? ` scale(${fatorNaMao(proprio)})` : "";
   return (
     <g transform={`translate(0 ${y}) rotate(${angulo})`}>
-      <g transform={pendurado ? "translate(0 -6) scale(0.9)" : "translate(0 14)"}>
+      <g transform={(pendurado ? "translate(0 -6) scale(0.9)" : "translate(0 14)") + fator}>
         <DesenhoDoApoio tipo={tipo} />
       </g>
     </g>
@@ -235,7 +258,8 @@ const Cabideiro: React.FC = () => (
 );
 
 /** Meia largura (px na tela, na escala padrão) do objeto ao lado, com o suporte: para caber inteiro */
-export const metadeDaLargura = (tipo: TipoDeApoio) => (PENDURADOS.has(tipo) ? 160 : tipo === "presente" ? 100 : 90);
+export const metadeDaLargura = (tipo: string, proprio?: Objeto2D) =>
+  proprio ? metadeNaTela(proprio) : PENDURADOS.has(tipo as TipoDeApoio) ? 160 : tipo === "presente" ? 100 : 90;
 
 /** Quanto o desenho passa da mão para baixo (na mesinha, ele sobe isso) */
 const BASE_NA_MESA: Partial<Record<TipoDeApoio, number>> = { buque: 60, alianca: -12 };
@@ -245,7 +269,48 @@ const BASE_NA_MESA: Partial<Record<TipoDeApoio, number>> = { buque: 60, alianca:
  * `x` é o meio dele e `chao` a altura dos pés na tela. Os pequenos vão numa
  * mesinha; as roupas, num cabideiro; o presente, no chão.
  */
-export const ApoioAoLado: React.FC<{ tipo: TipoDeApoio; x: number; chao: number; escala?: number }> = ({ tipo, x, chao, escala = 0.9 }) => {
+export const ApoioAoLado: React.FC<{ tipo: string; x: number; chao: number; escala?: number }> = ({ tipo, x, chao, escala = 0.9 }) => {
+  const proprio = useObjetoProprio2d(doKit(tipo) ? null : tipo);
+  if (proprio) return <ProprioAoLado objeto={proprio} x={x} chao={chao} escala={escala} />;
+  return <ApoioDoKitAoLado tipo={tipo as TipoDeApoio} x={x} chao={chao} escala={escala} />;
+};
+
+/** O objeto criado ao lado: na mesinha, no chão ou no cabideiro, pelo apoio dele (09/12/2026) */
+const ProprioAoLado: React.FC<{ objeto: Objeto2D; x: number; chao: number; escala: number }> = ({ objeto, x, chao, escala }) => {
+  const apoio = apoioDe(objeto);
+  const ex = exageroAoLado(objeto);
+  const baixo = abaixoDaPega(objeto) * ex;
+  // Na mesa e no chão, o meio da caixa fica no meio do suporte (a pega pode estar de lado, ex.: o cabo da espada)
+  const meio = (pegaDe(objeto)[0] - objeto.caixa[0] / 2) * escalaDoObjeto2d(objeto) * ex;
+  return (
+    <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <g transform={`translate(${x} ${chao}) scale(${escala})`}>
+        <ellipse cx={0} cy={0} rx={110} ry={16} fill="rgba(43,35,64,0.16)" />
+        {apoio === "cabide" ? (
+          <>
+            <Cabideiro />
+            <g transform="translate(0 -630)">
+              <DesenhoDoApoio tipo={objeto.id} escala={ex} />
+            </g>
+          </>
+        ) : apoio === "chao" ? (
+          <g transform={`translate(${meio} ${-baixo})`}>
+            <DesenhoDoApoio tipo={objeto.id} escala={ex} />
+          </g>
+        ) : (
+          <>
+            <Mesinha />
+            <g transform={`translate(${meio} ${-316 - baixo})`}>
+              <DesenhoDoApoio tipo={objeto.id} escala={ex} />
+            </g>
+          </>
+        )}
+      </g>
+    </svg>
+  );
+};
+
+const ApoioDoKitAoLado: React.FC<{ tipo: TipoDeApoio; x: number; chao: number; escala: number }> = ({ tipo, x, chao, escala }) => {
   const pendurado = PENDURADOS.has(tipo);
   const noChao = tipo === "presente";
   return (

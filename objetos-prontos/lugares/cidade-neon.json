@@ -1,0 +1,147 @@
+{
+  "especie": "lugar",
+  "id": "cidade-neon",
+  "nome": "Cidade de neon",
+  "base": "moderno",
+  "descricao": "cidade grande do futuro à noite, prédios com janelas rosa acesas e postes de neon azul",
+  "etiquetas": [
+    "cidade",
+    "city",
+    "neon",
+    "futuro",
+    "cyberpunk",
+    "noite",
+    "night",
+    "prédios"
+  ],
+  "hora": "noite",
+  "chao": {
+    "cor": "#23263A",
+    "margem": "#3A3F52",
+    "luz": "#1E2230",
+    "textura": "liso"
+  },
+  "ceu": {
+    "topo": "#140F2E",
+    "horizonte": "#4A2A70",
+    "nevoa": "#33224F",
+    "nuvens": false,
+    "estrelas": false
+  },
+  "luz": {
+    "sol": "#C9B6FF",
+    "ceu": "#8F7BD6",
+    "contraluz": "#FF5FD2",
+    "forcaDoSol": 1.8,
+    "forcaDoCeu": 1.1
+  },
+  "montanhas": {
+    "quantas": 0
+  },
+  "plantas": "nenhuma",
+  "grama": null,
+  "casas": "predios",
+  "janelas": "#FF7AD9",
+  "pedras": false,
+  "rio": false,
+  "tendas": false,
+  "roupa": {
+    "figurino": "moderno",
+    "acessorio": "nenhum"
+  },
+  "placa": "rua",
+  "objetos": [
+    {
+      "id": "poste-de-neon",
+      "nome": "Poste de neon",
+      "categoria": "construcao",
+      "descricao": "poste escuro com duas barras de luz neon, azul e rosa",
+      "etiquetas": [
+        "neon",
+        "poste",
+        "luz",
+        "light",
+        "futuro"
+      ],
+      "pecas": [
+        {
+          "forma": "caixa",
+          "pos": [
+            0,
+            0.1,
+            0
+          ],
+          "tam": [
+            0.6,
+            0.2,
+            0.6
+          ],
+          "cor": "#2E3140"
+        },
+        {
+          "forma": "cilindro",
+          "pos": [
+            0,
+            1.9,
+            0
+          ],
+          "tam": [
+            0.16,
+            3.6,
+            0.16
+          ],
+          "cor": "#3A3E4E"
+        },
+        {
+          "forma": "caixa",
+          "pos": [
+            0.17,
+            2.6,
+            0
+          ],
+          "tam": [
+            0.14,
+            1.8,
+            0.14
+          ],
+          "cor": "#3FF0FF",
+          "brilho": true
+        },
+        {
+          "forma": "caixa",
+          "pos": [
+            -0.17,
+            2.2,
+            0
+          ],
+          "tam": [
+            0.14,
+            1.4,
+            0.14
+          ],
+          "cor": "#FF5FD2",
+          "brilho": true
+        }
+      ]
+    }
+  ],
+  "espalhar": [
+    {
+      "tipo": "poste-de-neon",
+      "quantos": 10,
+      "onde": "fundo",
+      "escala": [
+        1.4,
+        2.2
+      ],
+      "giro": "frente"
+    },
+    {
+      "tipo": "poste-de-neon",
+      "quantos": 4,
+      "onde": "lados",
+      "escala": 1.2,
+      "giro": "frente"
+    }
+  ]
+}

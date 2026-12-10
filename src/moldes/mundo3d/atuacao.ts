@@ -6,6 +6,7 @@ import {
   posturaDaAcao,
   posturaPorCima,
   POSTURAS,
+  SO_O_NOME,
   type ChaveDePostura,
   type Giro,
   type Movimento,
@@ -100,13 +101,17 @@ const BRACOS_PARA_CIMA = new Set(["levantar-bracos", "comemorando", "acenar", "c
 type Evento = { quadro: number; ordem: number; fazer: () => void };
 
 export function montarAtuacao(
-  personagens: Array<{ id: string; onde: [number, number] }>,
+  // raio: o corpo da criatura no chão (09/12/2026; o boneco não tem): quem anda "para" ela para na frente, não dentro
+  personagens: Array<{ id: string; onde: [number, number]; raio?: number; criatura?: boolean }>,
   cenas: CenaParaAtuar[],
   objetos: Array<{ tipo: string; perto?: string; naMao?: boolean }>,
 ): Atuacao {
   const avisos: string[] = [];
   const trilhas: Record<string, Trilha> = {};
   for (const p of personagens) trilhas[p.id] = { chaves: [], movimentos: [], giros: [], olhares: [], inicio: p.onde };
+  /** Quanto o corpo passa do de um boneco (0,35 m de raio): a criatura grande */
+  const aMais = (id: string) => Math.max(0, (personagens.find((p) => p.id === id)?.raio ?? 0.35) - 0.35);
+  const criaturas = new Set(personagens.filter((p) => p.criatura).map((p) => p.id));
   trilhas.multidao = { chaves: [], movimentos: [], giros: [], olhares: [], inicio: [0, 0] };
   const posses: Posse[] = [];
 
@@ -124,8 +129,9 @@ export function montarAtuacao(
     const postura = pedida && nome === agora[id].pose ? agora[id].postura : pedida && porCima ? posturaPorCima(nome, pedida, agora[id].postura) : pedida;
     const pose = postura ? nome : agora[id].pose;
     const final = postura ?? agora[id].postura;
-    // Nada mudou: não precisa de chave
-    if (t.chaves.length && pose === agora[id].pose && expressao === agora[id].expressao) return;
+    // Nada mudou: não precisa de chave (as reações que só têm nome, e tudo na criatura,
+    // valem de novo: dois "pular" seguidos são dois pulos)
+    if (t.chaves.length && pose === agora[id].pose && expressao === agora[id].expressao && !SO_O_NOME.has(nome) && !criaturas.has(id)) return;
     const nova: ChaveDePostura = {
       quadro: Math.max(0, quadro),
       postura: final,
@@ -168,8 +174,10 @@ export function montarAtuacao(
   };
   const girar = (id: string, quadro: number, alvo: Giro["alvo"], fim: number) => trilhas[id]?.giros.push({ quadro, alvo, fim });
   const olhar = (id: string, quadro: number, alvo: Olhar["alvo"], fim: number) => trilhas[id]?.olhares.push({ quadro, alvo, fim });
-  /** Um ponto a "distancia" de "id" (no quadro), do lado de onde "de" está */
-  const pertoDe = (id: string, de: [number, number], quadro: number, distancia: number): [number, number] => {
+  /** Um ponto a "distancia" de "id" (no quadro), do lado de onde "de" está (quem chega é "quem") */
+  const pertoDe = (id: string, de: [number, number], quadro: number, distancia0: number, quem?: string): [number, number] => {
+    // A criatura grande: para na frente do corpo dela (e a que chega também conta o dela)
+    const distancia = distancia0 + aMais(id) + (quem ? aMais(quem) : 0);
     const o = ondeEsta(id, quadro);
     const dx = de[0] - o[0];
     const dz = de[1] - o[1];
@@ -233,7 +241,7 @@ export function montarAtuacao(
         case "andar":
         case "correr": {
           no(q, () => {
-            const destino = a.ate ?? (a.para && trilhas[a.para] ? pertoDe(a.para, ondeEsta(id, q), q, 1.2) : null);
+            const destino = a.ate ?? (a.para && trilhas[a.para] ? pertoDe(a.para, ondeEsta(id, q), q, 1.2, id) : null);
             if (!destino) {
               avisos.push(`"${a.acao}" de ${id} na cena ${n + 1} sem "ate" nem "para"`);
               return;
@@ -264,7 +272,7 @@ export function montarAtuacao(
             const dist = Math.hypot(de[0] - alvo[0], de[1] - alvo[1]);
             let comeco = naCena(q - ANTECIPA);
             if (dist > 1.3) {
-              const destino = pertoDe(para, de, q, 1.0);
+              const destino = pertoDe(para, de, q, 1.0, id);
               const dur = Math.round((Math.hypot(destino[0] - de[0], destino[1] - de[1]) / ANDANDO) * FPS);
               const inicio = Math.max(cena.inicio + 2, q - ANTECIPA - dur);
               comeco = andar(id, inicio, destino, false, q - ANTECIPA + 4);
@@ -293,7 +301,7 @@ export function montarAtuacao(
           }
           no(q, () => {
             const de = ondeEsta(id, q);
-            const destino = pertoDe(para, de, q, 0.68);
+            const destino = pertoDe(para, de, q, 0.68, id);
             const dur = Math.round((Math.hypot(destino[0] - de[0], destino[1] - de[1]) / ANDANDO) * FPS);
             const inicio = Math.max(cena.inicio + 2, q - 2 - dur);
             const chegou = andar(id, inicio, destino, false, q + 6);

@@ -1,0 +1,53 @@
+{
+  "especie": "lugar",
+  "id": "planeta-vermelho",
+  "nome": "Planeta vermelho",
+  "base": "deserto",
+  "descricao": "planeta de chão vermelho rachado, céu laranja e duas luas, com rochas de cristal",
+  "etiquetas": ["marte", "mars", "planeta", "planet", "alienígena", "alien", "espaço", "space", "ficção científica"],
+  "chao": { "cor": "#A9492A", "margem": "#8E3F25", "luz": "#7E3A22", "textura": "rachado" },
+  "ceu": {
+    "topo": "#4A2038",
+    "horizonte": "#E39A66",
+    "nevoa": "#D98A5E",
+    "nevoaPerto": 20,
+    "nevoaLonge": 150,
+    "nuvens": false,
+    "estrelas": true,
+    "astros": [
+      { "cor": "#F2E6D0", "tamanho": 4, "onde": [-16, 14], "brilho": true },
+      { "cor": "#C9B8A0", "tamanho": 2.5, "onde": [14, 19] }
+    ]
+  },
+  "luz": { "sol": "#FFD2B0", "forcaDoSol": 2.3, "ceu": "#F0A380", "forcaDoCeu": 0.85, "contraluz": "#FF9A6B" },
+  "montanhas": { "cor": "#7A2E1C", "baixas": true, "quantas": 10 },
+  "plantas": "nenhuma",
+  "grama": null,
+  "casas": "nenhuma",
+  "pedras": true,
+  "rio": false,
+  "tendas": false,
+  "roupa": { "figurino": "moderno", "acessorio": "nenhum" },
+  "figurantes": false,
+  "placa": "aviso",
+  "objetos": [
+    {
+      "id": "rocha-alienigena",
+      "nome": "Rocha alienígena",
+      "categoria": "objeto",
+      "descricao": "rocha escura com cristais que brilham",
+      "etiquetas": ["cristal", "crystal", "rocha", "rock", "alienígena"],
+      "pecas": [
+        { "forma": "pedra", "pos": [0, 0.45, 0], "tam": [1.2, 0.9, 1.0], "cor": "#5A2A24" },
+        { "forma": "piramide", "pos": [0.2, 1.05, 0.1], "tam": [0.3, 0.7, 0.3], "rot": [0, 0, 12], "cor": "#6FE3D2", "brilho": true, "parte": "cristal" },
+        { "forma": "piramide", "pos": [-0.25, 0.95, -0.15], "tam": [0.22, 0.5, 0.22], "rot": [0, 0, -18], "cor": "#B48CFF", "brilho": true, "parte": "cristal" }
+      ],
+      "partes": { "cristal": { "pivo": [0, 0.9, 0], "mov": "pisca", "eixo": "y", "forca": 0.3, "vel": 0.6, "fase": 0 } }
+    }
+  ],
+  "espalhar": [
+    { "tipo": "rocha-alienigena", "quantos": 8, "onde": "lados", "escala": [0.6, 1.4] },
+    { "tipo": "rocha-alienigena", "quantos": 14, "onde": "fundo", "escala": [1, 2.5] },
+    { "tipo": "pedra-grande", "quantos": 6, "onde": "longe", "escala": [2, 4] }
+  ]
+}

@@ -47,3 +47,7 @@ test("planoNoQuadro acha o plano e o progresso", () => {
   assert.equal(planoNoQuadro(planos, 60, 150).tipo, "aberto");
   assert.equal(planoNoQuadro(planos, 500, 150).p, 1);
 });
+
+test("o plano fixo da cena (09/12/2026): um plano só, sem cortes", () => {
+  assert.deepEqual(planosDaCena({ indice: 0, inicioNoVideo: 0, duracao: 300, temPessoa: true, fixo: "medio" }), [{ de: 0, ate: Number.POSITIVE_INFINITY, tipo: "medio" }]);
+});

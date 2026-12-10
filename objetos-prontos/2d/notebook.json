@@ -1,0 +1,25 @@
+{
+  "especie": "objeto2d",
+  "id": "notebook",
+  "nome": "Notebook",
+  "categoria": "eletronico",
+  "descricao": "notebook aberto com a tela acesa (só formas, sem escrita) e o teclado",
+  "etiquetas": ["laptop", "notebook", "computador", "computer", "trabalho", "estudo", "home office"],
+  "caixa": [240, 180],
+  "cm": 25,
+  "pega": [120, 176],
+  "apoio": "mesa",
+  "naMao": true,
+  "formas": [
+    { "f": "ret", "x": 30, "y": 10, "w": 180, "h": 122, "r": 10, "cor": "#3B4466" },
+    { "f": "ret", "x": 42, "y": 22, "w": 156, "h": 98, "r": 4, "cor": "#8EC5FF", "contorno": false, "parte": "tela" },
+    { "f": "ret", "x": 56, "y": 36, "w": 72, "h": 10, "r": 5, "cor": "#FFFDF7", "contorno": false, "parte": "tela" },
+    { "f": "ret", "x": 56, "y": 56, "w": 110, "h": 8, "r": 4, "cor": "#DDEBFF", "contorno": false, "parte": "tela" },
+    { "f": "ret", "x": 56, "y": 72, "w": 88, "h": 8, "r": 4, "cor": "#DDEBFF", "contorno": false, "parte": "tela" },
+    { "f": "circulo", "cx": 166, "cy": 96, "r": 13, "cor": "#F2C14E", "contorno": false, "parte": "tela" },
+    { "f": "poligono", "pontos": [[30, 132], [210, 132], [236, 166], [4, 166]], "cor": "#C9CED8" },
+    { "f": "poligono", "pontos": [[50, 139], [190, 139], [203, 156], [37, 156]], "cor": "#9AA3B5", "contorno": false },
+    { "f": "ret", "x": 4, "y": 164, "w": 232, "h": 12, "r": 6, "cor": "#AEB5C2" }
+  ],
+  "partes": { "tela": { "pivo": [120, 70], "mov": "pisca", "forca": 0.3, "vel": 0.4 } }
+}

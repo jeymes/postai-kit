@@ -243,7 +243,8 @@ export function poseDaTomada(
   }
   const e = ENQUADRES[tomada.plano === "ombro" ? "close" : tomada.plano];
   let h = e.h * (opcoes.escala ?? 1);
-  if (opcoes.sozinho && tomada.plano === "aberto") h = 5.8;
+  // Sozinho no aberto, um pouco mais perto; a escala vale (a criatura grande sozinha não corta, 09/12/2026)
+  if (opcoes.sozinho && tomada.plano === "aberto") h = 5.8 * (opcoes.escala ?? 1);
   let az = e.az * (opcoes.lado >= 0 ? 1 : -1) + (opcoes.ajuste ?? 0);
   // subir: graus a mais de cima, para ver por cima de quem está na frente (o ajoelhado atrás de alguém)
   let el = e.el + (opcoes.subir ?? 0);

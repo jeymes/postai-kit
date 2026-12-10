@@ -8,6 +8,9 @@
 import React from "react";
 import { misturar, type CoresDaCena } from "./cores";
 import { FiguraArticulada } from "./figura";
+import { chaoNo, COMPOSICOES, VARIACOES, type PessoaDaComposicao } from "./composicoes";
+import { ElementoNaPaisagem } from "./Elemento";
+import { posicoesDosElementos, type CamadaDoElemento, type ElementoDoKit, type ElementoPosto } from "./elementos";
 import type { CameraDaSilhueta, CenarioDaSilhueta, FiguraDaSilhueta, PoseDaFigura } from "./schema";
 
 export const LARGURA = 1080;
@@ -67,16 +70,8 @@ function curva(p: P[]): string {
 }
 /** Um morro: a curva de cima fechada até embaixo da tela */
 const morro = (p: P[], fundo = 2050) => `${curva(p)} L${p[p.length - 1][0]} ${fundo} L${p[0][0]} ${fundo} Z`;
-/** A altura da linha (reta entre os pontos) num x: para pôr cruz, árvore e gente em cima do morro */
-function alturaNo(p: P[], x: number) {
-  for (let i = 0; i < p.length - 1; i++) {
-    if (x >= p[i][0] && x <= p[i + 1][0]) {
-      const f = (x - p[i][0]) / (p[i + 1][0] - p[i][0] || 1);
-      return p[i][1] + (p[i + 1][1] - p[i][1]) * f;
-    }
-  }
-  return p[p.length - 1][1];
-}
+/** A altura da linha (reta entre os pontos) num x: para pôr cruz, árvore e gente em cima do morro (em composicoes.ts desde 09/12/2026) */
+const alturaNo = chaoNo;
 
 /** Números que parecem sorteados, mas são sempre os mesmos (o vídeo não muda a cada render) */
 function sorteio(semente: number) {
@@ -410,11 +405,13 @@ const Reflexo: React.FC<{ c: CoresDaCena; t: number; y0: number; y1: number }> =
 // vídeo, sai a composição seguinte. A pessoa fica sempre recortada contra o céu
 // ou o longe (nunca preta sobre preto).
 
-type Figurinha = { x: number; y: number; escala: number; virada?: 1 | -1; anda?: [number, number]; encolhe?: number };
+// O lugar da pessoa de cada composição vem de composicoes.ts (09/12/2026): os elementos da
+// Silhueta e o conferir usam os mesmos números
+type Figurinha = PessoaDaComposicao;
 type Desenho = { longe: React.ReactNode; meio: React.ReactNode; perto: React.ReactNode; frente?: React.ReactNode; figura: Figurinha; agua?: { y0: number; y1: number } };
 
-/** Quantas composições cada cenário tem */
-export const VARIACOES: Record<CenarioDaSilhueta, number> = { calvario: 3, estrada: 3, mar: 3, monte: 3, deserto: 3, "cidade-antiga": 3, jardim: 3 };
+/** Quantas composições cada cenário tem (em composicoes.ts desde 09/12/2026) */
+export { VARIACOES };
 
 /** Gente de longe (a multidão no pé do monte): cabecinhas e mantos, sem rosto */
 const Multidao: React.FC<{ x0: number; x1: number; y: number; cor: string; semente: number; escala?: number }> = ({ x0, x1, y, cor, semente, escala: e = 1 }) => {
@@ -435,6 +432,22 @@ const Tenda: React.FC<{ x: number; y: number; largura: number; cor: string; port
     <path d={`M${x - w * 0.09} ${y} L${x} ${y - w * 0.3} L${x + w * 0.09} ${y} Z`} fill={porta} />
   </g>
 );
+
+/**
+ * Os elementos do kit para os elementos da Silhueta (09/12/2026): os mesmos desenhos
+ * da paisagem, na origem (o pé em 0, 0) e em unidades da pessoa (100 = a altura
+ * dela). As medidas estão em elementos.ts (MEDIDAS_DO_KIT).
+ */
+const ELEMENTO_DO_KIT: Record<ElementoDoKit, (cor: string, porta: string, t: number) => React.ReactNode> = {
+  cruz: (cor) => <Cruz x={0} y={0} altura={180} cor={cor} />,
+  cipreste: (cor, _porta, t) => <Cipreste x={0} y={0} altura={260} cor={cor} t={t} />,
+  oliveira: (cor, _porta, t) => <Oliveira x={0} y={0} escala={0.8} cor={cor} t={t} semente={3} />,
+  palmeira: (cor, _porta, t) => <Palmeira x={0} y={0} escala={1} cor={cor} t={t} />,
+  barco: (cor, _porta, t) => <Barco x={0} y={-7} escala={0.6} cor={cor} t={t} />,
+  pedra: (cor) => <Pedra x={0} y={0} largura={120} altura={60} cor={cor} />,
+  tenda: (cor, porta) => <Tenda x={0} y={0} largura={200} cor={cor} porta={porta} />,
+  capim: (cor, _porta, t) => <Capim x={0} y={0} escala={1} cor={cor} t={t} />,
+};
 
 /** Rochedo recortado (paredões do caminho entre as rochas, mesas do deserto) */
 const rochedo = (p: P[]) => `M${p[0][0]} 2050 ${p.map((q) => `L${q[0]} ${q[1]}`).join(" ")} L${p[p.length - 1][0]} 2050 Z`;
@@ -470,7 +483,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <Pedra x={210} y={1262} largura={260} altura={70} cor={c.perto} />
             </>
           ),
-          figura: { x: 200, y: 1206, escala: 1, virada: 1 },
+          figura: COMPOSICOES.calvario[1].pessoa,
         };
       }
       if (v === 2) {
@@ -500,7 +513,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <path d={`M600 1200 C560 1250 470 1290 430 1400 L760 2050 L1040 2050 C860 1500 700 1300 640 1200 Z`} fill={misturar(c.perto, c.longe, 0.18)} />
             </>
           ),
-          figura: { x: 560, y: 1262, escala: 0.75, virada: 1, anda: [60, -40], encolhe: 0.2 },
+          figura: COMPOSICOES.calvario[2].pessoa,
         };
       }
       // O monte com as três cruzes no meio, a cidade antiga ao fundo e a multidão no pé do monte
@@ -525,7 +538,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
           </>
         ),
         perto: <path d={morro([[-200, 1296], [200, 1310], [540, 1294], [880, 1310], [1290, 1298]])} fill={c.perto} />,
-        figura: { x: 300, y: 1156, escala: 0.8, virada: 1 },
+        figura: COMPOSICOES.calvario[0].pessoa,
       };
     }
     case "estrada": {
@@ -555,7 +568,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <Pedra x={960} y={1300} largura={260} altura={90} cor={c.perto} />
             </>
           ),
-          figura: { x: 556, y: 1262, escala: 0.95, virada: 1, anda: [-10, -48], encolhe: 0.35 },
+          figura: COMPOSICOES.estrada[1].pessoa,
         };
       }
       if (v === 2) {
@@ -577,7 +590,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           frente: <path d={rochedo([[-200, 1500], [-40, 1480], [60, 1560], [120, 1700], [170, 2050]])} fill={misturar(c.perto, "#000000", 0.4)} />,
-          figura: { x: 560, y: 1196, escala: 0.62, virada: 1 },
+          figura: COMPOSICOES.estrada[2].pessoa,
         };
       }
       // A estrada em curva entre os morros e os ciprestes
@@ -614,7 +627,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             <Capim x={1010} y={1930} escala={2.2} cor={misturar(c.perto, "#000000", 0.4)} t={t} />
           </>
         ),
-        figura: { x: 500, y: 1262, escala: 0.82, virada: 1, anda: [30, -60], encolhe: 0.25 },
+        figura: COMPOSICOES.estrada[0].pessoa,
       };
     }
     case "mar": {
@@ -637,7 +650,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           agua: { y0: 1156, y1: 1320 },
-          figura: { x: 250, y: 932, escala: 1.05, virada: 1 },
+          figura: COMPOSICOES.mar[1].pessoa,
         };
       }
       if (v === 2) {
@@ -660,7 +673,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           agua: { y0: 1066, y1: 1240 },
-          figura: { x: 470, y: 1246, escala: 1, virada: 1 },
+          figura: COMPOSICOES.mar[2].pessoa,
         };
       }
       return {
@@ -684,7 +697,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
           </>
         ),
         agua: { y0: 1140, y1: 1334 },
-        figura: { x: 860, y: 1190, escala: 0.95, virada: -1 },
+        figura: COMPOSICOES.mar[0].pessoa,
       };
     }
     case "monte": {
@@ -705,7 +718,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <Borda d={curva(cume)} cor={c.luz} ligada={contraluz} />
             </>
           ),
-          figura: { x: 430, y: 1034, escala: 1.15, virada: 1 },
+          figura: COMPOSICOES.monte[1].pessoa,
         };
       }
       if (v === 2) {
@@ -724,7 +737,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <path d={morro([[-200, 1290], [250, 1250], [420, 1226], [600, 1250], [1290, 1296]])} fill={c.perto} />
             </>
           ),
-          figura: { x: 430, y: 1232, escala: 0.95, virada: 1 },
+          figura: COMPOSICOES.monte[2].pessoa,
         };
       }
       const montanha: P[] = [[-220, 1150], [40, 1000], [200, 880], [330, 770], [410, 710], [500, 790], [620, 910], [760, 1060], [900, 1150], [1300, 1200]];
@@ -740,7 +753,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
           </>
         ),
         perto: <path d={morro(rocha)} fill={c.perto} />,
-        figura: { x: 860, y: 1240, escala: 0.95, virada: -1 },
+        figura: COMPOSICOES.monte[0].pessoa,
       };
     }
     case "deserto": {
@@ -761,7 +774,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           perto: <path d={morro([[-200, 1310], [300, 1296], [700, 1316], [1290, 1300]])} fill={c.perto} />,
-          figura: { x: 560, y: 1208, escala: 0.8, virada: 1, anda: [80, 0] },
+          figura: COMPOSICOES.deserto[1].pessoa,
         };
       }
       if (v === 2) {
@@ -785,7 +798,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <path d={`M640 1260 Q648 ${1228 - 10 * fogo} 660 ${1212 - 14 * fogo} Q672 ${1228 - 8 * fogo} 680 1260 Z`} fill={c.luz} opacity={0.9} />
             </>
           ),
-          figura: { x: 760, y: 1262, escala: 0.9, virada: -1 },
+          figura: COMPOSICOES.deserto[2].pessoa,
         };
       }
       const duna: P[] = [[-200, 1190], [100, 1160], [420, 1206], [700, 1170], [1000, 1140], [1290, 1180]];
@@ -801,7 +814,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
         ),
         perto: <path d={morro([[-200, 1310], [240, 1280], [600, 1310], [900, 1294], [1290, 1320]])} fill={c.perto} />,
         frente: <Palmeira x={60} y={1960} escala={1.45} cor={misturar(c.perto, "#000000", 0.4)} t={t} />,
-        figura: { x: 420, y: 1204, escala: 0.8, virada: 1, anda: [70, 0] },
+        figura: COMPOSICOES.deserto[0].pessoa,
       };
     }
     case "cidade-antiga": {
@@ -816,7 +829,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <path d="M520 1240 L560 1200 L600 1240 Z M520 1150 L520 1120 L540 1120 L540 1150 Z" fill={c.perto} />
             </>
           ),
-          figura: { x: 400, y: 1152, escala: 0.95, virada: 1 },
+          figura: COMPOSICOES["cidade-antiga"][1].pessoa,
         };
       }
       if (v === 2) {
@@ -844,7 +857,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
               <path d="M520 1300 L560 1300 L800 2050 L280 2050 Z" fill={misturar(c.perto, c.longe, 0.16)} />
             </>
           ),
-          figura: { x: 640, y: 1240, escala: 0.9, virada: -1 },
+          figura: COMPOSICOES["cidade-antiga"][2].pessoa,
         };
       }
       return {
@@ -872,7 +885,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
         ),
         frente: <Cipreste x={1000} y={1980} altura={520} cor={misturar(c.perto, "#000000", 0.4)} t={t} />,
         // Diante do portão aceso: a pessoa recortada na luz
-        figura: { x: 540, y: 1262, escala: 0.82, virada: -1 },
+        figura: COMPOSICOES["cidade-antiga"][0].pessoa,
       };
     }
     case "jardim":
@@ -895,7 +908,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           frente: <Oliveira x={60} y={1380} escala={2.3} cor={misturar(c.perto, "#000000", 0.3)} t={t} semente={19} />,
-          figura: { x: 700, y: 1212, escala: 0.95, virada: -1 },
+          figura: COMPOSICOES.jardim[1].pessoa,
         };
       }
       if (v === 2) {
@@ -912,7 +925,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
             </>
           ),
           perto: <path d={morro([[-200, 1250], [400, 1240], [800, 1260], [1290, 1250]])} fill={c.perto} />,
-          figura: { x: 680, y: 1246, escala: 1, virada: -1 },
+          figura: COMPOSICOES.jardim[2].pessoa,
         };
       }
       return {
@@ -936,7 +949,7 @@ function desenharCenario(cenario: CenarioDaSilhueta, c: CoresDaCena, t: number, 
           </>
         ),
         frente: <Oliveira x={1080} y={2000} escala={2.1} cor={misturar(c.perto, "#000000", 0.35)} t={t} semente={5} />,
-        figura: { x: 520, y: 1210, escala: 0.95, virada: 1 },
+        figura: COMPOSICOES.jardim[0].pessoa,
       };
     }
   }
@@ -968,7 +981,16 @@ export interface PropsDaPaisagem {
    * mais perto enquanto ela dura.
    */
   plano?: { tipo: PlanoDaSilhueta; p: number };
+  /**
+   * Os elementos da cena (09/12/2026, elementos.ts): o camelo, a torre, a arca.
+   * `entra` é o quadro da cena em que ele aparece (a palavra dita; null: desde o começo)
+   */
+  elementos?: ReadonlyArray<ElementoDaCena>;
+  /** "pessoa" ou o tipo de um elemento da cena: a câmera enquadra ele nos planos médio e perto */
+  foco?: string;
 }
+
+export type ElementoDaCena = ElementoPosto & { entra: number | null };
 
 export type PlanoDaSilhueta = "aberto" | "medio" | "perto";
 
@@ -979,7 +1001,7 @@ const ALTURA_DA_PESSOA = 155;
  * O enquadramento do plano: o zoom e o deslocamento que levam o ponto (fx, fy)
  * da paisagem para (sx, sy) na tela, sem nunca mostrar fora do desenho.
  */
-export function enquadramento(tipo: PlanoDaSilhueta, alvo: { x: number; y: number; altura: number } | null, ladoDaLuz: 1 | -1, p: number) {
+export function enquadramento(tipo: PlanoDaSilhueta, alvo: { x: number; y: number; altura: number; largura?: number; objeto?: boolean } | null, ladoDaLuz: 1 | -1, p: number) {
   if (tipo === "aberto") return { zoom: 1, tx: 0, ty: 0 };
   const chega = 1 + 0.045 * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, p))));
   let zoom: number;
@@ -994,6 +1016,22 @@ export function enquadramento(tipo: PlanoDaSilhueta, alvo: { x: number; y: numbe
     fy = 1130;
     sx = 540;
     sy = 1020;
+  } else if (alvo.objeto) {
+    // Um elemento da paisagem (09/12/2026): no meio da tela, inteiro no médio (uns 600 px de
+    // altura, sem passar de ~820 de largura) e mais perto no perto; o zoom mínimo é menor que o
+    // da pessoa (a torre alta não corta)
+    const largura = Math.max(1, alvo.largura ?? alvo.altura);
+    if (tipo === "medio") {
+      zoom = Math.min(4.2, Math.max(1.15, Math.min(600 / alvo.altura, 820 / largura))) * chega;
+      fy = alvo.y - alvo.altura * 0.5;
+      sy = 960;
+    } else {
+      zoom = Math.min(7.5, Math.max(1.4, Math.min(1000 / alvo.altura, 1300 / largura))) * chega;
+      fy = alvo.y - alvo.altura * 0.62;
+      sy = 900;
+    }
+    fx = alvo.x;
+    sx = 540;
   } else if (tipo === "medio") {
     // De corpo inteiro: a pessoa com uns 600 px de altura, do lado contrário da luz (olha para a luz)
     zoom = Math.min(4.2, Math.max(1.8, 600 / alvo.altura)) * chega;
@@ -1036,7 +1074,11 @@ const Poeira: React.FC<{ c: CoresDaCena; t: number; semente: number; forca: numb
   );
 };
 
-export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura, gestos = [], camera, t, duracao, id, semente = 1, variacao = 0, espelhar = false, plano }) => {
+/** A cor de cada camada para os elementos (a do perto é a da pessoa; a da frente, a moldura escura) */
+const corDaCamada = (camada: CamadaDoElemento, c: CoresDaCena) =>
+  camada === "perto" ? misturar(c.perto, "#000000", 0.2) : camada === "meio" ? c.meio : camada === "longe" ? c.longe : misturar(c.perto, "#000000", 0.4);
+
+export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura, gestos = [], camera, t, duracao, id, semente = 1, variacao = 0, espelhar = false, plano, elementos = [], foco }) => {
   const espelho = (no: React.ReactNode) => (espelhar ? <g transform={`matrix(-1 0 0 1 ${LARGURA} 0)`}>{no}</g> : no);
   const cam = movimentoDaCamera(camera, t / Math.max(1, duracao));
   const d = desenharCenario(cenario, c, t, variacao % VARIACOES[cenario]);
@@ -1052,7 +1094,53 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
     altura: ALTURA_DA_PESSOA * f.escala * ESCALA_DA_FIGURA * cam.zoom,
   };
   const ladoDaLuz: 1 | -1 = c.astro.tipo === "nenhum" || c.astro.x >= naTela.x ? 1 : -1;
-  const quadro = enquadramento(plano?.tipo ?? "aberto", figura === "nenhuma" ? null : naTela, ladoDaLuz, plano?.p ?? 0);
+  // Os elementos (09/12/2026): onde cada um fica no desenho e na tela (com o espelho e o parallax da camada)
+  const postos = elementos.length ? posicoesDosElementos(COMPOSICOES[cenario][variacao % VARIACOES[cenario]], elementos, figura !== "nenhuma", p) : [];
+  const naTelaDe = (xDes: number, yDes: number, k: number) => {
+    const z = 1 + (cam.zoom - 1) * k;
+    return { x: FOCO.x + cam.pan * k + z * ((espelhar ? LARGURA - xDes : xDes) - FOCO.x), y: FOCO.y + z * (yDes - FOCO.y), z };
+  };
+  // O foco num elemento (ou, sem pessoa e sem foco, o 1º do perto): a câmera enquadra ele
+  const iFoco = foco && foco !== "pessoa" ? elementos.findIndex((e) => e.def.tipo === foco) : -1;
+  const iAlvo = iFoco >= 0 ? iFoco : figura === "nenhuma" && !foco ? elementos.findIndex((e) => e.camada === "perto") : -1;
+  const alvoDoElemento =
+    iAlvo >= 0
+      ? (() => {
+          const m = elementos[iAlvo].def.medidas;
+          const q = postos[iAlvo];
+          const tela = naTelaDe(q.meio, q.y + m.base * q.px, q.k);
+          return { x: tela.x, y: tela.y, altura: m.altura * q.px * tela.z, largura: m.largura * q.px * tela.z, objeto: true };
+        })()
+      : null;
+  const quadro = alvoDoElemento
+    ? enquadramento(plano?.tipo ?? "aberto", alvoDoElemento, c.astro.tipo === "nenhum" || c.astro.x >= alvoDoElemento.x ? 1 : -1, plano?.p ?? 0)
+    : enquadramento(plano?.tipo ?? "aberto", figura === "nenhuma" ? null : naTela, ladoDaLuz, plano?.p ?? 0);
+  const desenhados: Record<CamadaDoElemento, React.ReactNode[]> = { perto: [], meio: [], longe: [], frente: [] };
+  elementos.forEach((e, i) => {
+    // Antes da palavra não aparece; entra em 10 quadros
+    if (e.entra !== null && t < e.entra - 4) return;
+    const q = postos[i];
+    const tela = naTelaDe(q.meio, q.y, q.k);
+    const borda = e.camada === "perto" ? { forca: c.contraluz ? 0.8 : 0.5, copias: 2 as const } : e.camada === "meio" && c.contraluz ? { forca: 0.6, copias: 1 as const } : { forca: 0, copias: 0 as const };
+    desenhados[e.camada].push(
+      <ElementoNaPaisagem
+        key={`e${i}`}
+        def={e.def}
+        pos={q}
+        virada={q.virada}
+        t={t}
+        andando={e.anda ? 1 : 0}
+        cor={corDaCamada(e.camada, c)}
+        c={c}
+        borda={borda}
+        ladoDaLuz={c.astro.tipo === "nenhum" || c.astro.x >= tela.x ? 1 : -1}
+        espelhada={espelhar}
+        zoomDaTela={quadro.zoom * tela.z}
+        opacidade={e.entra === null ? 1 : Math.min(1, Math.max(0, (t - (e.entra - 4)) / 10))}
+        kit={e.def.kit ? (cor, porta) => ELEMENTO_DO_KIT[e.def.kit as ElementoDoKit](cor, porta, t) : undefined}
+      />,
+    );
+  });
   const pessoa =
     figura === "nenhuma" ? null : (
       <FiguraArticulada
@@ -1109,14 +1197,14 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
         )}
       </Camada>
       <Camada k={0.4} cam={cam}>
-        {espelho(d.longe)}
+        {espelho(desenhados.longe.length ? <>{d.longe}{desenhados.longe}</> : d.longe)}
       </Camada>
       {/* Névoa só no clima que pede (e um fio de ar no horizonte, para o longe ficar longe) */}
       <Camada k={0.5} cam={cam}>
         <Nevoa c={c} id={id} t={t} y={1150} altura={c.nevoaForca > 0 ? 260 : 90} forca={c.nevoaForca > 0 ? 0.75 : 0.18} nome="nevoa1" />
       </Camada>
       <Camada k={0.7} cam={cam}>
-        {espelho(d.meio)}
+        {espelho(desenhados.meio.length ? <>{d.meio}{desenhados.meio}</> : d.meio)}
         {d.agua && <Reflexo c={c} t={t} y0={d.agua.y0} y1={d.agua.y1} />}
       </Camada>
       {c.nevoaForca > 0 && (
@@ -1128,15 +1216,17 @@ export const Paisagem: React.FC<PropsDaPaisagem> = ({ cenario, cores: c, figura,
         {espelho(
           <>
             {d.perto}
+            {/* Os elementos do perto ficam atrás da pessoa */}
+            {desenhados.perto}
             {pessoa}
           </>,
         )}
         {/* O chão perto recebe um resto da luz do horizonte (não é um buraco preto) */}
         <rect x={-300} y={1170} width={1680} height={560} fill={`url(#${id}-chao)`} />
       </Camada>
-      {d.frente && (
+      {(d.frente || desenhados.frente.length > 0) && (
         <Camada k={1.35} cam={cam}>
-          {espelho(d.frente)}
+          {espelho(desenhados.frente.length ? <>{d.frente}{desenhados.frente}</> : d.frente)}
         </Camada>
       )}
       </g>

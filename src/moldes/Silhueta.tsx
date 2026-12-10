@@ -8,7 +8,9 @@ import { cores as coresDaMarca } from "../nucleo/marca";
 import { textosDoIdioma } from "../nucleo/textosFixos";
 import { normalizarPalavra } from "./documentario/infografico/numeros";
 import { coresDaCena, misturar, type CoresDaCena } from "./silhueta/cores";
-import { Paisagem, VARIACOES } from "./silhueta/Paisagem";
+import { Paisagem, type ElementoDaCena } from "./silhueta/Paisagem";
+import { defDoElemento, mapaDosElementos } from "./silhueta/elementos";
+import { composicaoDaCena } from "./silhueta/composicoes";
 import { cameraDaCena, type CenaDaSilhueta, type PoseDaFigura, type SilhuetaProps } from "./silhueta/schema";
 import { FimDaSilhueta, FraseNaLuzDaSilhueta } from "./silhueta/Fim";
 import { VozDoFinal } from "../componentes/cenas/FraseNaLuz";
@@ -41,10 +43,14 @@ type Tomada = {
   gestos: Array<{ quadro: number; pose: PoseDaFigura }>;
   /** Os cortes de câmera dentro da cena (aberto, perto, médio) */
   planos: PlanoNaCena[];
+  /** Os elementos da paisagem (09/12/2026), já com o desenho e o quadro em que entram */
+  elementos: ElementoDaCena[];
 };
 
 function linhaDoTempo(props: SilhuetaProps): Tomada[] {
   let inicio = 0;
+  // Os elementos criados pela equipe, pelo id (o que não passa no formato fica de fora: o conferir já deu erro)
+  const proprios = mapaDosElementos(props.elementosProprios);
   return props.cenas.map((cena, indice) => {
     const duracao = quadrosDaCenaSilhueta(cena);
     const palavras = cena.narracao ? palavrasDaNarracao(cena.narracao.legendas, SILHUETA.antes) : palavrasEstimadas(cena.fala, SILHUETA.antes);
@@ -60,7 +66,20 @@ function linhaDoTempo(props: SilhuetaProps): Tomada[] {
         const achada = quadroDaPalavra(palavras, g.em);
         return achada.achou ? [{ quadro: achada.quadro, pose: g.pose }] : [];
       }),
-      planos: planosDaCena({ indice, inicioNoVideo: inicio, duracao, temPessoa: (cena.figura ?? "nenhuma") !== "nenhuma" }),
+      // Com foco num elemento, a cena corta como se tivesse pessoa (aberto, perto e médio do elemento)
+      planos: planosDaCena({
+        indice,
+        inicioNoVideo: inicio,
+        duracao,
+        temPessoa: (cena.figura ?? "nenhuma") !== "nenhuma" || (!!cena.foco && cena.foco !== "pessoa"),
+        fixo: cena.plano,
+      }),
+      elementos: (cena.elementos ?? []).flatMap((e) => {
+        const def = defDoElemento(e.tipo, proprios);
+        if (!def) return [];
+        const achada = e.em ? quadroDaPalavra(palavras, e.em) : null;
+        return [{ def, camada: e.camada ?? def.camada, x: e.x, escala: e.escala, virada: e.virada, sobe: e.sobe, anda: e.anda, entra: achada?.achou ? achada.quadro : null }];
+      }),
     };
     inicio += duracao;
     return t;
@@ -85,20 +104,6 @@ function palavrasDaLegenda(linha: Tomada[]): PalavraDaLegenda[] {
       ...(marcadas.has(normalizarPalavra(p.texto)) ? { destaque: true } : {}),
     }));
   });
-}
-
-/**
- * Qual composição do cenário a cena usa: cada vez que o mesmo cenário volta no
- * vídeo, sai a composição seguinte (ângulo, horizonte e elementos diferentes);
- * nunca a mesma imagem duas vezes.
- */
-function composicaoDaCena(cenas: ReadonlyArray<Pick<CenaDaSilhueta, "cenario" | "variacao">>, indice: number) {
-  const cena = cenas[indice];
-  const n = VARIACOES[cena.cenario];
-  if (cena.variacao) return { variacao: (cena.variacao - 1) % n, espelhar: false };
-  // A vez deste cenário no vídeo: a 1ª sai a composição 1, a 2ª a 2, ...; depois de todas, espelhadas
-  const vez = cenas.slice(0, indice).filter((c) => c.cenario === cena.cenario).length;
-  return { variacao: vez % n, espelhar: Math.floor(vez / n) % 2 === 1 };
 }
 
 /**
@@ -192,6 +197,8 @@ export const Silhueta: React.FC<SilhuetaProps> = (props) => {
       semente={t.indice + 1}
       gestos={t.gestos}
       plano={planoNoQuadro(t.planos, frame - t.inicio, t.duracao)}
+      elementos={t.elementos}
+      foco={t.cena.foco}
       {...composicaoDaCena(props.cenas, t.indice)}
     />
   );
@@ -275,7 +282,9 @@ export const CapaSilhueta: React.FC<SilhuetaProps> = (props) => {
         id="capa"
         semente={escolhida.indice + 1}
         gestos={escolhida.gestos}
-        plano={{ tipo: (escolhida.cena.figura ?? "nenhuma") === "nenhuma" ? "aberto" : "medio", p: 0.5 }}
+        plano={{ tipo: (escolhida.cena.figura ?? "nenhuma") === "nenhuma" && !escolhida.elementos.some((e) => e.def.tipo === escolhida.cena.foco) ? "aberto" : "medio", p: 0.5 }}
+        elementos={escolhida.elementos}
+        foco={escolhida.cena.foco}
         {...composicaoDaCena(props.cenas, escolhida.indice)}
       />
       <Moldura />

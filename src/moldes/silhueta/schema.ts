@@ -5,6 +5,7 @@
 // dita. A última fala devolve a pergunta do título (o loop).
 
 import { z } from "zod";
+import { elementoNaCenaSchema, ID_DO_ELEMENTO, LIMITES_DO_ELEMENTO } from "./elementos.ts";
 
 export const CENARIOS_DA_SILHUETA = ["calvario", "estrada", "mar", "monte", "deserto", "cidade-antiga", "jardim"] as const;
 export const CLIMAS_DA_SILHUETA = ["amanhecer", "entardecer", "noite", "tempestade", "nevoa", "luz"] as const;
@@ -91,6 +92,14 @@ export const cenaDaSilhuetaSchema = z.object({
     .describe('A figura muda de pose na palavra dita, com transição suave (ex.: { "em": "ajoelhou", "pose": "ajoelhada" }). Começa na pose de "figura"'),
   variacao: z.number().int().min(0).max(9).optional().describe("Qual das composições do cenário (1 a 3; 0 ou acima de 3 dá a volta nas 3); sem isso, cada vez que o cenário volta sai outra"),
   camera: z.enum(CAMERAS_DA_SILHUETA).optional().describe("O movimento lento da câmera (sem isso, alterna zoom e pan sozinho)"),
+  // Os elementos da paisagem (09/12/2026, elementos.ts): opcionais e sem default (os roteiros de antes saem iguais)
+  elementos: z
+    .array(elementoNaCenaSchema)
+    .max(LIMITES_DO_ELEMENTO.porCena)
+    .optional()
+    .describe('O que o narrador cita e se vê de longe (camelo, arca, torre, farol): { "tipo", "camada"?, "x"?, "escala"?, "virada"?, "sobe"?, "anda"?, "em"? }'),
+  foco: z.string().regex(ID_DO_ELEMENTO).optional().describe('"pessoa" ou o tipo de um elemento da cena: a câmera mostra ele nos planos médio e perto'),
+  plano: z.enum(["aberto", "medio", "perto"]).optional().describe("Fixa o plano da cena, sem cortes (evite nos primeiros 10 s)"),
   diagrama: diagramaSchema.optional(),
   destaque: z.array(z.string()).default([]).describe("Palavras que saem sempre douradas na legenda (além da palavra falada)"),
   narracao: narracaoSchema.optional(),
@@ -104,6 +113,13 @@ export const silhuetaSchema = z.object({
   destaqueDoTitulo: z.string().optional().describe("A palavra (ou as duas) do título em itálico dourado, sublinhada"),
   paleta: z.enum(PALETAS_DA_SILHUETA).default("sepia").describe('"marca" usa a cor de destaque da marca'),
   cenas: z.array(cenaDaSilhuetaSchema).min(1).max(12),
+  // Os elementos criados pela equipe (09/12/2026). Frouxo de propósito: cada um é conferido no molde
+  // (elementoDaSilhuetaSchema) e o quebrado só não aparece; o conferir dá o ERRO antes do render
+  elementosProprios: z
+    .array(z.unknown())
+    .max(LIMITES_DO_ELEMENTO.proprios)
+    .optional()
+    .describe("Os elementos da Silhueta criados pela modeladora (quem preenche é o npm run objetos)"),
   tituloNoFim: z.boolean().default(true).describe("O título volta grande na última cena (o loop)"),
   voz: z.string().default("masculina-12").describe("A voz do narrador (id de src/componentes/personagens/vozes.ts): grave, de contador de histórias"),
   velocidade: z.number().min(0.7).max(1.4).default(1),

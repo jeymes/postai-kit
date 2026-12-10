@@ -36,6 +36,7 @@ src/componentes/
   personagens/Apresentador a pessoa falando (vídeo do npm run avatar)
   cenarios/Cenarios        os 9 lugares do kit (com a garagem e o carro, em Garagem.tsx) e os criados pela equipe (SVG; npm run cenario faz a ficha e grava no canal, npm run cenarios põe no roteiro)
   objetos/ObjetosDeApoio  aliança, caixinha, terno, vestido, buquê, bolo, presente, convite e taças, na mão ou ao lado (Conversa)
+  objetos/objeto2d.ts     o formato dos objetos 2D criados pela equipe (desenho em DesenhoDoObjeto2D.tsx)
   personagens/MarcaNaTesta marca ou brilho na testa (campo testa do Conversa e do Mundo3D)
   3d/                     Palco3D (câmera e luzes), Titulo3D (letras com volume na fonte da
                           marca), Cartao3D (foto num cartão girando), Formas3D (formas ao fundo)
@@ -94,7 +95,7 @@ npm run fonte-3d                              # fonte da marca para o 3D (o rend
 npm run diagnostico                           # o que este computador aguenta (3D, voz, avatar) e o tempo de cada vídeo
 npm run dev                                   # Remotion Studio, para ajustar à mão
 npm run lint                                  # confere o código
-npm run objetos -- conteudo/<nome>.json       # Mundo 3D: traz da biblioteca do Postaí os objetos que o roteiro pede e o kit não tem
+npm run objetos -- conteudo/<nome>.json       # Mundo 3D e Conversa: traz da biblioteca do Postaí os objetos que o roteiro pede e o kit não tem
 npm run objeto -- objetos-novos/<id>.json     # a ficha de um objeto novo feito de peças (+ --gravar: guarda na biblioteca)
 ```
 
@@ -102,6 +103,14 @@ Objeto, bicho ou construção que o Mundo 3D não tem (camelo, arca, pomba...) n
 agente `modeladora` monta com peças (formato em `src/moldes/mundo3d/pecas.ts`, exemplo em
 `objetos-prontos/camelo.json`), confere a ficha e guarda na biblioteca do Postaí para todas as contas.
 O roteiro põe em `objetosProprios` e usa o id em `objetos[].tipo`; `"foco": "<id>"` mostra o objeto inteiro.
+Lugar que o kit não tem (planeta, nave, floresta de pinheiros) também é com ela: `lugaresProprios` (formato em
+`src/moldes/mundo3d/lugares.ts`, exemplos em `objetos-prontos/lugares/`), e o id vai em `cenario.ambiente` ou `cena.lugar`.
+Bicho que fala e age (dragão, robô) é personagem com `"criatura": "<id>"`: objeto de peças com `ator` (`src/moldes/mundo3d/criatura.ts`, exemplos `objetos-prontos/dragao.json` e `robo.json`).
+No Conversa, qualquer objeto além dos 9 do kit (notebook, foguete, espada) também é com ela: objeto 2D (`"especie": "objeto2d"`,
+formato em `src/componentes/objetos/objeto2d.ts`, exemplos em `objetos-prontos/2d/`), em `objetosProprios2d`, com o id em `cenas[].objetos[].tipo` ou no selo (`ilustra` tipo `objeto`).
+Na Silhueta, o recorte que a paisagem não tem (camelo, torre de rádio, farol) é elemento da Silhueta (`"especie": "silhueta"`, formato em `src/moldes/silhueta/elementos.ts`, exemplos em `objetos-prontos/silhueta/`, ficha com `npm run objeto`), em `elementosProprios`, com o id em `cenas[].elementos[].tipo`.
+Chuva, fogo, explosão, enchente, terremoto, raio, neve, arco-íris e céu escuro são `eventos` da cena,
+na palavra da fala (formato em `src/moldes/mundo3d/eventos.ts`; como usar, na roteirista), não objetos.
 
 ## 3D
 

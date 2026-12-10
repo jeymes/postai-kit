@@ -4,7 +4,6 @@ import type { Expressao, Momento, Palavra } from "../../componentes/personagens/
 import { MAOS_OCUPADAS, type Momento2D, type Pose2D } from "../../componentes/personagens/movimento";
 import { ACOES, normalizar, PLANOS, POSES_DO_ROTEIRO, type Acao, type Troca } from "./regras2d";
 export { ACOES, EXPRESSOES_DO_ROTEIRO, MINIMO_NO_CENARIO, normalizar, PLANOS, POSES_DO_ROTEIRO, trocasDeCenario, type Troca } from "./regras2d";
-import type { TipoDeApoio } from "../../componentes/objetos/ObjetosDeApoio";
 import { expressaoSchema } from "../../componentes/personagens/expressoes";
 import { CAMERA_ABERTA, dentro, type Camera } from "./enquadramento";
 
@@ -171,7 +170,8 @@ export function eventosDasAcoes(trecho: Trecho, quem: string, indice: number, pe
 
 // ---- Objeto de apoio: sempre na mesma mão, entrando e saindo devagar ----
 
-export type Pegada = { tipo: TipoDeApoio; de: number; ate: number };
+// O tipo é o do kit ou o id de um objeto 2D criado pela equipe (09/12/2026)
+export type Pegada = { tipo: string; de: number; ate: number };
 
 /** Os objetos que alguém segura ao longo do vídeo (cada um de quando entra até quando sai) */
 export function pegadasDe(linha: Array<{ cena: { objetos?: Array<{ quem: string; tipo: string; onde?: string }> }; inicio: number }>, id: string): Pegada[] {
@@ -186,7 +186,7 @@ export function pegadasDe(linha: Array<{ cena: { objetos?: Array<{ quem: string;
         pegadas.push(atual);
         atual = null;
       }
-      if (o.tipo !== "nenhum" && !atual) atual = { tipo: o.tipo as TipoDeApoio, de: quando, ate: Infinity };
+      if (o.tipo !== "nenhum" && !atual) atual = { tipo: o.tipo, de: quando, ate: Infinity };
     }
   }
   if (atual) pegadas.push(atual);

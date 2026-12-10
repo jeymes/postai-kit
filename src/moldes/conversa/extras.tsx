@@ -2,6 +2,8 @@ import React from "react";
 import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { z } from "zod";
 import { APOIOS, ApoioAoLado, metadeDaLargura, type TipoDeApoio } from "../../componentes/objetos/ObjetosDeApoio";
+import { useObjetoProprio2d } from "../../componentes/objetos/DesenhoDoObjeto2D";
+import { ID_DO_OBJETO_2D } from "../../componentes/ilustracao/schema";
 import { PainelDoQr, textoDoQr } from "../../componentes/midia/QrCode";
 import { TIPOS_DE_TESTA } from "../../componentes/personagens/MarcaNaTesta";
 export { testaAgora } from "../../componentes/personagens/MarcaNaTesta";
@@ -29,14 +31,23 @@ export const camposExtrasDaCena = {
     .array(
       z.object({
         quem: z.string().describe("O id de quem segura ou de quem o objeto fica ao lado"),
-        tipo: z.enum([...APOIOS, "nenhum"] as [TipoDeApoio | "nenhum", ...Array<TipoDeApoio | "nenhum">]).describe('O objeto (ou "nenhum" para tirar)'),
+        // Desde 09/12/2026 também o id de um objeto 2D criado pela equipe (objetosProprios2d):
+        // quem confere se ele existe é o conferir (ERRO da modeladora), não o schema
+        tipo: z
+          .union([
+            z.enum([...APOIOS, "nenhum"] as [TipoDeApoio | "nenhum", ...Array<TipoDeApoio | "nenhum">]),
+            z.string().regex(ID_DO_OBJETO_2D, "id em minúsculas com hífen (ex.: notebook, chave-antiga)"),
+          ])
+          .describe(
+            'O objeto: um do kit (alianca, caixinha-de-alianca, terno, vestido-de-noiva, buque, bolo, presente, convite, tacas) ou o id de qualquer outro (notebook, foguete, espada): o npm run objetos traz da biblioteca e o que faltar a modeladora cria. "nenhum" tira',
+          ),
         onde: z.enum(["mao", "ao-lado"]).default("mao").describe('"mao": na mão livre (a do celular fica com o celular); "ao-lado": de pé no chão, ao lado da pessoa'),
         lado: z.enum(["esquerda", "direita"]).optional().describe("Ao lado: de que lado da pessoa (sem isso: do lado de fora, longe da outra pessoa)"),
       }),
     )
     .optional()
     .describe(
-      "Objetos de apoio: alianca, caixinha-de-alianca, terno, vestido-de-noiva, buque, bolo, presente, convite, tacas. Ficam de uma fala para a outra até outra fala trocar ou pôr \"nenhum\" (um na mão e um ao lado por pessoa)",
+      "Objetos de apoio: alianca, caixinha-de-alianca, terno, vestido-de-noiva, buque, bolo, presente, convite, tacas, ou o id de qualquer outro objeto (o npm run objetos traz da biblioteca e o que faltar a modeladora cria). Ficam de uma fala para a outra até outra fala trocar ou pôr \"nenhum\" (um na mão e um ao lado por pessoa)",
     ),
   testa: z
     .record(z.string(), z.enum(TIPOS_DE_TESTA))
@@ -70,7 +81,7 @@ type Trecho = { cena: CenaComExtras; inicio: number };
 /** O objeto de alguém agora, na mão ou ao lado (com o quadro em que entrou).
  * O de ao lado fica no lugar: quando a fala troca de cenário, ele some (o da mão vai junto com a pessoa) */
 export function objetoAgora(linha: Trecho[], id: string, onde: "mao" | "ao-lado", frame: number) {
-  let atual = null as { tipo: TipoDeApoio; desde: number; lado?: "esquerda" | "direita" } | null;
+  let atual = null as { tipo: string; desde: number; lado?: "esquerda" | "direita" } | null;
   let lugar: string | undefined;
   for (const { cena, inicio } of linha) {
     if (inicio - 6 > frame) break;
@@ -90,7 +101,7 @@ export function objetoAgora(linha: Trecho[], id: string, onde: "mao" | "ao-lado"
 
 /** O objeto ao lado da pessoa: entra crescendo do chão. `centro`: o meio do corpo na tela */
 export const ObjetoAoLado: React.FC<{
-  tipo: TipoDeApoio;
+  tipo: string;
   desde: number;
   centro: number;
   lado: "esquerda" | "direita";
@@ -101,9 +112,10 @@ export const ObjetoAoLado: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const entra = spring({ frame: frame - desde, fps, config: { damping: 14, stiffness: 140 } });
+  const proprio = useObjetoProprio2d(tipo);
   if (frame < desde) return null;
   // Inteiro na tela: o meio fica a meia largura do objeto da borda
-  const meio = metadeDaLargura(tipo);
+  const meio = metadeDaLargura(tipo, proprio ?? undefined);
   const x = Math.min(1080 - meio - 8, Math.max(meio + 8, centro + (lado === "esquerda" ? -230 : 230)));
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 2, opacity: Math.min(1, entra * 1.5), transform: `scale(${0.7 + 0.3 * entra})`, transformOrigin: `${x}px ${chao}px` }}>

@@ -25,6 +25,8 @@ import { useConferirTexto } from "../componentes/conferir";
 import { PoltronaNaFrente, TODOS_ATRAS_DA_FRENTE } from "../componentes/cenarios/Cenarios";
 import { TestaContexto } from "../componentes/personagens/MarcaNaTesta";
 import { ObjetoNaMaoContexto } from "../componentes/objetos/ObjetosDeApoio";
+import { ObjetosProprios2dContexto } from "../componentes/objetos/DesenhoDoObjeto2D";
+import { mapaDosObjetos2d } from "../componentes/objetos/objeto2d";
 import { textoDoQr } from "../componentes/midia/QrCode";
 import {
   afastarParaOQr,
@@ -175,6 +177,14 @@ export const conversaSchema = z.object({
     )
     .optional()
     .describe("Os cenários criados pela equipe que o roteiro usa (preenchido pelo npm run cenarios; não escrever à mão)"),
+  // Objetos 2D criados pela equipe (09/12/2026, formato em componentes/objetos/objeto2d.ts).
+  // Frouxo de propósito: um objeto ruim vira ERRO no conferir e, no render, só não
+  // aparece (mapaDosObjetos2d), sem derrubar o vídeo
+  objetosProprios2d: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(16)
+    .optional()
+    .describe("Os objetos 2D criados pela equipe que o roteiro usa (na mão, ao lado ou no selo da ilustração); preenchido pelo npm run objetos, não escrever à mão"),
   cenas: z
     .array(
       z.object({
@@ -630,6 +640,8 @@ export function cobertoPeloMovel(temFrente: boolean, cenario: string, pessoas: n
 export const Conversa: React.FC<ConversaProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  // Os objetos 2D criados pela equipe (sem o campo: vazio, e tudo sai como antes)
+  const objetos2d = React.useMemo(() => mapaDosObjetos2d(props.objetosProprios2d), [props.objetosProprios2d]);
   // Quem senta sem móvel não vira mais de pé (26/11/2026): ganha a poltrona (ver cobertoPeloMovel)
   const linha = linhaDoTempo(props.cenas);
   const elenco = elencoDa(props);
@@ -901,6 +913,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
   const qrDoFim = props.ctaFinal && props.qr && props.qr.noFim !== false ? textoDoQr(props.qr.texto) : "";
   const afastarNoQr = qrDoFim ? spring({ frame: frame - inicioDoCta - 6, fps, config: { damping: 16, stiffness: 110 } }) : 0;
   return (
+    <ObjetosProprios2dContexto.Provider value={objetos2d}>
     <AbsoluteFill style={{ background: noite ? "#0A0F26" : "#FBE7DA" }}>
       <EfeitosContexto.Provider value={props.efeitos}>
         <AbsoluteFill style={{ transform: transformDaCamera(camera), transformOrigin: "0 0" }}>
@@ -1264,6 +1277,7 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
         )}
       </EfeitosContexto.Provider>
     </AbsoluteFill>
+    </ObjetosProprios2dContexto.Provider>
   );
 };
 

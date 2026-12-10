@@ -21,8 +21,10 @@ const SEM_PESSOA: PlanoDaSilhueta[] = ["aberto", "medio"];
  * quadro em que a cena começa no vídeo (decide o ritmo). A 1ª cena (o gancho)
  * abre no médio: a pessoa grande sob o título.
  */
-export function planosDaCena(cena: { indice: number; inicioNoVideo: number; duracao: number; temPessoa: boolean }): PlanoNaCena[] {
+export function planosDaCena(cena: { indice: number; inicioNoVideo: number; duracao: number; temPessoa: boolean; fixo?: PlanoDaSilhueta }): PlanoNaCena[] {
   const { indice, inicioNoVideo, duracao, temPessoa } = cena;
+  // O plano fixo da cena (09/12/2026, "plano" no roteiro): um só, sem cortes
+  if (cena.fixo) return [{ de: 0, ate: Number.POSITIVE_INFINITY, tipo: cena.fixo }];
   const ordem = temPessoa ? COM_PESSOA : SEM_PESSOA;
   const primeiro = temPessoa ? (indice === 0 ? 2 : (indice * 2) % 3) : indice % 2;
   const cortes: number[] = [0];

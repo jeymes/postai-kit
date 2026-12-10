@@ -191,6 +191,12 @@ export const ACOES = [
   "comemorar",
   "pensar",
   "explicar",
+  // As reações das criaturas (09/12/2026, mundo3d/criatura.ts); no boneco, pular é o pulinho
+  // e tremer, o tremor do susto; girar e rugir não mexem o boneco (o conferir avisa)
+  "pular",
+  "tremer",
+  "girar",
+  "rugir",
 ] as const;
 export type Acao = (typeof ACOES)[number];
 
@@ -247,6 +253,11 @@ export const POSTURAS: Record<string, Postura> = {
   mostrar: com({ dir: bracoAte(1, [0.2, 0.44, 0.5], [1, -1, 0]), cabeca: [6, 0, 0], livreDir: 0 }),
   "olhar-cima": com({ cabeca: [-34, 0, 0], tronco: [-4, 0, 0], olhos: [0, 1] }),
   "olhar-baixo": com({ cabeca: [30, 0, 0], tronco: [6, 0, 0], olhos: [0, -1] }),
+  // Só o nome (a postura fica a de agora: posturaPorCima)
+  pular: BASE,
+  tremer: BASE,
+  girar: BASE,
+  rugir: BASE,
 };
 // Nomes que querem dizer a mesma postura
 const ALIAS: Record<string, string> = { sentar: "sentado", cair: "caido", levantar: "normal", abracar: "abraco", comemorar: "comemorando", apontar: "apontando", pensar: "pensando", explicar: "explicando" };
@@ -262,8 +273,15 @@ const SO_CABECA = new Set(["olhar-cima", "olhar-baixo"]);
 /** Só os braços (e a cabeça e o tronco): as pernas ficam como estavam (ajoelhado, sentado, deitado) */
 const SO_BRACOS = new Set(["orar", "levantar-bracos", "chorar", "acenar", "cruzar-bracos", "mostrar", "apontando", "explicando", "pensando", "comemorando", "cabeca", "cintura", "celular", "celular-baixo"]);
 
+/**
+ * As ações que não mudam a postura do boneco, só ficam na chave com o nome (09/12/2026):
+ * a criatura reage pelo nome (pula, treme, gira, ruge) e o boneco pula ou treme por cima
+ */
+export const SO_O_NOME = new Set(["pular", "tremer", "girar", "rugir"]);
+
 /** A postura que a ação pede, por cima da postura de agora (as ações de cima mantêm as pernas) */
 export function posturaPorCima(acao: string, nova: Postura, atual: Postura): Postura {
+  if (SO_O_NOME.has(acao)) return atual;
   const nome = ALIAS[acao] ?? acao;
   if (SO_CABECA.has(nome)) return { ...atual, cabeca: nova.cabeca, tronco: nova.tronco, olhos: nova.olhos };
   if (SO_BRACOS.has(nome)) return { ...nova, pernaEsq: atual.pernaEsq, pernaDir: atual.pernaDir, sentado: atual.sentado, deitado: atual.deitado };
@@ -306,6 +324,7 @@ export const EXPRESSAO_DA_ACAO: Partial<Record<string, Expressao>> = {
   cair: "medo",
   orar: "aliviada",
   "ajoelhar-orando": "aliviada",
+  rugir: "brava",
 };
 
 // ---------- Mistura ----------
@@ -558,7 +577,7 @@ export function viver(p: Postura, v: Vida): Postura {
     const pulo = Math.sin(d * Math.PI * 2 * 1.4);
     r.esq = balancar(r.esq, 0, pulo * 8);
     r.dir = balancar(r.dir, 0, -pulo * 8);
-  } else if (v.nome === "assustar") {
+  } else if (v.nome === "assustar" || v.nome === "tremer") {
     const treme = Math.sin(d * 40) * Math.max(0, 1 - d) * 2;
     r.tronco = [r.tronco[0] + treme, r.tronco[1], r.tronco[2]];
   }

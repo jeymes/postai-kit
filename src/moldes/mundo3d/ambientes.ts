@@ -26,8 +26,8 @@ export type Paleta = {
   /** Grama 3D na frente (o matiz da cor) ou nada */
   grama: number | null;
   montanhas: { matiz: number; saturacao: number; luz: number; baixas: boolean };
-  plantas: "arvores" | "palmeiras" | "redondas" | "caatinga";
-  casas: "barro" | "palha" | "coloridas" | "taipa" | null;
+  plantas: "arvores" | "palmeiras" | "redondas" | "caatinga" | "pinheiros" | "nenhuma";
+  casas: "barro" | "palha" | "coloridas" | "taipa" | "predios" | null;
   muralha: boolean;
   pedras: boolean;
   rio: boolean;
@@ -41,9 +41,44 @@ export type Paleta = {
   /** A estrada de serra com a curva, a mureta e o vale atrás (lugaresNovos.tsx) */
   estrada?: boolean;
   /** O chão: com manchas (padrão), rachado (sertão) ou de pedra (calçamento) */
-  textura?: "manchas" | "rachado" | "pedras";
+  textura?: "manchas" | "rachado" | "pedras" | "liso";
   /** A praça de cidade europeia antiga: sobrados de pedra, a torre com relógio e o chafariz */
   praca?: boolean;
+  // Lugares criados pela equipe (09/12/2026, lugares.ts): tudo opcional; os 11 do kit não
+  // usam nenhum destes, e por isso saem exatamente como antes
+  /** O alto do céu (sem isso, sai da cor do céu) */
+  ceuTopo?: string;
+  /** O horizonte (sem isso, a cor da névoa) */
+  horizonte?: string;
+  /** A luz do dia do lugar (o sol, a luz do céu e a contraluz) */
+  luz?: { sol?: string; forcaDoSol?: number; ceu?: string; forcaDoCeu?: number; contraluz?: string };
+  nevoaPerto?: number;
+  nevoaLonge?: number;
+  /** A cor das nuvens; false = sem nuvens */
+  nuvens?: string | false;
+  /** Estrelas no céu também de dia (outro planeta, espaço) */
+  estrelas?: boolean;
+  /** Luas, planetas e sóis no céu: [graus para a direita, graus de altura] */
+  astros?: Array<{ cor: string; tamanho: number; onde: [number, number]; brilho?: boolean }>;
+  quantasMontanhas?: number;
+  corDasPlantas?: string;
+  /** Mais plantas no fundo (floresta) */
+  maisPlantas?: boolean;
+  /** As janelas acesas dos prédios */
+  janelas?: string;
+  /** A sala do lugar fechado (base salao): sem isso, o salão do trono */
+  sala?: {
+    parede?: string;
+    chao?: string;
+    linhas?: string;
+    tapete?: string | null;
+    colunas?: string | null;
+    tochas?: string | null;
+    trono?: boolean;
+    estandartes?: string | null;
+    janela?: "estrelas" | "ceu" | "nenhuma";
+    luz?: string;
+  };
 };
 
 export const PALETAS: Record<Ambiente, Paleta> = {
@@ -393,7 +428,33 @@ export type LuzDaHora = {
   forcaDaContraluz: number;
 };
 
+const hex = (c: THREE.Color) => `#${c.getHexString()}`;
+const puxar = (de: string, para: string | undefined, t: number) => (para ? hex(new THREE.Color(de).lerp(new THREE.Color(para), t)) : de);
+
+/**
+ * A luz da hora. Um lugar criado (com céu ou luz próprios) usa as cores dele de dia e,
+ * à tarde e à noite, puxa 35% para elas: o planeta vermelho continua vermelho de noite.
+ * Sem esses campos (os 11 do kit), sai exatamente a luz de antes.
+ */
 export function luzDaHora(p: Paleta, hora: Hora): LuzDaHora {
+  const daHora = luzDaHoraDoKit(p, hora);
+  if (hora === "dia" || !(p.ceuTopo || p.horizonte || p.luz)) return daHora;
+  const t = 0.35;
+  return {
+    ...daHora,
+    ceuTopo: puxar(daHora.ceuTopo, p.ceuTopo, t),
+    ceuHorizonte: puxar(daHora.ceuHorizonte, p.horizonte, t),
+    nevoa: puxar(daHora.nevoa, p.horizonte || p.ceuTopo ? p.nevoa : undefined, t),
+    sol: puxar(daHora.sol, p.luz?.sol, t),
+    // A força que o lugar pede vale em toda hora (uma cidade de neon pede mais luz de noite)
+    forcaDoSol: p.luz?.forcaDoSol ?? daHora.forcaDoSol,
+    forcaDoCeu: p.luz?.forcaDoCeu ?? daHora.forcaDoCeu,
+    luzDoCeu: puxar(daHora.luzDoCeu, p.luz?.ceu, t),
+    contraluz: puxar(daHora.contraluz, p.luz?.contraluz, t),
+  };
+}
+
+function luzDaHoraDoKit(p: Paleta, hora: Hora): LuzDaHora {
   if (hora === "tarde")
     return {
       ceuTopo: "#6E8FCB",
@@ -421,15 +482,15 @@ export function luzDaHora(p: Paleta, hora: Hora): LuzDaHora {
       forcaDaContraluz: 1.2,
     };
   return {
-    ceuTopo: new THREE.Color(p.ceu).offsetHSL(0.01, 0.05, -0.12).getStyle(),
-    ceuHorizonte: p.nevoa,
+    ceuTopo: p.ceuTopo ?? new THREE.Color(p.ceu).offsetHSL(0.01, 0.05, -0.12).getStyle(),
+    ceuHorizonte: p.horizonte ?? p.nevoa,
     nevoa: p.nevoa,
-    sol: p.luzDoSol,
-    forcaDoSol: 2.6,
+    sol: p.luz?.sol ?? p.luzDoSol,
+    forcaDoSol: p.luz?.forcaDoSol ?? 2.6,
     direcaoDoSol: [16, 26, 14],
-    luzDoCeu: "#DDEEFF",
-    forcaDoCeu: 1.0,
-    contraluz: "#FFF1D6",
+    luzDoCeu: p.luz?.ceu ?? "#DDEEFF",
+    forcaDoCeu: p.luz?.forcaDoCeu ?? 1.0,
+    contraluz: p.luz?.contraluz ?? "#FFF1D6",
     forcaDaContraluz: 1.3,
   };
 }

@@ -1,0 +1,55 @@
+{
+  "especie": "lugar",
+  "id": "estacao-espacial",
+  "nome": "Estação espacial",
+  "base": "salao",
+  "descricao": "sala de comando de uma nave ou estação espacial, metal claro, luz azul e janela para as estrelas",
+  "etiquetas": ["nave", "spaceship", "estação", "space station", "espaço", "space", "futuro", "ficção científica"],
+  "ceu": { "topo": "#0D1226", "nevoa": "#1A2233" },
+  "luz": { "sol": "#E6F4FF" },
+  "sala": {
+    "parede": "#C9D3DC",
+    "chao": "#7D8893",
+    "linhas": "#5E6872",
+    "tapete": "#3A5068",
+    "colunas": "#AEB8C2",
+    "tochas": "#7FE3FF",
+    "trono": false,
+    "estandartes": null,
+    "janela": "estrelas",
+    "luz": "#BFE9FF"
+  },
+  "roupa": { "figurino": "moderno", "acessorio": "nenhum" },
+  "figurantes": false,
+  "placa": "aviso",
+  "objetos": [
+    {
+      "id": "painel-de-controle",
+      "nome": "Painel de controle",
+      "categoria": "objeto",
+      "descricao": "console de nave com tela e teclas coloridas que piscam",
+      "etiquetas": ["painel", "console", "computador", "computer", "nave", "controle"],
+      "pecas": [
+        { "forma": "caixa", "pos": [0, 0.5, 0], "tam": [1.8, 1.0, 0.8], "cor": "#8A96A3" },
+        { "forma": "caixa", "pos": [0, 1.06, 0.08], "tam": [1.8, 0.1, 0.7], "rot": [22, 0, 0], "cor": "#4E5866" },
+        { "forma": "caixa", "pos": [0, 1.45, -0.32], "tam": [1.2, 0.7, 0.08], "rot": [-10, 0, 0], "cor": "#2A3550" },
+        { "forma": "caixa", "pos": [0, 1.45, -0.27], "tam": [1.05, 0.55, 0.02], "rot": [-10, 0, 0], "cor": "#4FC3F7", "brilho": true, "parte": "tela" },
+        { "forma": "caixa", "pos": [-0.6, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#FF5A5A", "brilho": true, "parte": "teclas" },
+        { "forma": "caixa", "pos": [-0.35, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#FFD54F", "brilho": true, "parte": "teclas2" },
+        { "forma": "caixa", "pos": [-0.1, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#66E08A", "brilho": true, "parte": "teclas" },
+        { "forma": "caixa", "pos": [0.15, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#7FE3FF", "brilho": true, "parte": "teclas2" },
+        { "forma": "caixa", "pos": [0.4, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#FF5A5A", "brilho": true, "parte": "teclas" },
+        { "forma": "caixa", "pos": [0.65, 1.13, 0.22], "tam": [0.16, 0.05, 0.14], "rot": [22, 0, 0], "cor": "#66E08A", "brilho": true, "parte": "teclas2" }
+      ],
+      "partes": {
+        "tela": { "pivo": [0, 1.45, -0.27], "mov": "pisca", "eixo": "y", "forca": 0.3, "vel": 0.4, "fase": 0 },
+        "teclas": { "pivo": [0, 1.13, 0.22], "mov": "pisca", "eixo": "y", "forca": 0.3, "vel": 1.6, "fase": 0 },
+        "teclas2": { "pivo": [0, 1.13, 0.22], "mov": "pisca", "eixo": "y", "forca": 0.3, "vel": 1.6, "fase": 0.5 }
+      }
+    }
+  ],
+  "fixos": [
+    { "tipo": "painel-de-controle", "onde": [-4.5, -9], "giro": 15 },
+    { "tipo": "painel-de-controle", "onde": [4.5, -9], "giro": -15 }
+  ]
+}

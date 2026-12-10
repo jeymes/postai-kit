@@ -49,6 +49,13 @@ export type Palco = {
   meioDoGrupo: (foco: string) => Ponto | null;
   /** Quanto o plano abre quando o foco é um objeto (pelo tamanho dele); null: não é objeto */
   escalaDoFoco?: (foco: string, plano: string) => number | null;
+  // As criaturas que atuam (09/12/2026, criatura.ts); sem criatura, tudo fica como antes
+  /** O raio do corpo no chão (0 no boneco) */
+  raioDe?: (id: string) => number;
+  /** Quanto o plano abre para o ator (pelo tamanho da criatura); null: é um boneco */
+  escalaDoAtor?: (id: string, plano: string) => number | null;
+  /** O ponto que a câmera mira na criatura (o corpo inteiro, a cabeça ou a boca); null: é um boneco */
+  miraDe?: (id: string, quadro: number, plano: string) => Ponto | null;
   multidao: Array<[number, number]>;
   alturaDaMultidao: number;
   sozinho: boolean;
@@ -66,10 +73,13 @@ export function escalaNoProgresso(t: Pick<TomadaPronta, "escala" | "escalas">, p
 }
 
 /** O ponto que a câmera mira: o rosto do foco, o meio do grupo ou o meio da multidão */
-export function rostoDaTomada(t: Pick<TomadaPronta, "foco" | "grupo" | "plano">, quadro: number, palco: Pick<Palco, "rostoDe" | "meioDoGrupo">): Ponto {
+export function rostoDaTomada(t: Pick<TomadaPronta, "foco" | "grupo" | "plano">, quadro: number, palco: Pick<Palco, "rostoDe" | "meioDoGrupo" | "miraDe">): Ponto {
   const grupo = palco.meioDoGrupo(t.foco);
   if (grupo) return grupo;
   if (t.grupo.length <= 1) {
+    // A criatura: o meio do corpo nos planos inteiros, a cabeça no close, a boca no detalhe
+    const mira = palco.miraDe?.(t.foco, quadro, t.plano);
+    if (mira) return mira;
     const r = palco.rostoDe(t.foco, quadro);
     // Detalhe: as mãos, na frente do peito (uns 0,55 m abaixo do rosto)
     if (t.plano === "detalhe") return [r[0], r[1] - 0.6, r[2]];
@@ -119,13 +129,17 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
     const lado = parceiro ? Math.sign(chao(parceiro, t.inicio)[0] - chao(t.foco, t.inicio)[0]) || t.sentido : t.sentido;
     // "ombro" precisa de alguém a mais de 1,1 m (abraçados, a câmera entraria na cabeça de quem está de costas)
     const longe = parceiro ? Math.hypot(chao(parceiro, meio)[0] - chao(t.foco, meio)[0], chao(parceiro, meio)[1] - chao(t.foco, meio)[1]) : 0;
-    const plano = t.plano === "ombro" && (!parceiro || longe < 1.1 || Math.hypot(chao(parceiro, t.fim - 1)[0] - chao(t.foco, t.fim - 1)[0], chao(parceiro, t.fim - 1)[1] - chao(t.foco, t.fim - 1)[1]) < 1.1) ? (parceiro ? "medio" : "close") : t.plano;
+    // A criatura grande (raio acima de 0,8 m) no ombro: a lente entraria na cabeça dela, vira médio
+    const raio = (id: string) => palco.raioDe?.(id) ?? 0;
+    const grande = raio(t.foco) > 0.8 || (parceiro !== null && raio(parceiro) > 0.8);
+    const plano = t.plano === "ombro" && (!parceiro || grande || longe < 1.1 || Math.hypot(chao(parceiro, t.fim - 1)[0] - chao(t.foco, t.fim - 1)[0], chao(parceiro, t.fim - 1)[1] - chao(t.foco, t.fim - 1)[1]) < 1.1) ? (parceiro ? "medio" : "close") : t.plano;
     // O plano aberto pega quem está a até 6 m do foco e abre o bastante para caber todos
+    // (a criatura no foco abre o plano pelo tamanho dela; o boneco fica no 1 de sempre)
     let grupo = [t.foco];
-    let escala = doGrupo ? (palco.escalaDoFoco?.(t.foco, plano) ?? 1.9) : 1;
+    let escala = doGrupo ? (palco.escalaDoFoco?.(t.foco, plano) ?? 1.9) : (palco.escalaDoAtor?.(t.foco, plano) ?? 1);
     let escalas: number[] | undefined;
     if (!doGrupo && (plano === "aberto" || plano === "por-cima")) {
-      grupo = [t.foco, ...perto.filter((x) => x.d < 6).map((x) => x.o)];
+      grupo = [t.foco, ...perto.filter((x) => x.d < 6 + raio(x.o)).map((x) => x.o)];
       if (grupo.length > 1) {
         // A largura do grupo ao longo da tomada (9 medidas): o plano abre quando o grupo se
         // espalha e chega perto quando ele se junta (08/12/2026: medida só no meio, quem chegava
@@ -133,10 +147,14 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
         // A tela tem 0,56 da altura de largura; cabem alturaDoPlano metros de altura (7,6 no
         // aberto, 4,8 no de cima: antes usava os 7,6 nos dois e o de cima cortava o grupo)
         const cabe = alturaDoPlano(plano) * 0.5625 * 0.85;
+        // A criatura do grupo conta o corpo dela (x ± raio) e a altura (a escala dela no plano)
+        const minimo = Math.max(1, ...grupo.map((id) => palco.escalaDoAtor?.(id, plano) ?? 1));
         escalas = Array.from({ length: 9 }, (_, k) => {
           const q = Math.round(t.inicio + ((t.fim - 1 - t.inicio) * k) / 8);
           const xs = grupo.map((id) => chao(id, q)[0]);
-          return Math.max(1, (Math.max(...xs) - Math.min(...xs) + 1.6) / cabe);
+          const ate = Math.max(...grupo.map((id, i) => xs[i] + raio(id)));
+          const de = Math.min(...grupo.map((id, i) => xs[i] - raio(id)));
+          return Math.max(minimo, (ate - de + 1.6) / cabe);
         });
         escala = Math.max(...escalas);
       }
@@ -173,7 +191,7 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
         if (o === t.foco || (plano === "ombro" && o === parceiro)) continue;
         const r = palco.rostoDe(o, q);
         if (distancia(teste, r) > dAlvo) continue;
-        const c = caixa(teste, r, palco.pesDe(o, q), largura, altura);
+        const c = caixa(teste, r, palco.pesDe(o, q), largura, altura, raio(o));
         // Tão perto da lente que entra enorme e cortado na beira do plano (quem está no grupo do aberto já está longe)
         const naTela = c.x + c.meia > 0 && c.x - c.meia < largura;
         if (!grupo.includes(o) && naTela && distancia(teste, r) < Math.max(2.4, dAlvo * 0.7)) marcar(1, o);
@@ -215,7 +233,7 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
     for (const k of [0, 0.5, 1]) {
       const q = Math.round(t.inicio + (t.fim - t.inicio) * k);
       filmar(pronta.ajuste, k, q, pronta.subir);
-      const caixas = ids.map((o) => caixa(teste, palco.rostoDe(o, q), palco.pesDe(o, q), largura, altura));
+      const caixas = ids.map((o) => caixa(teste, palco.rostoDe(o, q), palco.pesDe(o, q), largura, altura, raio(o)));
       palco.multidao.forEach(([x, z], i) => {
         const base: Ponto = [x, palco.alturaDaMultidao, z];
         const m = caixa(teste, [x, base[1] + 1.46, z], base, largura, altura);
@@ -228,12 +246,12 @@ export function prepararTomadas(planos: Tomada[], palco: Palco): TomadaPronta[] 
   });
 }
 
-/** A caixa de alguém na tela: a largura do corpo (uns 0,8 m) na escala de onde ele está */
-function caixa(camera: THREE.PerspectiveCamera, rosto: Ponto, pes: Ponto, largura: number, altura: number) {
+/** A caixa de alguém na tela: a largura do corpo (uns 0,8 m; a criatura, o corpo dela) na escala de onde ele está */
+function caixa(camera: THREE.PerspectiveCamera, rosto: Ponto, pes: Ponto, largura: number, altura: number, raio = 0) {
   const a = projetar(camera, rosto, largura, altura);
   const b = projetar(camera, pes, largura, altura);
   const porMetro = Math.abs(b.y - a.y) / Math.max(0.3, rosto[1] - pes[1]);
-  return { x: (a.x + b.x) / 2, topo: a.y - 0.45 * porMetro, pe: b.y, meia: 0.4 * porMetro, d: distancia(camera, rosto), porMetro };
+  return { x: (a.x + b.x) / 2, topo: a.y - 0.45 * porMetro, pe: b.y, meia: Math.max(0.4, raio) * porMetro, d: distancia(camera, rosto), porMetro };
 }
 
 /** Onde a câmera passa em todas as tomadas: "livre" (true = pode ter árvore, casa ou pedra) e "semGrama" (longe da lente) */
@@ -277,7 +295,7 @@ const PONTE_Z2 = -3.4;
 // Onde fica cada um da multidão: em fileiras na ponte ou, no chão, atrás do elenco e
 // para os lados, nunca bem atrás de alguém do elenco (27/11/2026: um soldado parado
 // atrás do Davi parecia dois braços a mais nele)
-export function lugaresDaMultidao(quantos: number, naPonte: boolean, elenco: Array<[number, number]>, semente: number): Array<[number, number]> {
+export function lugaresDaMultidao(quantos: number, naPonte: boolean, elenco: Array<[number, number] | [number, number, number]>, semente: number): Array<[number, number]> {
   const r = sorteio(41 + (semente % 997));
   if (naPonte)
     return Array.from({ length: quantos }, (_, i) => {
@@ -290,7 +308,8 @@ export function lugaresDaMultidao(quantos: number, naPonte: boolean, elenco: Arr
     for (let coluna = -8; coluna <= 8; coluna++) {
       const x = coluna * 0.74 + (fileira % 2) * 0.37 + (r() - 0.5) * 0.2;
       const z = -1.6 - fileira * 0.85 + (r() - 0.5) * 0.25;
-      if (elenco.some(([ex, ez]) => Math.abs(x - ex) < 1.3 && z < ez + 0.5)) continue;
+      // (o 3º número é o raio da criatura grande: a multidão fica fora do corpo dela)
+      if (elenco.some(([ex, ez, raio = 0]) => Math.abs(x - ex) < 1.3 + raio && z < ez + 0.5 + raio)) continue;
       vagas.push([x, z, Math.abs(x) * 0.5 + fileira * 1.1 + r() * 0.4]);
     }
   return vagas

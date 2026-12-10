@@ -43,6 +43,13 @@ export type IconeDaFala = (typeof ICONES_DA_FALA)[number];
  */
 export const OBJETOS_DA_FALA = ["alianca", "caixinha-de-alianca", "terno", "vestido-de-noiva", "buque", "bolo", "presente", "convite", "tacas"] as const;
 
+/**
+ * O id de um objeto 2D criado pela equipe (objetosProprios2d do Conversa, 09/12/2026):
+ * minúsculas, números e hífen, sem "--" (o servidor guarda como "objeto2d--<id>").
+ * Fica aqui, e não no objeto2d.ts, porque o objeto2d.ts importa OBJETOS_DA_FALA daqui.
+ */
+export const ID_DO_OBJETO_2D = /^(?!.*--)[a-z0-9][a-z0-9-]{1,39}$/;
+
 /** Onde o item fica. Sem `lugar`: o padrão do tipo (no alto, longe dos rostos e da legenda) */
 export const LUGARES = ["alto", "meio", "baixo", "esquerda", "direita"] as const;
 export type Lugar = (typeof LUGARES)[number];
@@ -159,7 +166,11 @@ const tipoPensamento = z
 
 const tipoObjeto = z.object({
   tipo: z.literal("objeto"),
-  objeto: z.enum(OBJETOS_DA_FALA),
+  // Desde 09/12/2026 também o id de um objeto 2D criado pela equipe (objetosProprios2d, no
+  // Conversa): quem confere se ele existe é o conferir (ERRO da modeladora), não o schema
+  objeto: z
+    .union([z.enum(OBJETOS_DA_FALA), z.string().regex(ID_DO_OBJETO_2D, "id em minúsculas com hífen (ex.: notebook, chave-antiga)")])
+    .describe("Um objeto 2D do kit (alianca, caixinha-de-alianca, terno, vestido-de-noiva, buque, bolo, presente, convite, tacas) ou o id de um objeto criado pela equipe (objetosProprios2d, no Conversa)"),
   rotulo: z.string().trim().min(1).max(22).optional(),
   ...base,
 });

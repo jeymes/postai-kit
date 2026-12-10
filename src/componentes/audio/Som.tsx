@@ -29,6 +29,12 @@ export const SONS = {
   passos: { volume: 0.5, quadros: 60 },
   rangido: { volume: 0.45, quadros: 42 },
   estalo: { volume: 0.75, quadros: 36 },
+  // Os acontecimentos do Mundo 3D (09/12/2026, npm run sons:mundo): os loops emendam a cada (quadros - 8)
+  chuva: { volume: 0.2, quadros: 120 },
+  trovao: { volume: 0.5, quadros: 90 },
+  vento: { volume: 0.18, quadros: 120 },
+  agua: { volume: 0.22, quadros: 90 },
+  ronco: { volume: 0.45, quadros: 90 },
   // Os do Quadro de evidências (npm run sons:evidencias): baixinhos, por baixo da voz
   datilografia: { volume: 0.2, quadros: 42 },
   carimbo: { volume: 0.42, quadros: 21 },

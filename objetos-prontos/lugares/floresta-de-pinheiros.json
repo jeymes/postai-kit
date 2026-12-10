@@ -1,0 +1,22 @@
+{
+  "especie": "lugar",
+  "id": "floresta-de-pinheiros",
+  "nome": "Floresta de pinheiros",
+  "base": "campo",
+  "descricao": "floresta fria de pinheiros escuros, chão de musgo e montanhas azuladas ao fundo",
+  "etiquetas": ["floresta", "forest", "pinheiro", "pine", "bosque", "inverno", "montanha", "frio"],
+  "chao": { "cor": "#5E8A4A", "luz": "#3F5E33" },
+  "ceu": { "topo": "#7FA6C2", "horizonte": "#C9D8E0", "nevoaLonge": 95 },
+  "luz": { "sol": "#FFF6EA", "forcaDoSol": 2.3, "ceu": "#D6E6F2" },
+  "montanhas": { "cor": "#5B7A86", "quantas": 14 },
+  "plantas": "pinheiros",
+  "maisPlantas": true,
+  "corDasPlantas": "#2F5E3A",
+  "grama": "#3F6E3A",
+  "rio": false,
+  "tendas": false,
+  "pedras": true,
+  "figurantes": false,
+  "placa": "madeira",
+  "espalhar": [{ "tipo": "pedra-grande", "quantos": 5, "onde": "lados", "escala": [0.5, 1] }]
+}

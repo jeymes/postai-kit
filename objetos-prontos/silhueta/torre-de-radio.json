@@ -1,0 +1,28 @@
+{
+  "especie": "silhueta",
+  "id": "torre-de-radio",
+  "nome": "Torre de rádio",
+  "categoria": "construcao",
+  "camada": "longe",
+  "descricao": "torre de transmissão em treliça, com antenas de prato e luz de aviso que pisca no alto",
+  "etiquetas": ["radio tower", "antena", "torre de transmissão", "mast", "telecom", "repetidora"],
+  "formas": [
+    { "forma": "linha", "grossura": 10, "pontos": [[-40, -5], [-6, -1150]] },
+    { "forma": "linha", "grossura": 10, "pontos": [[40, -5], [6, -1150]] },
+    { "forma": "linha", "grossura": 5, "pontos": [[-40, 0], [34.1, -200], [-28.2, -400], [22.3, -600], [-16.3, -800], [10.4, -1000], [-6, -1150]] },
+    { "forma": "linha", "grossura": 5, "pontos": [[40, 0], [-34.1, -200], [28.2, -400], [-22.3, -600], [16.3, -800], [-10.4, -1000], [6, -1150]] },
+    { "forma": "path", "grossura": 5, "d": "M-34.1 -200 L34.1 -200 M-28.2 -400 L28.2 -400 M-22.3 -600 L22.3 -600 M-16.3 -800 L16.3 -800 M-10.4 -1000 L10.4 -1000" },
+    { "forma": "linha", "grossura": 6, "pontos": [[0, -1150], [0, -1300]] },
+    { "forma": "elipse", "c": [-16, -900], "r": [11, 20] },
+    { "forma": "elipse", "c": [18, -700], "r": [10, 18] },
+    { "forma": "retangulo", "pos": [-95, -45], "tam": [50, 45] },
+    { "forma": "circulo", "c": [0, -1306], "r": 40, "tom": "luz", "opacidade": 0.22, "parte": "luz-topo" },
+    { "forma": "circulo", "c": [0, -1306], "r": 14, "tom": "luz", "parte": "luz-topo" },
+    { "forma": "circulo", "c": [0, -760], "r": 28, "tom": "luz", "opacidade": 0.22, "parte": "luz-meio" },
+    { "forma": "circulo", "c": [0, -760], "r": 10, "tom": "luz", "parte": "luz-meio" }
+  ],
+  "partes": {
+    "luz-topo": { "pivo": [0, -1306], "mov": "pisca", "vel": 0.5 },
+    "luz-meio": { "pivo": [0, -760], "mov": "pisca", "vel": 0.5, "fase": 0.5 }
+  }
+}

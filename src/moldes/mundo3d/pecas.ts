@@ -41,11 +41,45 @@ export const parteSchema = z.object({
   fase: z.number().min(0).max(1).default(0).describe("Atraso (0 a 1) para duas pernas não andarem juntas"),
 });
 
+// Criatura que atua (09/12/2026): o dragão, o robô, o leão que fala. O objeto ganha
+// "ator", que diz qual parte é a cabeça, a boca, os olhos, as pernas, as asas e os
+// braços; um personagem do roteiro com "criatura": "<id>" vira esse objeto, e o kit
+// (mundo3d/criatura.ts) faz ele andar, olhar para quem fala, mexer a boca na fala,
+// piscar e reagir (pular, rugir, tremer, cair...). Usado como objeto comum
+// (objetos[].tipo), mexe como antes. Convenções: a frente olha para +x, os pés em
+// y = 0 e a direita em +z.
+const nomeDaParte = z.string().regex(/^[a-z0-9-]{1,24}$/);
+export const LIMITES_DO_ATOR = { pernas: 8, asas: 4, bracos: 4, naCabeca: 4 } as const;
+export const atorSchema = z.object({
+  cabeca: nomeDaParte.optional().describe("A parte da cabeça, com o pivô no pescoço: vira para olhar quem fala e acena nas palavras fortes"),
+  boca: nomeDaParte.optional().describe("A mandíbula (pivô na dobradiça, atrás) ou a luz da boca: abre e fecha com a fala. Vai junto com a cabeça"),
+  bocaJeito: z.enum(["abre", "acende"]).optional().describe('"abre" (padrão): a mandíbula desce; "acende": a peça cresce e brilha (robô, fantasma)'),
+  bocaAbre: z.number().min(5).max(45).optional().describe("Graus da boca toda aberta (padrão 26)"),
+  olhos: nomeDaParte.optional().describe("Os dois olhos numa parte só (pivô entre eles): piscam. Vão junto com a cabeça"),
+  naCabeca: z.array(nomeDaParte).max(LIMITES_DO_ATOR.naCabeca).optional().describe("Outras partes presas na cabeça (antena, orelhas): vão junto quando ela vira"),
+  pernas: z
+    .array(nomeDaParte)
+    .max(LIMITES_DO_ATOR.pernas)
+    .optional()
+    .describe("As pernas, pivô no quadril, na ordem frente-direita, frente-esquerda, trás-esquerda, trás-direita (duas pernas: direita, esquerda): alternam ao andar"),
+  asas: z.array(nomeDaParte).max(LIMITES_DO_ATOR.asas).optional().describe("As asas, pivô na raiz: batem devagar parada e forte ao andar, pular e rugir"),
+  bracos: z.array(nomeDaParte).max(LIMITES_DO_ATOR.bracos).optional().describe("Os braços pendurados, pivô no ombro (o primeiro aponta e acena)"),
+  rosto: tres.optional().describe("O ponto que a câmera mira; sem isso, o meio dos olhos e da boca"),
+});
+export type AtorDoObjeto = z.infer<typeof atorSchema>;
+
+/** Os nomes de parte que o ator usa, com o papel de cada um */
+export function papeisDoAtor(ator: AtorDoObjeto): Array<[string, string]> {
+  const um = (papel: string, nome?: string): Array<[string, string]> => (nome ? [[papel, nome]] : []);
+  const varios = (papel: string, nomes?: string[]): Array<[string, string]> => (nomes ?? []).map((n) => [papel, n]);
+  return [...um("cabeca", ator.cabeca), ...um("boca", ator.boca), ...um("olhos", ator.olhos), ...varios("naCabeca", ator.naCabeca), ...varios("pernas", ator.pernas), ...varios("asas", ator.asas), ...varios("bracos", ator.bracos)];
+}
+
 export const objetoDePecasSchema = z
   .object({
     id: z
       .string()
-      .regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'id em minúsculas, sem acento, com hífen (ex.: "camelo", "arca-de-noe")'),
+      .regex(/^(?!.*--)[a-z0-9][a-z0-9-]{1,39}$/, 'id em minúsculas, sem acento, com hífen simples (ex.: "camelo", "arca-de-noe")'),
     nome: z.string().trim().min(1).max(40),
     categoria: z.enum(CATEGORIAS_DE_OBJETO),
     pecas: z.array(pecaSchema).min(1).max(LIMITES_DO_OBJETO.pecas),
@@ -53,6 +87,8 @@ export const objetoDePecasSchema = z
     naMao: z.boolean().optional().describe("Cabe na mão de alguém (até uns 60 cm): pode ir com naMao no roteiro"),
     descricao: z.string().max(200).optional().describe("O que é, para achar na biblioteca (ex.: \"camelo de uma corcova, de carga\")"),
     etiquetas: z.array(z.string().min(1).max(30)).max(12).optional().describe("Até 12 palavras para achar depois, em português e inglês (ex.: [\"camel\", \"dromedário\"])"),
+    // Sem isso no formato, o zod tira o campo ao ler (o npm run objetos e o conferir apagariam o ator)
+    ator: atorSchema.optional().describe("Criatura que atua (personagem): qual parte é a cabeça, a boca, os olhos, as pernas, as asas e os braços"),
   })
   .superRefine((o, ctx) => {
     const partes = Object.keys(o.partes ?? {});
@@ -62,6 +98,18 @@ export const objetoDePecasSchema = z
       if (p.tam.some((t) => t <= 0 || t > LIMITES_DO_OBJETO.tamanho)) ctx.addIssue({ code: "custom", path: ["pecas", i, "tam"], message: `cada medida entre 0 e ${LIMITES_DO_OBJETO.tamanho} m` });
       if (p.pos.some((t) => Math.abs(t) > LIMITES_DO_OBJETO.tamanho)) ctx.addIssue({ code: "custom", path: ["pecas", i, "pos"], message: `posição até ${LIMITES_DO_OBJETO.tamanho} m do centro` });
     });
+    if (o.ator) {
+      const vistos = new Map<string, string>();
+      for (const [papel, nome] of papeisDoAtor(o.ator)) {
+        if (!partes.includes(nome)) ctx.addIssue({ code: "custom", path: ["ator", papel], message: `a parte "${nome}" (${papel}) não está em partes` });
+        const antes = vistos.get(nome);
+        if (antes) ctx.addIssue({ code: "custom", path: ["ator", papel], message: `a parte "${nome}" está em dois papéis (${antes} e ${papel})` });
+        vistos.set(nome, papel);
+      }
+      if (!o.ator.cabeca && (o.ator.boca || o.ator.olhos || o.ator.naCabeca?.length))
+        ctx.addIssue({ code: "custom", path: ["ator", "cabeca"], message: "boca, olhos e naCabeca vão presos na cabeça: diga qual parte é a cabeça" });
+      if (o.naMao) ctx.addIssue({ code: "custom", path: ["naMao"], message: "a criatura não vai na mão (tire naMao ou o ator)" });
+    }
   });
 
 export type ObjetoDePecas = z.infer<typeof objetoDePecasSchema>;
@@ -96,6 +144,36 @@ export function avisosDoObjeto(o: ObjetoDePecas): string[] {
   if (o.categoria === "animal" && !o.partes) avisos.push("animal sem nenhuma parte que se mexe: dê ao menos a cabeça (pasta) ou o rabo (balanca)");
   const usadas = new Set(o.pecas.map((p) => p.parte).filter(Boolean));
   for (const nome of Object.keys(o.partes ?? {})) if (!usadas.has(nome)) avisos.push(`a parte "${nome}" não tem nenhuma peça`);
+  if (o.ator) avisos.push(...avisosDoAtor(o));
+  return avisos;
+}
+
+/** O que está estranho na criatura que atua (a modeladora corrige; não impede de usar) */
+function avisosDoAtor(o: ObjetoDePecas): string[] {
+  const ator = o.ator;
+  if (!ator) return [];
+  const avisos: string[] = [];
+  const pecasDa = (nome: string) => o.pecas.filter((p) => p.parte === nome);
+  const caixaDa = (nome: string) => (pecasDa(nome).length ? medidasDoObjeto({ pecas: pecasDa(nome) }) : null);
+  if (!ator.cabeca) avisos.push("ator sem cabeça: não olha para quem fala nem acena");
+  if (!ator.boca) avisos.push("ator sem boca: não mexe a boca quando fala");
+  const cabeca = ator.cabeca ? caixaDa(ator.cabeca) : null;
+  const pivoDaBoca = ator.boca ? o.partes?.[ator.boca]?.pivo : undefined;
+  if (cabeca && pivoDaBoca) {
+    const [x, y, z] = pivoDaBoca;
+    const folga = 0.12;
+    const [cx, cy, cz] = cabeca.centro;
+    const dentro = Math.abs(x - cx) <= cabeca.largura / 2 + folga && Math.abs(y - cy) <= cabeca.altura / 2 + folga && Math.abs(z - cz) <= cabeca.fundo / 2 + folga;
+    if (!dentro) avisos.push("o pivô da boca fica fora da cabeça (a boca gira solta no ar): ponha o pivô na dobradiça, atrás da boca");
+  }
+  for (const nome of ator.pernas ?? []) {
+    const c = caixaDa(nome);
+    if (c && c.chao > 0.15) avisos.push(`a perna "${nome}" não chega ao chão (o pé mais baixo fica a ${c.chao.toFixed(2)} m)`);
+  }
+  for (const nome of ator.asas ?? []) {
+    const c = caixaDa(nome);
+    if (c && c.chao < 0.4) avisos.push(`a asa "${nome}" fica a menos de 0,4 m do chão (encosta ao bater): suba a raiz da asa`);
+  }
   return avisos;
 }
 

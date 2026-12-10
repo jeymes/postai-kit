@@ -1,0 +1,27 @@
+{
+  "especie": "objeto2d",
+  "id": "foguete",
+  "nome": "Foguete",
+  "categoria": "brinquedo",
+  "descricao": "foguete de brinquedo ou maquete, branco e vermelho, com janela redonda e chama na base",
+  "etiquetas": ["rocket", "foguete", "espaço", "space", "ciência", "brinquedo", "toy", "lançamento"],
+  "caixa": [120, 250],
+  "cm": 45,
+  "pega": [60, 205],
+  "apoio": "mesa",
+  "naMao": true,
+  "formas": [
+    { "f": "caminho", "d": "M42 200 Q60 252 78 200 Z", "cor": "#F2C14E", "parte": "chama" },
+    { "f": "caminho", "d": "M51 200 Q60 230 69 200 Z", "cor": "#E8653C", "contorno": false, "parte": "chama" },
+    { "f": "poligono", "pontos": [[34, 140], [8, 192], [8, 206], [38, 194]], "cor": "#D9534F" },
+    { "f": "poligono", "pontos": [[86, 140], [112, 192], [112, 206], [82, 194]], "cor": "#D9534F" },
+    { "f": "caminho", "d": "M60 8 Q98 48 92 120 L88 200 L32 200 L28 120 Q22 48 60 8 Z", "cor": "#E9ECF2" },
+    { "f": "caminho", "d": "M60 8 Q80 28 87 56 L33 56 Q40 28 60 8 Z", "cor": "#D9534F" },
+    { "f": "circulo", "cx": 60, "cy": 98, "r": 18, "cor": "#5B8DEF" },
+    { "f": "circulo", "cx": 54, "cy": 92, "r": 6, "cor": "#DDF3FF", "contorno": false },
+    { "f": "ret", "x": 30, "y": 150, "w": 60, "h": 12, "r": 4, "cor": "#9AA3B5" },
+    { "f": "ret", "x": 55, "y": 160, "w": 10, "h": 46, "r": 4, "cor": "#B23A3A" },
+    { "f": "faisca", "cx": 98, "cy": 30, "r": 12 }
+  ],
+  "partes": { "chama": { "pivo": [60, 200], "mov": "tremula", "forca": 0.5 } }
+}

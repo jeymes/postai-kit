@@ -10,7 +10,18 @@
 // Uso: npm run conferir -- conteudo/<arquivo>.json
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
-import { CONVERSA, duracaoDoMolde, estimarPalavras, falaDoNarrador, FPS, quadrosDaFala, quadrosDaFalaConversa, quadrosDasCenasDoDocumentario, quadrosDoFinal } from "../src/moldes/tempos.ts";
+import {
+  CONVERSA,
+  duracaoDoMolde,
+  estimarPalavras,
+  falaDoNarrador,
+  FPS,
+  quadrosDaCenaSilhueta,
+  quadrosDaFala,
+  quadrosDaFalaConversa,
+  quadrosDasCenasDoDocumentario,
+  quadrosDoFinal,
+} from "../src/moldes/tempos.ts";
 import { trechosLongos } from "./imagem-na-tela.ts";
 import { VOZES, VOZES_DO_ELENCO } from "../src/componentes/personagens/vozes.ts";
 import { avisoDeDuracao, corteDaDuracao, minutosDoCanal } from "./duracao-do-canal.ts";
@@ -21,14 +32,31 @@ import { ACOES, MAOS_OCUPADAS, MINIMO_NO_CENARIO, normalizar, POSES_DO_ROTEIRO, 
 import { corpoSemBracos } from "../src/componentes/personagens/semMangas.ts";
 import { conferirIlustra } from "../src/componentes/ilustracao/tempo.ts";
 import type { CenaDoPlano } from "../src/moldes/mundo3d/plano.ts";
-import { ilustraSchema } from "../src/componentes/ilustracao/schema.ts";
+import { ID_DO_OBJETO_2D, ilustraSchema, OBJETOS_DA_FALA } from "../src/componentes/ilustracao/schema.ts";
+import { avisosDoObjeto2d, metadeNaTela, objeto2dSchema, objetosPedidos2d, vaiNaMao, type Objeto2D } from "../src/componentes/objetos/objeto2d.ts";
 import { OBJETOS } from "../src/moldes/mundo3d/nomes-dos-objetos.ts";
 import { medidasDoObjeto, objetoDePecasSchema, type ObjetoDePecas } from "../src/moldes/mundo3d/pecas.ts";
+import { criaturasDoElenco, IGNORADAS_PELA_CRIATURA } from "../src/moldes/mundo3d/criatura.ts";
 import { rotulosSchema } from "../src/componentes/rotulos/schema.ts";
 import { conferirRotulos } from "../src/componentes/rotulos/tempo.ts";
 import { acharPalavra, palavrasEstimadas } from "../src/componentes/ilustracao/tempo.ts";
-import { LIMITES_DA_SILHUETA, silhuetaSchema } from "../src/moldes/silhueta/schema.ts";
+import { LIMITES_DA_SILHUETA, silhuetaSchema, type CenarioDaSilhueta } from "../src/moldes/silhueta/schema.ts";
+import {
+  avisosDoElemento,
+  defDoElemento,
+  eDoKit,
+  elementoDaSilhuetaSchema,
+  LIMITES_DO_ELEMENTO,
+  posicoesDosElementos,
+  type CamadaDoElemento,
+  type ElementoDaSilhueta,
+  type ElementoPosto,
+} from "../src/moldes/silhueta/elementos.ts";
+import { COMPOSICOES, composicaoDaCena } from "../src/moldes/silhueta/composicoes.ts";
 import { EXPRESSOES, expressaoDoRoteiro } from "../src/componentes/personagens/expressoes.ts";
+import { COM_ONDE, eventoSchema, LIMITES_DOS_EVENTOS, SO_AO_AR_LIVRE, type Evento, type TipoDeEvento } from "../src/moldes/mundo3d/eventos.ts";
+import { AMBIENTES } from "../src/moldes/mundo3d/ambientes.ts";
+import { avisosDoLugar, lugarProprioSchema, resolverLugar, type LugarProprio } from "../src/moldes/mundo3d/lugares.ts";
 
 const arquivo = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
 if (!arquivo || !existsSync(arquivo)) {
@@ -65,6 +93,40 @@ const conferirIlustracoes = (lista: ReadonlyArray<{ fala?: string; ilustra?: unk
     }
     for (const problema of conferirIlustra(c.ilustra as Parameters<typeof conferirIlustra>[0], c.fala ?? "")) aviso("roteirista", `cena ${i + 1}: ${problema}`);
   });
+
+// Objetos 2D criados pela equipe (09/12/2026, src/componentes/objetos/objeto2d.ts): no Conversa
+// (na mão, ao lado e no selo) e no selo da ilustração do Mundo3D. O formato e o que falta são da
+// modeladora: ela cria, em vez de a equipe trocar a história ou tirar o objeto.
+function conferirObjetos2d(doc: Record<string, unknown>, cenas: ReadonlyArray<Record<string, unknown>>): Map<string, Objeto2D> {
+  const proprios = new Map<string, Objeto2D>();
+  const lista = doc.objetosProprios2d;
+  if (lista === undefined) {
+    // segue: sem o campo, só confere o que falta
+  } else if (!Array.isArray(lista)) {
+    erro("modeladora", "objetosProprios2d tem de ser uma lista (o npm run objetos preenche)");
+    return proprios;
+  } else if (lista.length > 16) erro("modeladora", `${lista.length} objetos 2D criados (até 16 num vídeo)`);
+  const quebrados = new Set<string>();
+  (Array.isArray(lista) ? lista : []).forEach((bruto, i) => {
+    const lido = objeto2dSchema.safeParse(bruto);
+    const id = typeof (bruto as { id?: unknown })?.id === "string" ? (bruto as { id: string }).id : `#${i}`;
+    if (!lido.success) {
+      quebrados.add(id);
+      erro("modeladora", `objetosProprios2d[${i}] (${id}): ${lido.error.issues.slice(0, 3).map((x) => `${x.path.join(".") || "(objeto)"}: ${x.message}`).join("; ")}`);
+      return;
+    }
+    if (proprios.has(lido.data.id)) erro("modeladora", `objetosProprios2d: "${lido.data.id}" aparece duas vezes`);
+    proprios.set(lido.data.id, lido.data);
+    for (const a of avisosDoObjeto2d(lido.data)) aviso("modeladora", `objeto 2D ${lido.data.id}: ${a}`);
+  });
+  const faltam = objetosPedidos2d({ cenas: cenas as Parameters<typeof objetosPedidos2d>[0]["cenas"] }).filter((id) => !proprios.has(id) && !quebrados.has(id));
+  if (faltam.length)
+    erro(
+      "modeladora",
+      `objeto 2D que ainda não existe: ${faltam.join(", ")}. Rode npm run objetos -- ${arquivo} (traz da biblioteca do Postaí); o que faltar, a modeladora cria (especie objeto2d)`,
+    );
+  return proprios;
+}
 
 // Texto na cena (28/11/2026): o formato dos rótulos e a palavra de cada um na fala
 const conferirTextoNaCena = (lista: ReadonlyArray<{ fala?: string; rotulos?: unknown; ilustra?: unknown[] }>, molde: "Mundo3D" | "Conversa", ids: Iterable<string>) =>
@@ -507,15 +569,18 @@ if (peca.molde === "Mundo3D") {
     camera?: { cortar?: boolean };
     narracao?: { duracaoSeg?: number; legendas?: Array<{ texto: string }> };
     queda?: string;
+    eventos?: unknown;
   };
   const m = peca as unknown as {
     titulo?: string;
     bonecos?: string;
-    personagens?: Array<{ id: string; visual?: unknown; onde?: [number, number]; cenas?: number[]; figurino?: number }>;
+    personagens?: Array<{ id: string; visual?: unknown; onde?: [number, number]; cenas?: number[]; figurino?: number; criatura?: string; escala?: number; espelhar?: boolean }>;
+    vozes?: Record<string, unknown>;
     multidao?: unknown;
     cenas?: Cena3D[];
     objetos?: Array<{ tipo: string; perto?: string; naMao?: boolean; cenas?: number[]; onde?: [number, number]; lado?: string; escala?: number }>;
     objetosProprios?: unknown[];
+    lugaresProprios?: unknown[];
     ctaFinal?: string;
     botaoFinal?: string;
     fimDoVideo3d?: string;
@@ -527,20 +592,40 @@ if (peca.molde === "Mundo3D") {
   const pecas = m.bonecos === "pecas";
   const ids = new Set((m.personagens ?? []).map((p) => p.id));
   const PLANOS = ["aberto", "medio-aberto", "medio", "close", "de-baixo", "por-cima", "ombro", "detalhe"];
-  const AMBIENTES = ["campo", "deserto", "cidade", "aldeia", "moderno", "reino", "mar", "salao", "serra", "sertao", "europa"];
   // As poses de estados e mudancas (as mesmas do POSES do src/moldes/Mundo3D.tsx); as ações vão além
   const POSES_3D = ["normal", "cintura", "celular", "celular-baixo", "cabeca", "explicando", "comemorando", "pensando", "sentado", "apontando", "caido", "abraco"];
   const ACOES = [
     ...POSES_3D,
     "andar", "correr", "virar", "olhar", "olhar-cima", "olhar-baixo", "ajoelhar", "orar", "ajoelhar-orando", "levantar-bracos", "chorar", "acenar",
     "entregar", "abracar", "sentar", "levantar", "cair", "assustar", "cruzar-bracos", "mostrar", "apontar", "comemorar", "pensar", "explicar",
+    // As da criatura que atua (09/12/2026); pular e tremer valem também para o boneco
+    "pular", "tremer", "girar", "rugir",
   ];
   // Poses que usam as duas mãos: o objeto da mão é guardado enquanto durar (some da tela)
   const DUAS_MAOS = new Set(["cabeca", "chorar", "orar", "ajoelhar-orando", "abraco", "abracar", "cruzar-bracos", "comemorando", "comemorar", "levantar-bracos"]);
   const ambiente = m.cenario?.ambiente ?? "campo";
-  const temPonte = m.cenario?.ponte ?? ambiente === "campo";
-  if (!AMBIENTES.includes(ambiente)) erro("roteirista", `cenario.ambiente "${ambiente}" não existe (use ${AMBIENTES.join(", ")})`);
-  const semCores = pecas ? (m.personagens ?? []).filter((p) => !p.visual).map((p) => p.id) : [];
+  // Os lugares criados (09/12/2026): o formato e o que falta são da modeladora
+  const lugaresProprios: LugarProprio[] = [];
+  for (const [i, bruto] of (m.lugaresProprios ?? []).entries()) {
+    const lido = lugarProprioSchema.safeParse(bruto);
+    if (!lido.success) {
+      erro("modeladora", `lugaresProprios[${i}]: ${lido.error.issues.slice(0, 3).map((x) => `${x.path.join(".")}: ${x.message}`).join("; ")}`);
+      continue;
+    }
+    lugaresProprios.push(lido.data);
+  }
+  if ((m.lugaresProprios ?? []).length > 4) erro("modeladora", `${(m.lugaresProprios ?? []).length} lugares criados (até 4 num vídeo)`);
+  const ehLugar = (id: string) => (AMBIENTES as readonly string[]).includes(id) || lugaresProprios.some((l) => l.id === id);
+  const lugarDe = (id: string) => resolverLugar(id, lugaresProprios);
+  const faltamLugares = [...new Set([ambiente, ...cenas.map((c) => c.lugar ?? "")].filter((id) => id && !ehLugar(id)))];
+  if (faltamLugares.length)
+    erro(
+      "modeladora",
+      `lugar que ainda não existe: ${faltamLugares.join(", ")} (o kit tem ${AMBIENTES.join(", ")}). Rode npm run objetos -- <roteiro> (traz da biblioteca do Postaí); o que faltar, a modeladora cria (espécie lugar)`,
+    );
+  // A ponte é do campo (e do lugar criado de base campo que manteve o rio)
+  const temPonte = m.cenario?.ponte ?? (lugarDe(ambiente).base === "campo" && Boolean(lugarDe(ambiente).paleta.rio));
+  const semCores = pecas ? (m.personagens ?? []).filter((p) => !p.visual && !p.criatura).map((p) => p.id) : [];
   if (semCores.length) aviso("roteirista", `sem as cores do elenco: ${semCores.join(", ")} (rode npm run elenco -- <arquivo> --canal canais/<canal>; fora do elenco, tudo bem)`);
   if (cenas.length < 3) erro("roteirista", `só ${cenas.length} cena(s): um vídeo pede de 5 a 12`);
   if (cenas.length > 14) erro("roteirista", `${cenas.length} cenas: no máximo 14 (o vídeo passa de 1 minuto)`);
@@ -573,7 +658,7 @@ if (peca.molde === "Mundo3D") {
   for (const p of m.personagens ?? []) {
     if (p.figurino !== undefined && !(Number.isInteger(p.figurino) && p.figurino >= 1 && p.figurino <= 5)) erro("roteirista", `${p.id}: figurino ${p.figurino} (use de 1 a 5)`);
     for (const q of m.personagens ?? [])
-      if (p.id < q.id && p.onde && q.onde && Math.hypot(p.onde[0] - q.onde[0], p.onde[1] - q.onde[1]) < 1.2)
+      if (p.id < q.id && !p.criatura && !q.criatura && p.onde && q.onde && Math.hypot(p.onde[0] - q.onde[0], p.onde[1] - q.onde[1]) < 1.2)
         aviso("diretora-de-arte", `${p.id} e ${q.id} começam a menos de 1,2 m um do outro: os braços se cruzam (afaste o "onde")`);
   }
   const limpa = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -607,6 +692,14 @@ if (peca.molde === "Mundo3D") {
     proprios.set(lido.data.id, lido.data);
   }
   const faltam = [...new Set((m.objetos ?? []).map((o) => o.tipo).filter((t) => !(OBJETOS as readonly string[]).includes(t) && !proprios.has(t)))];
+  // O que os lugares criados espalham: do kit, dos objetos do lugar ou de objetosProprios
+  for (const l of lugaresProprios) {
+    const doLugar = new Set((l.objetos ?? []).map((o) => o.id));
+    const naoTem = [...new Set([...(l.espalhar ?? []), ...(l.fixos ?? [])].map((e) => e.tipo))].filter((t) => !(OBJETOS as readonly string[]).includes(t) && !doLugar.has(t) && !proprios.has(t));
+    if (naoTem.length)
+      erro("modeladora", `lugar ${l.id}: espalha ${naoTem.join(", ")}, que não existe${naoTem.length > 1 ? "m" : ""} no roteiro. Rode npm run objetos -- <roteiro>; o que faltar, a modeladora cria (espécie objeto)`);
+    for (const a of avisosDoLugar(l, proprios.keys())) if (!/não existe/.test(a)) aviso("modeladora", `lugar ${l.id}: ${a}`);
+  }
   if (faltam.length)
     erro(
       "modeladora",
@@ -615,9 +708,94 @@ if (peca.molde === "Mundo3D") {
   for (const o of m.objetos ?? []) {
     const p = proprios.get(o.tipo);
     if (o.naMao && p && !p.naMao) erro("diretora-de-arte", `objeto ${o.tipo}: naMao, mas o objeto próprio não é de mão (naMao dele está desligado)`);
+    if (o.naMao && o.perto && (m.personagens ?? []).some((q) => q.id === o.perto && q.criatura))
+      erro("diretora-de-arte", `objeto ${o.tipo}: naMao perto de ${o.perto}, que é uma criatura (ela não segura nada): tire o naMao ou ponha perto de um boneco`);
   }
+  // As criaturas que atuam (09/12/2026): o personagem com "criatura" é um objeto próprio com
+  // "ator" (cabeça, boca, pernas...). O que falta é da modeladora; o que fica feio, da diretora
+  const criaturas = criaturasDoElenco(m.personagens ?? [], proprios.values());
+  const raioDe = (id: string) => criaturas.get(id)?.medidas.raio ?? 0.35;
+  for (const p of m.personagens ?? []) {
+    if (p.escala !== undefined && !p.criatura) aviso("roteirista", `${p.id}: "escala" só vale para criatura (é ignorada)`);
+    if (!p.criatura) continue;
+    const o = proprios.get(p.criatura);
+    if (!o) {
+      erro("modeladora", `${p.id}: a criatura "${p.criatura}" ainda não existe. Rode npm run objetos -- <roteiro> (traz da biblioteca do Postaí); o que faltar, a modeladora cria COM "ator" (veja Criatura que atua)`);
+      continue;
+    }
+    if (!o.ator) {
+      erro("modeladora", `${p.id}: o objeto "${p.criatura}" não tem "ator" (sem ele a criatura não anda, não fala nem olha): ponha o ator (cabeca, boca, olhos, pernas...)`);
+      continue;
+    }
+    if ((m.objetos ?? []).some((ob) => ob.tipo === p.criatura))
+      erro("roteirista", `${p.id}: a criatura "${p.criatura}" também está em "objetos" (sai duas vezes na tela): tire de objetos`);
+    const fala = cenas.some((c) => c.quem === p.id);
+    if (fala && (!o.ator.cabeca || !o.ator.boca))
+      aviso("modeladora", `${p.id} fala, mas o objeto "${p.criatura}" não tem ${o.ator.cabeca ? "boca" : "cabeça"} no ator: a fala sai sem nada mexer`);
+    if (fala && !m.vozes?.[p.id]) aviso("roteirista", `${p.id} fala e não tem voz em "vozes" (a criatura não está no elenco): ponha "vozes": { "${p.id}": { "voz": "..." } }`);
+    const medidas = criaturas.get(p.id)?.medidas;
+    if (medidas && medidas.alto > 12)
+      aviso("diretora-de-arte", `${p.id}: a criatura tem ${medidas.alto.toFixed(1)} m de altura: a câmera se afasta muito e os outros ficam pequenos (diminua a "escala")`);
+    for (const q of m.personagens ?? []) {
+      if (q.id === p.id || !p.onde || !q.onde || (q.criatura && q.id < p.id)) continue;
+      const limite = raioDe(p.id) + raioDe(q.id) + 0.5;
+      if (Math.hypot(p.onde[0] - q.onde[0], p.onde[1] - q.onde[1]) < limite)
+        aviso("diretora-de-arte", `${p.id} e ${q.id} começam a menos de ${limite.toFixed(1)} m um do outro: se atravessam (afaste o "onde")`);
+    }
+  }
+  // Os acontecimentos (09/12/2026): chuva, fogo, explosão, enchente... na palavra da fala.
+  // O formato e a palavra são da roteirista; o que fica feio na tela, da diretora de arte
+  let explosoes = 0;
+  const conferirEventos = (cena: Cena3D, n: number, ditas: string[]) => {
+    if (cena.eventos === undefined) return;
+    if (!Array.isArray(cena.eventos)) return erro("roteirista", `cena ${n}: "eventos" é uma lista de acontecimentos ([{ "tipo": "chuva", "em": "<palavra>" }])`);
+    if (cena.eventos.length > LIMITES_DOS_EVENTOS.porCena)
+      erro("roteirista", `cena ${n}: ${cena.eventos.length} acontecimentos (até ${LIMITES_DOS_EVENTOS.porCena} por cena)`);
+    const lidos: Evento[] = [];
+    cena.eventos.forEach((bruto, k) => {
+      const lido = eventoSchema.safeParse(bruto);
+      if (!lido.success) {
+        erro("roteirista", `cena ${n}, eventos[${k}]: ${lido.error.issues.slice(0, 3).map((x) => `${x.path.join(".") || "tipo"}: ${x.message}`).join("; ")}`);
+        return;
+      }
+      lidos.push(lido.data);
+    });
+    const naFala = (palavra: string) => {
+      const alvo = limpa(palavra);
+      return ditas.findIndex((w) => w === alvo || w.startsWith(alvo) || (alvo.length >= 4 && alvo.startsWith(w) && w.length >= 3));
+    };
+    const lugarDaCena = cena.lugar ?? lugar;
+    const ligados = lidos.filter((e) => e.forca > 0 && e.tipo !== "clarear");
+    if (ligados.length > LIMITES_DOS_EVENTOS.juntos)
+      aviso("diretora-de-arte", `cena ${n}: ${ligados.length} acontecimentos juntos (${ligados.map((e) => e.tipo).join(", ")}): a tela fica cheia; deixe até ${LIMITES_DOS_EVENTOS.juntos}`);
+    for (const e of lidos) {
+      const onde = `cena ${n}, acontecimento "${e.tipo}"`;
+      for (const campo of ["em", "ate"] as const) {
+        const v = e[campo];
+        if (typeof v === "string" && naFala(v) < 0) erro("roteirista", `${onde}: ${campo} "${v}", que não está na fala desta cena (ele acontece na palavra dita)`);
+      }
+      if (typeof e.onde === "string" && !ids.has(e.onde) && !(m.objetos ?? []).some((o) => o.tipo === e.onde))
+        erro("roteirista", `${onde}: onde "${e.onde}" não é um personagem nem um objeto do roteiro (use o id, o tipo do objeto ou [x, z])`);
+      if (e.onde !== undefined && !COM_ONDE.includes(e.tipo)) aviso("roteirista", `${onde}: "onde" só vale para ${COM_ONDE.join(", ")} (é ignorado)`);
+      if (e.cresce && e.tipo !== "fogo") aviso("roteirista", `${onde}: "cresce" só vale para o fogo (é ignorado)`);
+      if (SO_AO_AR_LIVRE.includes(e.tipo) && e.forca > 0 && lugarDe(lugarDaCena).paleta.interior)
+        aviso("diretora-de-arte", `${onde} num lugar fechado (${lugarDaCena}): só se ouve, não se vê; troque o "lugar" ou o acontecimento`);
+      if (e.tipo === "enchente" && e.forca > 0.6) aviso("diretora-de-arte", `${onde}: forca ${e.forca} cobre os bonecos até o peito (até 0,6 a água fica nas pernas)`);
+      if (e.tipo === "explosao" && e.forca > 0) explosoes++;
+      // A explosão e o raio num ponto escolhido, num plano fechado no boneco: ficam fora do quadro
+      if ((e.tipo === "explosao" || e.tipo === "raio") && Array.isArray(e.onde) && cena.foco !== e.tipo && ["close", "detalhe", "de-baixo", "ombro"].includes(cena.plano ?? ""))
+        aviso("diretora-de-arte", `${onde} em [${e.onde.join(", ")}] num plano "${cena.plano}": pode ficar fora do quadro; ponha "foco": "${e.tipo}", um plano aberto ou tire o "onde"`);
+      // A explosão e o raio duram um instante: no fim da fala, o corte vem antes de ver
+      if ((e.tipo === "explosao" || e.tipo === "raio") && typeof e.em === "string" && ditas.length >= 4) {
+        const i = naFala(e.em);
+        if (i >= 0 && i / ditas.length > 0.75) aviso("diretora-de-arte", `${onde} na palavra "${e.em}", já no fim da fala: o corte vem logo depois; ponha numa palavra do começo ou do meio`);
+      }
+    }
+  };
   const objetosNoChao = new Set((m.objetos ?? []).filter((o) => !o.naMao && (o.onde || (o.perto && ids.has(o.perto)))).map((o) => o.tipo));
   conferirIlustracoes(cenas);
+  // O selo de objeto que não é do kit (09/12/2026): o objeto 2D criado, em objetosProprios2d
+  conferirObjetos2d(m as Record<string, unknown>, cenas as Array<Record<string, unknown>>);
   conferirTextoNaCena(cenas as Array<Cena3D & { rotulos?: unknown; ilustra?: unknown[] }>, "Mundo3D", ids);
   cenas.forEach((cena, i) => {
     const n = i + 1;
@@ -626,8 +804,11 @@ if (peca.molde === "Mundo3D") {
     conferirVoz("roteirista", `cena ${n}`, cena.fala);
     if (!PLANOS.includes(cena.plano ?? "")) erro("roteirista", `cena ${n}: plano "${cena.plano}" (use ${PLANOS.join(", ")})`);
     const foco = cena.foco ?? "";
-    if (!(ids.has(foco) || (foco === "multidao" && m.multidao) || (foco === "ponte" && temPonte) || objetosNoChao.has(foco)))
-      erro("roteirista", `cena ${n}: foco "${foco}" não existe (um id de personagens, "multidao", "ponte" ou o tipo de um objeto no chão, com "onde" ou "perto")`);
+    // O foco num acontecimento da cena ("foco": "fogo"): a câmera olha para ele (09/12/2026)
+    const focoNoEvento =
+      COM_ONDE.includes(foco as TipoDeEvento) && Array.isArray(cena.eventos) && cena.eventos.some((e) => (e as { tipo?: string } | null)?.tipo === foco && (e as { forca?: number }).forca !== 0);
+    if (!(ids.has(foco) || (foco === "multidao" && m.multidao) || (foco === "ponte" && temPonte) || objetosNoChao.has(foco) || focoNoEvento))
+      erro("roteirista", `cena ${n}: foco "${foco}" não existe (um id de personagens, "multidao", "ponte", o tipo de um objeto no chão, com "onde" ou "perto", ou um acontecimento da cena: ${COM_ONDE.join(", ")})`);
     else if (ids.has(foco) && !presente(foco, n)) erro("roteirista", `cena ${n}: o foco "${foco}" não está nesta cena (veja "cenas" dele em personagens)`);
     if (cena.quem && !ids.has(cena.quem)) erro("roteirista", `cena ${n}: quem "${cena.quem}" não está em personagens`);
     for (const id of Object.keys(cena.estados ?? {})) if (!ids.has(id)) erro("roteirista", `cena ${n}: estado de "${id}", que não está em personagens`);
@@ -637,7 +818,6 @@ if (peca.molde === "Mundo3D") {
       aviso("diretora-de-arte", `cena ${n}: plano "ombro" sem mais ninguém na cena (sai um close)`);
 
     // O lugar: cada um fica pelo menos 6 s na tela (a troca rápida parecia defeito: "o cenário muda do nada")
-    if (cena.lugar && !AMBIENTES.includes(cena.lugar)) erro("roteirista", `cena ${n}: lugar "${cena.lugar}" não existe (use ${AMBIENTES.join(", ")})`);
     if (cena.lugar && cena.lugar !== lugar) {
       if (i > 0 && desdeATroca < 6) erro("roteirista", `cena ${n}: troca de lugar ${desdeATroca.toFixed(1)} s depois da anterior (cada lugar fica pelo menos 6 s; junte as cenas do mesmo lugar)`);
       lugar = cena.lugar;
@@ -664,9 +844,20 @@ if (peca.molde === "Mundo3D") {
       if (a.ate && (Math.abs(a.ate[0]) > 6 || a.ate[1] > 7 || a.ate[1] < -3)) aviso("diretora-de-arte", `${onde}: "ate" [${a.ate.join(", ")}] fora do palco (x de -6 a 6, z de -3 a 7): pode sair do plano`);
       if (a.acao === "entregar" && a.quem && !a.objeto && !objetoNaMao(a.quem, n))
         erro("diretora-de-arte", `${onde}: ${a.quem} não tem objeto na mão nesta cena (ponha um objeto com "naMao": true e "perto": "${a.quem}", ou "objeto")`);
+      if (a.quem && criaturas.has(a.quem)) {
+        if (a.acao === "entregar" || a.acao === "abracar") erro("roteirista", `${onde}: a criatura não entrega nem abraça (não tem mãos de boneco): troque a ação`);
+        else if ((IGNORADAS_PELA_CRIATURA as readonly string[]).includes(a.acao ?? "")) aviso("roteirista", `${onde}: a criatura não faz essa (fica parada): troque a ação`);
+        else if (["apontar", "mostrar", "acenar"].includes(a.acao ?? "") && !criaturas.get(a.quem)?.objeto.ator?.bracos?.length)
+          aviso("modeladora", `${onde}: a criatura não tem braços no ator (só a cabeça mexe)`);
+      } else if (a.quem && ["girar", "rugir"].includes(a.acao ?? "")) aviso("roteirista", `${onde}: "${a.acao}" é da criatura; no boneco ${a.acao === "rugir" ? "só muda a cara (brava)" : "não acontece nada"}`);
+      if (a.para && criaturas.has(a.para) && (a.acao === "entregar" || a.acao === "abracar")) erro("roteirista", `${onde}: ${a.para} é uma criatura (não recebe nem é abraçada)`);
       if (a.quem && DUAS_MAOS.has(a.acao ?? "") && objetoNaMao(a.quem, n))
         aviso("diretora-de-arte", `${onde}: usa as duas mãos e ${a.quem} está com um objeto na mão (o objeto é guardado e some enquanto isso): troque a ação ou tire o objeto destas cenas`);
     }
+    conferirEventos(cena, n, ditas);
+    for (const [id, est] of Object.entries(cena.estados ?? {}))
+      if (est?.pose && criaturas.has(id) && (IGNORADAS_PELA_CRIATURA as readonly string[]).includes(est.pose))
+        aviso("roteirista", `cena ${n}: ${id} na pose "${est.pose}", que a criatura não faz (fica parada)`);
     for (const [id, est] of Object.entries(cena.estados ?? {}))
       if (est?.pose && DUAS_MAOS.has(est.pose) && objetoNaMao(id, n))
         aviso("diretora-de-arte", `cena ${n}: ${id} na pose "${est.pose}" (as duas mãos) com objeto na mão: o objeto é guardado e some; troque a pose`);
@@ -675,29 +866,34 @@ if (peca.molde === "Mundo3D") {
     const seg = segundosDe(cena);
     const mexe = (cena.acoes?.length ?? 0) + (cena.mudancas?.length ?? 0) + Object.values(cena.estados ?? {}).filter((e) => e?.ate).length;
     if (pecas && seg > 4.2 && !mexe)
-      aviso("diretora-de-arte", `cena ${n}: ${seg.toFixed(1)} s sem nenhuma ação (o boneco só respira e gesticula): ponha "acoes" na palavra forte (ex.: { "quem": "${cena.foco}", "em": "<palavra>", "acao": "apontar" })`);
+      aviso("diretora-de-arte", `cena ${n}: ${seg.toFixed(1)} s sem nenhuma ação (o boneco só respira e gesticula): ponha "acoes" na palavra forte (ex.: { "quem": "${ids.has(cena.foco ?? "") ? cena.foco : ([...ids][0] ?? cena.foco)}", "em": "<palavra>", "acao": "apontar" })`);
   });
   if (trocas > 3) aviso("roteirista", `${trocas} trocas de lugar: o vídeo fica picado (use no máximo 2 ou 3)`);
+  if (explosoes > 2) aviso("roteirista", `${explosoes} explosões no vídeo: vira barulho; guarde para 1 ou 2 momentos fortes`);
   // O rosto do foco atrás de alguém em todo ângulo (28/11/2026: o ajoelhado atrás de quem está
   // de pé sumia no plano). A mesma conta da câmera do molde: ela já procura outro ângulo e olha
   // de cima; se nada livra o rosto, a equipe muda o "onde", o foco ou o plano
-  if (pecas && (m.personagens ?? []).every((p) => p.onde)) {
+  if ((pecas || criaturas.size > 0) && (m.personagens ?? []).every((p) => p.onde)) {
     try {
-      const { linhaDoTempo, planejarFilmagem } = await import("../src/moldes/mundo3d/plano.ts");
+      const { linhaDoTempo } = await import("../src/moldes/mundo3d/plano.ts");
+      const { filmarComEventos } = await import("../src/moldes/mundo3d/eventos.ts");
       const { sementeDoTexto } = await import("../src/moldes/mundo3d/ambientes.ts");
       const doc3d = peca as unknown as { cenas: CenaDoPlano[]; cenario?: { semente?: number }; titulo?: string; multidao?: { quantos: number; naPonte?: boolean } | null };
       const linha = linhaDoTempo(doc3d.cenas.map((c) => ({ ...c, plano: c.plano ?? "medio", foco: c.foco ?? "" })));
-      const { tomadas } = planejarFilmagem({
+      // A mesma conta do molde: com os acontecimentos (o foco num "fogo" vira alvo da câmera)
+      const plano = filmarComEventos({
         personagens: (m.personagens ?? []).map((p) => ({ ...p, onde: p.onde as [number, number] })),
         multidao: doc3d.multidao ? { quantos: doc3d.multidao.quantos, naPonte: doc3d.multidao.naPonte ?? true } : null,
         objetos: m.objetos ?? [],
         tamanhos: Object.fromEntries([...proprios].map(([id, o]) => [id, medidasDoObjeto(o)])),
+        criaturas: Object.fromEntries([...criaturas].map(([id, c]) => [id, c.medidas])),
         ambiente: ambiente,
         semente: doc3d.cenario?.semente ?? sementeDoTexto(doc3d.titulo ?? ""),
         linha,
         largura: 1080,
         altura: 1920,
-      });
+      }, (l) => Boolean(lugarDe(l).paleta.interior));
+      const { tomadas } = plano;
       const ditos = new Set<string>();
       for (const t of tomadas) {
         if (!t.tapado) continue;
@@ -708,6 +904,18 @@ if (peca.molde === "Mundo3D") {
           "diretora-de-arte",
           `cena ${t.cena + 1}: o rosto de ${t.foco} fica atrás de ${t.tapadoPor ?? "alguém"} no plano "${t.plano}" de todos os ângulos (ajoelhado, sentado ou colado a quem está de pé): afaste o "onde", ponha o foco em quem está na frente ou use "aberto"`,
         );
+      }
+      // Fogo, explosão e raio colados em alguém: o boneco fica dentro da chama
+      const avisados = new Set<string>();
+      for (const ev of plano.eventos) {
+        if (!ev.onde || !["fogo", "explosao", "raio"].includes(ev.tipo)) continue;
+        for (const id of plano.presentes(ev.cena)) {
+          const [x, z] = plano.ondeNoChao(id, ev.inicio);
+          const chave = `${ev.cena}-${ev.tipo}-${id}`;
+          if (Math.hypot(x - ev.onde[0], z - ev.onde[1]) >= 1.2 || avisados.has(chave)) continue;
+          avisados.add(chave);
+          aviso("diretora-de-arte", `cena ${ev.cena + 1}: ${ev.tipo} a menos de 1,2 m de ${id} (o boneco fica dentro): afaste o "onde" (uns 2 m) ou tire o "onde" (o kit põe atrás do foco)`);
+        }
       }
     } catch (e) {
       aviso("producao", `não deu para conferir a câmera do 3D (${e instanceof Error ? e.message : e})`);
@@ -759,9 +967,24 @@ if (peca.molde === "Silhueta") {
     for (const q of formato.error.issues.slice(0, 8)) {
       // "cenas.2.cenario" vira "cena 3: cenario" (a contagem que a roteirista usa)
       const campo = q.path.map(String).join(".").replace(/^cenas\.(\d+)\.?/, (_, n) => `cena ${Number(n) + 1}: `) || "(raiz)";
-      erro("roteirista", `${campo}${campo.endsWith(" ") ? "" : ": "}${q.message.slice(0, 160)}`);
+      // Os elementos criados são da modeladora (o npm run objetos preenche)
+      erro(q.path[0] === "elementosProprios" ? "modeladora" : "roteirista", `${campo}${campo.endsWith(" ") ? "" : ": "}${q.message.slice(0, 160)}`);
     }
-  type CenaS = { fala?: string; cenario?: string; clima?: string; figura?: string; camera?: string; gestos?: Array<{ em?: string; pose?: string }>; narracao?: { duracaoSeg?: number }; diagrama?: { em?: string; ate?: string; seta?: { de: string; para: string }; lista?: string[]; versus?: { isto: string; aquilo: string } } };
+  type ElementoS = { tipo?: string; camada?: CamadaDoElemento; x?: number; escala?: number; virada?: 1 | -1; sobe?: number; anda?: [number, number]; em?: string };
+  type CenaS = {
+    fala?: string;
+    cenario?: string;
+    variacao?: number;
+    clima?: string;
+    figura?: string;
+    camera?: string;
+    gestos?: Array<{ em?: string; pose?: string }>;
+    narracao?: { duracaoSeg?: number };
+    diagrama?: { em?: string; ate?: string; seta?: { de: string; para: string }; lista?: string[]; versus?: { isto: string; aquilo: string } };
+    elementos?: ElementoS[];
+    foco?: string;
+    plano?: string;
+  };
   const cenas = (peca.cenas ?? []) as unknown as CenaS[];
   const titulo = String(peca.titulo ?? "");
   if (cenas.length < 4 || cenas.length > 12) erro("roteirista", `${cenas.length} cenas: o Silhueta pede de ${L.cenasMin} a ${L.cenasMax}`);
@@ -798,6 +1021,89 @@ if (peca.molde === "Silhueta") {
       aviso("diretora-de-arte", `cenas ${i} e ${i + 1}: o mesmo cenário, clima e figura (parecem a mesma imagem): mude o clima, a figura ou o cenário`);
   });
   if (new Set(cenas.map((c) => c.cenario)).size < 2 && cenas.length >= 4) aviso("diretora-de-arte", "todas as cenas no mesmo cenário: varie (2 a 4 lugares) para a paisagem contar a história");
+  // ---- Os elementos da paisagem (09/12/2026, src/moldes/silhueta/elementos.ts) ----
+  // O formato e o que falta são da modeladora (ela cria, em vez de a equipe trocar a história);
+  // a palavra e o foco, da roteirista; onde ele cai na tela, da diretora de arte
+  const proprios = new Map<string, ElementoDaSilhueta>();
+  const quebrados = new Set<string>();
+  const brutos = doc.elementosProprios;
+  if (brutos !== undefined && !Array.isArray(brutos)) erro("modeladora", "elementosProprios tem de ser uma lista (o npm run objetos preenche)");
+  (Array.isArray(brutos) ? brutos : []).forEach((bruto, i) => {
+    const id = typeof (bruto as { id?: unknown })?.id === "string" ? (bruto as { id: string }).id : `#${i}`;
+    const lido = elementoDaSilhuetaSchema.safeParse(bruto);
+    if (!lido.success) {
+      quebrados.add(id);
+      erro("modeladora", `elementosProprios[${i}] (${id}): ${lido.error.issues.slice(0, 3).map((x) => `${x.path.join(".") || "(elemento)"}: ${x.message}`).join("; ")}`);
+      return;
+    }
+    if (eDoKit(id)) erro("modeladora", `elementosProprios: "${id}" já é um elemento do kit (use direto, sem criar; o do kit vale)`);
+    else if (proprios.has(id)) erro("modeladora", `elementosProprios: "${id}" aparece duas vezes`);
+    else proprios.set(id, lido.data);
+    for (const a of avisosDoElemento(lido.data)) aviso("modeladora", `elemento ${id}: ${a}`);
+  });
+  const faltam = new Set<string>();
+  const usados = new Set<string>();
+  let totalDeElementos = 0;
+  let inicioDaCena = 0;
+  cenas.forEach((c, i) => {
+    const pedidos = c.elementos ?? [];
+    totalDeElementos += pedidos.length;
+    const ditas = palavrasEstimadas(c.fala ?? "");
+    for (const e of pedidos) {
+      if (typeof e.tipo !== "string") continue;
+      usados.add(e.tipo);
+      if (!eDoKit(e.tipo) && !proprios.has(e.tipo) && !quebrados.has(e.tipo)) faltam.add(e.tipo);
+      if (e.em && acharPalavra(ditas, e.em) < 0) aviso("roteirista", `cena ${i + 1}: elemento ${e.tipo} em "${e.em}", que não está na fala; ele aparece desde o começo`);
+    }
+    const temPessoa = (c.figura ?? "nenhuma") !== "nenhuma";
+    if (c.foco === "pessoa" && !temPessoa) erro("roteirista", `cena ${i + 1}: foco "pessoa" numa cena sem figura`);
+    else if (c.foco && c.foco !== "pessoa" && !pedidos.some((e) => e.tipo === c.foco))
+      erro("roteirista", `cena ${i + 1}: foco "${c.foco}" não é um elemento desta cena (ponha em "elementos" ou use "pessoa")`);
+    // O plano fixo tira os cortes que seguram quem assiste no começo (retenção, 09/12/2026)
+    if (c.plano && inicioDaCena < 10 * FPS) aviso("diretora-de-arte", `cena ${i + 1}: "plano" fixo nos primeiros 10 s tira os cortes do gancho; tire o "plano" desta cena`);
+    inicioDaCena += quadrosDaCenaSilhueta({ fala: c.fala ?? "", narracao: c.narracao as never });
+    // Onde cada elemento cai no desenho (1080 × 1920, no plano aberto), no começo e no fim da cena
+    const comp = c.cenario && c.cenario in COMPOSICOES ? COMPOSICOES[c.cenario as CenarioDaSilhueta][composicaoDaCena(cenas as Array<{ cenario: CenarioDaSilhueta; variacao?: number }>, i).variacao] : null;
+    const lista: ElementoPosto[] = pedidos.flatMap((e) => {
+      const def = typeof e.tipo === "string" ? defDoElemento(e.tipo, proprios) : null;
+      return def ? [{ def, camada: e.camada ?? def.camada, x: e.x, escala: e.escala, virada: e.virada, sobe: e.sobe, anda: e.anda }] : [];
+    });
+    if (!comp || !lista.length) return;
+    if (lista.filter((e) => e.camada === "frente").length > 2) aviso("diretora-de-arte", `cena ${i + 1}: mais de 2 elementos na frente (a moldura vira parede)`);
+    const tituloGrande = i === 0 || (i === cenas.length - 1 && doc.tituloNoFim !== false);
+    const ditos = new Set<string>();
+    for (const p of [0, 1]) {
+      const postos = posicoesDosElementos(comp, lista, temPessoa, p);
+      const xDaPessoa = comp.pessoa.x + (c.figura === "caminhando" && comp.pessoa.anda ? comp.pessoa.anda[0] * p : 0);
+      postos.forEach((q, j) => {
+        const e = lista[j];
+        const m = e.def.medidas;
+        const xs = [q.x + m.x0 * q.px * q.virada, q.x + m.x1 * q.px * q.virada];
+        const caixa = { x0: Math.min(...xs), x1: Math.max(...xs), topo: q.y + m.y0 * q.px, base: q.y + m.y1 * q.px };
+        const dizer = (quem: string, texto: string) => {
+          if (ditos.has(`${j}${texto}`)) return;
+          ditos.add(`${j}${texto}`);
+          aviso(quem, `cena ${i + 1}: elemento ${e.def.tipo}${p === 1 && e.anda ? " (no fim do andar)" : ""}: ${texto}`);
+        };
+        if (e.camada === "frente" && q.meio > 300 && q.meio < 780) dizer("diretora-de-arte", "na frente e no meio da tela, cobre a pessoa e a legenda: ponha x perto da beira (até 300 ou depois de 780)");
+        if (e.camada !== "frente" && caixa.base > 1290) dizer("diretora-de-arte", `a base fica em y ${Math.round(caixa.base)}, encostando na legenda (em 1350): mude x, a camada ou a escala`);
+        if (e.camada === "perto" && temPessoa && caixa.x0 < xDaPessoa + 40 && caixa.x1 > xDaPessoa - 40)
+          dizer("diretora-de-arte", "fica atrás da pessoa e as duas silhuetas se misturam (a mesma cor): mude x ou a camada");
+        if (tituloGrande && caixa.topo < 620 && caixa.x1 > 120 && caixa.x0 < 960)
+          dizer("diretora-de-arte", `o alto (y ${Math.round(caixa.topo)}) fica atrás do título grande: diminua a escala, mude x ou a camada`);
+        if (!tituloGrande && c.diagrama && caixa.topo < 560 && caixa.x1 > 140 && caixa.x0 < 940)
+          dizer("diretora-de-arte", `o alto (y ${Math.round(caixa.topo)}) fica atrás do diagrama: diminua a escala ou mude x`);
+        if (caixa.x1 < 0 || caixa.x0 > 1080) dizer("diretora-de-arte", "fica fora da tela: mude x");
+      });
+    }
+  });
+  if (faltam.size)
+    erro(
+      "modeladora",
+      `elemento(s) da Silhueta que ainda não existe(m): ${[...faltam].join(", ")}. Rode npm run objetos -- ${arquivo} (traz da biblioteca do Postaí); o que faltar, a modeladora cria (especie silhueta)`,
+    );
+  for (const id of proprios.keys()) if (!usados.has(id)) aviso("modeladora", `elemento ${id} em elementosProprios e nenhuma cena usa (peso à toa: tire)`);
+  if (Array.isArray(brutos) && brutos.length > LIMITES_DO_ELEMENTO.proprios) erro("modeladora", `${brutos.length} elementos criados (até ${LIMITES_DO_ELEMENTO.proprios} num vídeo)`);
   // O tempo: 35 a 60 s de fala
   const segundos = cenas.reduce((soma, c) => soma + (c.narracao?.duracaoSeg ?? palavras(c.fala) / 2.6), 0);
   if (segundos > 75) erro("roteirista", `uns ${Math.round(segundos)} s de fala: o Short do Silhueta vai até uns 60 s`);
@@ -852,7 +1158,9 @@ if (peca.molde === "Silhueta") {
     );
   const textoTodo = JSON.stringify({ ...doc, cenas: cenas.map(({ narracao: _n, ...resto }) => resto) });
   if (/sua ?marca|@suamarca|lorem ipsum/i.test(textoTodo)) erro("roteirista", 'texto de exemplo ("Sua Marca") no roteiro');
-  console.log(`Silhueta: ${cenas.length} cenas, uns ${Math.round(segundos)} s de fala, ${comDiagrama} diagrama(s), ${new Set(cenas.map((c) => c.cenario)).size} cenário(s).`);
+  console.log(
+    `Silhueta: ${cenas.length} cenas, uns ${Math.round(segundos)} s de fala, ${comDiagrama} diagrama(s), ${new Set(cenas.map((c) => c.cenario)).size} cenário(s), ${totalDeElementos} elemento(s), ${proprios.size} próprio(s).`,
+  );
   resultado();
 }
 
@@ -985,6 +1293,24 @@ for (const cena of cenas) {
   for (const id of Object.keys(cena.meio ?? {})) {
     if (!ids.includes(id)) erro("diretora-de-arte", `"${id}" em meio, mas não está no elenco (${ids.join(", ")})`);
   }
+}
+
+// ---- Objetos 2D criados pela equipe (09/12/2026): o formato, o que falta e o tamanho ----
+{
+  const proprios = conferirObjetos2d(peca as Record<string, unknown>, cenas);
+  cenas.forEach((cena, i) => {
+    for (const o of ((cena as Record<string, unknown>).objetos ?? []) as Array<{ tipo?: unknown; onde?: string }>) {
+      const tipo = String(o.tipo ?? "");
+      if (tipo !== "nenhum" && !(OBJETOS_DA_FALA as readonly string[]).includes(tipo) && !ID_DO_OBJETO_2D.test(tipo))
+        erro("roteirista", `cena ${i + 1}: objeto "${tipo}": o tipo é um id em minúsculas com hífen (ex.: notebook, chave-antiga)`);
+      const proprio = proprios.get(tipo);
+      if (!proprio) continue;
+      if ((o.onde ?? "mao") === "mao" && !vaiNaMao(proprio))
+        aviso("diretora-de-arte", `cena ${i + 1}: "${tipo}" é grande para a mão (${proprio.cm} cm): ponha "onde": "ao-lado"`);
+      if (o.onde === "ao-lado" && metadeNaTela(proprio) > 160)
+        aviso("diretora-de-arte", `cena ${i + 1}: "${tipo}" ao lado fica mais largo que os objetos do kit e pode cobrir a pessoa; confira na prévia (ou use o selo)`);
+    }
+  });
 }
 
 // ---- Objetos de apoio, marca na testa e QR (26/11/2026) ----

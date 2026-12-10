@@ -22,6 +22,7 @@ import { Mundo3D, mundo3dExemplo, mundo3dSchema } from "./moldes/Mundo3D";
 import { CapaSilhueta, Silhueta, silhuetaExemplo, silhuetaSchema } from "./moldes/Silhueta";
 import { Vinheta, vinhetaExemplo, type PropsDaVinheta } from "./moldes/Vinheta";
 import { duracaoDaDemo, IlustracaoDemo, ilustracaoDemoSchema, type PropsDaDemo } from "./componentes/ilustracao/Demo";
+import { FichaDoObjeto2D } from "./componentes/objetos/FichaDoObjeto2D";
 
 // Moldes do Kit Estúdio. O conteúdo de cada peça vem de conteudo/<peca>.json
 // (ver CLAUDE.md); aqui ficam só os exemplos para abrir no Studio. Os moldes
@@ -188,6 +189,8 @@ export const RemotionRoot: React.FC = () => (
     <Folder name="Ferramentas">
       <Composition id="Teste3D" component={Teste3D} {...video} durationInFrames={60} />
       <Composition id="FichaDoPersonagem" component={FichaDoPersonagem} width={1080} height={1920} fps={FPS} durationInFrames={30} defaultProps={{}} />
+      {/* A ficha do objeto 2D criado pela equipe (npm run objeto -- objetos-novos/2d/<id>.json) */}
+      <Composition id="FichaDoObjeto2D" component={FichaDoObjeto2D} width={1080} height={1920} fps={FPS} durationInFrames={90} defaultProps={{}} />
       <Composition
         id="Vinheta"
         component={Vinheta}
