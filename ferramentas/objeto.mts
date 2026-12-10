@@ -62,7 +62,15 @@ async function gravar(dado: unknown, especie: string) {
       await ferramenta("guardar_objeto", { objeto: dado, ...(especie !== "objeto" ? { especie } : {}), ...(args.includes("--melhorar") ? { melhorar: true } : {}) }),
     );
   } catch (falha) {
-    console.error(`Não gravou: ${falha instanceof Error ? falha.message : String(falha)}`);
+    const motivo = falha instanceof Error ? falha.message : String(falha);
+    // "Já existe" não é falha do kit (não vai para a Saúde do kit): é a vez de usar o de lá ou melhorar
+    if (/Já existe/.test(motivo)) {
+      console.log(
+        `Não gravou: ${motivo}\nSe foi você que gravou esse mesmo item antes nesta rodada (e agora ajustou a ficha), mande de novo com --gravar --melhorar.`,
+      );
+      process.exit(1);
+    }
+    console.error(`Não gravou: ${motivo}`);
     process.exit(1);
   }
   process.exit(0);

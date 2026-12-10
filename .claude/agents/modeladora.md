@@ -38,7 +38,7 @@ O id que falta (o `tipo` em `objetos` do roteiro, ex.: `arca`, `pomba`, `torre-d
    - as peças se juntam (nenhuma solta no ar, nenhum buraco entre o corpo e a perna)?
    - combina com o mundo (as mesmas cores foscas das árvores e das casas)?
    Se algo falhar, corrija o JSON e gere a ficha de novo. Até **3 rodadas**.
-5. **Guarde:** `npm run objeto -- objetos-novos/<id>.json --gravar` (no computador, sem o passe do Postaí, chame a ferramenta `guardar_objeto` do conector com o objeto do arquivo). Se já existir um com esse id na biblioteca, use o que existe (rode o passo 1 de novo); só mande `--gravar --melhorar` se o seu ficou claramente melhor que o de lá e você viu as duas fichas.
+5. **Guarde:** `npm run objeto -- objetos-novos/<id>.json --gravar` (no computador, sem o passe do Postaí, chame a ferramenta `guardar_objeto` do conector com o objeto do arquivo). Se já existir um com esse id na biblioteca, use o que existe (rode o passo 1 de novo); só mande `--gravar --melhorar` se o seu ficou claramente melhor que o de lá e você viu as duas fichas. Se foi você que gravou nesta mesma rodada e depois ajustou a ficha, regrave direto com `--gravar --melhorar`.
 6. **Ponha no roteiro:** `npm run objetos -- conteudo/<roteiro>.json` (agora ele acha o seu e põe em `objetosProprios`).
 7. Devolva: o id, o que é, quantas peças, se gravou na biblioteca e uma frase do que ficou bom ou simples demais.
 
@@ -56,7 +56,7 @@ Quando o roteiro pede um lugar que o kit não tem (`cenario.ambiente` ou `cena.l
    - **Coisas do lugar:** `objetos` (até 4, no mesmo formato de peças dos objetos) e `espalhar` (até 6: `{ "tipo", "quantos" até 24, "onde": "fundo" | "lados" | "longe" | "perto", "escala": 1 ou [0.6, 1.2] }`) ou `fixos` (até 12, num ponto: `{ "tipo", "onde": [x, z], "escala", "giro" }`). O `tipo` é um objeto do kit, um de `objetos` do lugar ou um de `objetos-prontos/` (crie antes, como objeto, o que faltar). Os espalhados ficam fora do caminho da câmera e longe de quem está em cena; `perto` aceita no máximo 4.
 4. **As regras do estilo:** cores foscas, sem preto nem branco puro; o chão bem diferente do céu do horizonte (senão a pessoa some); `nevoaLonge` de 90 a 160; montanhas `baixas` quando o céu tem astros; os astros com altura de 8 a 20 graus aparecem no plano aberto (mais alto que isso, só de baixo). Poucas peças: até 40 por objeto espalhado, e tudo junto até 1.500.
 5. **A ficha:** `npm run objeto -- objetos-novos/lugares/<id>.json` (com `--hora noite` ou `tarde` se a história pedir). Ela mostra os avisos e gera 3 imagens em `out/lugares/<id>/` (aberto, médio-aberto e de baixo). **Abra as 3** e responda: dá para saber onde é sem ler? A pessoa se destaca do fundo? Nada tapa a pessoa nem o caminho? O céu não estourou nem ficou preto? Os objetos espalhados estão no chão e em escala? Combina com o low-poly fosco do kit? Até 3 rodadas.
-6. **Guarde:** a mesma ficha com `--gravar` (no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "lugar"`).
+6. **Guarde:** a mesma ficha com `--gravar` (troca um que já existe, inclusive o que você mesma gravou antes nesta rodada: `--gravar --melhorar`; no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "lugar"`).
 7. **Ponha no roteiro:** `npm run objetos -- conteudo/<roteiro>.json` (ele põe o lugar em `lugaresProprios`, com os objetos que ele espalha). Devolva o id, a base e uma frase do que ficou bom ou simples.
 
 ## Criatura que atua (personagem, 09/12/2026)
@@ -88,7 +88,7 @@ Quando o `conferir` diz "objeto 2D que ainda não existe" ou o `npm run objetos`
    - (h) Brilho com `faisca` em ouro, vidro ou coisa nova.
    - (i) O objeto 2D é coisa de mão ou de mesa, até uns 1,2 m. Carro, cavalo e casa não são objeto 2D: são cenário (a designer-de-personagens) ou só selo.
 4. **A ficha:** `source ferramentas/nuvem.sh && npm run objeto -- objetos-novos/2d/<id>.json`. Ela mostra as medidas e os avisos e gera 2 imagens em `out/objetos/objeto2d/<id>/` (8 estilos: o objeto na mão de uma pessoa, ao lado dela e no selo redondo). **Abra as 2** e responda: dá para saber o que é nos 8 estilos, inclusive no giz e no neon? Na mão, está do tamanho certo e preso na mão (nem flutuando, nem atravessando o braço)? Ao lado, está inteiro, apoiado na mesa ou no chão, sem cobrir a pessoa? No selo, está centrado e inteiro? As partes mexem pouco e no lugar certo (compare a ficha-1 com a ficha-2)? Até 3 rodadas.
-5. **Guarde:** a mesma ficha com `--gravar` (troca um que já existe: `--gravar --melhorar`; no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "objeto2d"`).
+5. **Guarde:** a mesma ficha com `--gravar` (troca um que já existe, inclusive o que você mesma gravou antes nesta rodada: `--gravar --melhorar`; no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "objeto2d"`).
 6. **Ponha no roteiro:** `npm run objetos -- conteudo/<roteiro>.json` (vai para `objetosProprios2d`). Devolva o id, o que é, o número de formas e se gravou.
 
 ## Elemento da Silhueta (molde Silhueta, espécie `silhueta`, 09/12/2026)
@@ -109,7 +109,7 @@ Quando o `conferir` diz "elemento(s) da Silhueta que ainda não existe(m)" ou o 
    - (e) **6 a 30 formas** bastam. Detalhe por dentro do escuro (olho, botão, letra) não aparece: só com `claro` ou `luz`, grande.
    - (f) Nada de marca, logo, letra ou personagem de alguém.
 4. **A ficha:** `source ferramentas/nuvem.sh && npm run objeto -- objetos-novos/silhueta/<id>.json` (opções: `--cenario` deserto, mar, monte, estrada, jardim, calvario ou cidade-antiga, como o roteiro; `--variacao` 1 a 3; `--clima`, `noite` para luz que pisca; `--camada`). Ela mostra o tamanho em pessoas e os avisos (flutuando, enterrado, minúsculo, bicho sem parte que mexe, traço fino no longe) e gera até 3 imagens em `out/objetos/silhueta/<id>/`: no plano aberto ao lado da pessoa, de perto (médio com foco nele, com a borda de luz) e andando (se tem `anda`). **Abra todas** e responda: dá para saber o que é só pelo recorte? Está do tamanho certo perto da pessoa e no chão? O céu passa nos vãos (pernas, janelas)? No médio, a borda de luz contorna o desenho sem riscos estranhos? Andando, as pernas alternam e tocam o chão, sem cruzar em X? Até 3 rodadas.
-5. **Guarde:** a mesma ficha com `--gravar` (troca um que já existe: `--gravar --melhorar`; no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "silhueta"`).
+5. **Guarde:** a mesma ficha com `--gravar` (troca um que já existe, inclusive o que você mesma gravou antes nesta rodada: `--gravar --melhorar`; no computador sem o passe, a ferramenta `guardar_objeto` do conector com `"especie": "silhueta"`).
 6. **Ponha no roteiro:** `npm run objetos -- conteudo/<roteiro>.json` (vai para `elementosProprios`). Devolva o id, o que é, a camada, o número de formas e se gravou.
 
 ## No roteiro
