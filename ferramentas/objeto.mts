@@ -168,7 +168,8 @@ function fichaDaCriatura(objeto: ObjetoDePecas) {
   // Anda a cena inteira (a prévia pega 75% da cena: o meio do passo)
   const quadros = quadrosDaCenaDoMundo3D({ fala: andar });
   const inicio: [number, number] = [-(0.6 + c.raio * 0.6), 1.6];
-  const ate: [number, number] = [inicio[0] + (1.15 * quadros) / 30, 1.6];
+  // Até 2,5 m: mais longe, o plano aberto abria para caber a pessoa e a criatura ficava pequena
+  const ate: [number, number] = [inicio[0] + Math.min(2.5, (1.15 * quadros) / 30), 1.6];
   const pessoa: [number, number] = [inicio[0] - c.raio - 1.6, 2.6];
   // Sem cortes: cada cena com o plano dela (nos primeiros 10 s o vídeo corta a cada ~1,8 s)
   const parada = { cortar: false };

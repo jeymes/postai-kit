@@ -170,7 +170,9 @@ export function escalaDaCriatura(m: MedidasDaCriatura, plano: string): number {
   }
   const cabeca = m.cabeca / 0.5;
   if (plano === "medio") return Math.max(1, cabeca * 1.2);
-  return limitar(cabeca, 0.6, 6);
+  // A criatura grande (cabeça maior que a do boneco) fecha um pouco mais: o close
+  // abria até a perna da frente (10/12/2026: o dragão com a pata embaixo da cabeça)
+  return limitar(cabeca > 1 ? Math.max(1, cabeca * 0.75) : cabeca, 0.6, 6);
 }
 
 // ---------- As reações (as ações do roteiro no corpo da criatura) ----------
