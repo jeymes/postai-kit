@@ -15,7 +15,7 @@ import { cameraDaCena, type CenaDaSilhueta, type PoseDaFigura, type SilhuetaProp
 import { FimDaSilhueta, FraseNaLuzDaSilhueta } from "./silhueta/Fim";
 import { VozDoFinal } from "../componentes/cenas/FraseNaLuz";
 import { alturaDoTitulo, ChamadaInicial, Diagrama, Legenda, paginasDaLegenda, tempoDoDiagrama, Titulo, type PalavraDaLegenda } from "./silhueta/Textos";
-import { duracaoDoMolde, estimarPalavras, FPS, quadrosDaCenaSilhueta, quadrosDaFalaConversa, quadrosDoFinal, SILHUETA } from "./tempos";
+import { duracaoDoMolde, estimarPalavras, FPS, quadrosDaCenaSilhueta, quadrosDaFalaConversa, quadrosDoFinal, quadroDoGancho, SILHUETA } from "./tempos";
 
 // Molde Silhueta (28/11/2026): vídeo curto vertical contado por um narrador
 // sobre paisagens em silhueta de 2 a 3 cores (Calvário, estrada, mar, monte,
@@ -249,7 +249,7 @@ export const Silhueta: React.FC<SilhuetaProps> = (props) => {
       )}
       {props.final && (
         <Sequence from={fimDasCenas} durationInFrames={quadrosDoFinal(props.final)} name="Frase na luz">
-          <FraseNaLuzDaSilhueta frase={props.final.frase} linha={props.final.linha} botao={props.final.botao ?? props.botaoFinal ?? textosDoIdioma(props.idioma).linkNaBio} cores={c} />
+          <FraseNaLuzDaSilhueta frase={props.final.frase} linha={props.final.linha} gancho={props.final.gancho} ganchoEm={quadroDoGancho(props.final)} botao={props.final.botao ?? props.botaoFinal ?? textosDoIdioma(props.idioma).linkNaBio} cores={c} />
           <VozDoFinal narracao={props.final.narracao} />
         </Sequence>
       )}

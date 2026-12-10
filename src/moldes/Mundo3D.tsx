@@ -59,7 +59,7 @@ import { CamadaDoClima } from "./mundo3d/CamadaDoClima";
 import { cores, fontes, marca } from "../nucleo/marca";
 import { ESTRADA } from "./mundo3d/estrada";
 import { marcarDestaque } from "../componentes/texto/destaque";
-import { duracaoDoMolde, FPS, MUNDO3D, quadrosDoFinal } from "./tempos";
+import { duracaoDoMolde, FPS, MUNDO3D, quadroDoGancho, quadrosDoFinal } from "./tempos";
 
 // PROTÓTIPO (18/11/2026, branch prototipo-mundo3d): personagens de palito
 // dentro de um mundo 3D low-poly, com planos de câmera de cinema, multidão e
@@ -314,6 +314,7 @@ export const mundo3dSchema = z.object({
       frase: z.string().max(180).describe("A frase grande (versículo, citação, lição)"),
       linha: z.string().max(60).optional().describe("A linha menor embaixo: a referência, o autor"),
       botao: z.string().max(30).optional(),
+      gancho: z.string().max(120).optional().describe("Fala curta lida DEPOIS da frase (não é o versículo): puxa o próximo vídeo ou faz uma pergunta, ex.: \"Amanhã: o homem que viveu 969 anos.\" Aparece embaixo, menor, quando o narrador chega nela"),
       narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()
@@ -1368,7 +1369,7 @@ export const Mundo3D: React.FC<Mundo3DProps> = (props) => {
       {/* O versículo (ou a lição) na luz, antes do fim da marca */}
       {props.final && (
         <Sequence from={fimDasCenas} durationInFrames={quadrosDaLuz} name="Frase na luz">
-          <FraseNaLuz frase={props.final.frase} linha={props.final.linha} botao={props.final.botao ?? props.botaoFinal} />
+          <FraseNaLuz frase={props.final.frase} linha={props.final.linha} gancho={props.final.gancho} ganchoEm={quadroDoGancho(props.final)} botao={props.final.botao ?? props.botaoFinal} />
           <VozDoFinal narracao={props.final.narracao} />
         </Sequence>
       )}

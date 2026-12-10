@@ -51,7 +51,7 @@ import { basename, delimiter, join, resolve } from "node:path";
 import { alinhar, falar, type Ouvida } from "./voz/texto.ts";
 import { palavrasDificeis, pronunciasDoVideo } from "./voz/pronuncias.ts";
 import { PYTHON, RHUBARB } from "./voz/caminhos.ts";
-import { falaDoNarrador } from "../src/moldes/tempos.ts";
+import { falaDoNarrador, textoLidoNoFinal } from "../src/moldes/tempos.ts";
 import { IDIOMAS_DA_VOZ, IDIOMAS_DO_KOKORO, NOME_DO_IDIOMA, VOZES, VOZES_DO_ELENCO, vozNoIdioma, type IdiomaDaVoz, type Voz } from "../src/componentes/personagens/vozes.ts";
 import {
   PADRAO_FEMININA,
@@ -109,7 +109,7 @@ const fimNaLuz = (() => {
 })();
 const final: Cena | undefined =
   ["Conversa", "Mundo3D", "Silhueta"].includes(peca.molde) && fimNaLuz && typeof peca.final?.frase === "string" && peca.final.frase.trim()
-    ? { fala: peca.final.frase, narracao: peca.final.narracao }
+    ? { fala: textoLidoNoFinal(peca.final), narracao: peca.final.narracao }
     : undefined;
 // Todas as falas: as das cenas e, no fim, a da frase na luz (sem "quem": o narrador)
 const todas: Cena[] = final ? [...cenas, final] : cenas;
@@ -451,7 +451,7 @@ cenas.forEach((cena, i) => {
   cenasAtuais[i].narracao = cena.narracao;
 });
 if (final?.narracao) {
-  if (atual.final?.frase === final.fala) atual.final.narracao = final.narracao;
+  if (atual.final && textoLidoNoFinal(atual.final) === final.fala) atual.final.narracao = final.narracao;
   else mudaram.push("frase do fim");
 }
 // O vídeo usa o idioma nos textos fixos (o botão do fim, o "Inscreva-se")

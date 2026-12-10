@@ -30,9 +30,20 @@ export const VozDoFinal: React.FC<{ narracao?: { audio: string; duracaoSeg: numb
   );
 };
 
-export const FraseNaLuz: React.FC<{ frase: string; linha?: string; botao?: string; figura?: React.ReactNode; cor?: string }> = ({
+export const FraseNaLuz: React.FC<{
+  frase: string;
+  linha?: string;
+  /** A fala depois da frase (puxa o próximo vídeo), que entra em ganchoEm (10/12/2026) */
+  gancho?: string;
+  ganchoEm?: number;
+  botao?: string;
+  figura?: React.ReactNode;
+  cor?: string;
+}> = ({
   frase: versiculo,
   linha: referencia,
+  gancho,
+  ganchoEm = 0,
   botao,
   figura,
   cor = cores.destaque,
@@ -104,6 +115,23 @@ export const FraseNaLuz: React.FC<{ frase: string; linha?: string; botao?: strin
             }}
           >
             {referencia}
+          </div>
+        )}
+        {gancho && (
+          <div
+            style={{
+              fontFamily: fontes.titulo,
+              fontSize: 44,
+              fontWeight: 700,
+              lineHeight: 1.2,
+              color: "#FFFFFF",
+              textAlign: "center",
+              textShadow: "0 0 14px rgba(15,19,32,0.95)",
+              opacity: interpolate(frame, [ganchoEm, ganchoEm + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+              translate: `0 ${interpolate(frame, [ganchoEm, ganchoEm + 10], [16, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}px`,
+            }}
+          >
+            {gancho}
           </div>
         )}
         {figura && (

@@ -80,7 +80,15 @@ export const FimDaSilhueta: React.FC<{ chamada: string; botao: string; cores: Pi
  * descem do alto, o versículo entra em serifa clara, a referência em versal dourada
  * e o botão com contorno dourado (o mesmo jeito do cartão do fim).
  */
-export const FraseNaLuzDaSilhueta: React.FC<{ frase: string; linha?: string; botao: string; cores: Pick<CoresDaCena, "ouroDaLegenda"> }> = ({ frase, linha, botao, cores }) => {
+export const FraseNaLuzDaSilhueta: React.FC<{
+  frase: string;
+  linha?: string;
+  /** A fala depois da frase (puxa o próximo vídeo), que entra em ganchoEm */
+  gancho?: string;
+  ganchoEm?: number;
+  botao: string;
+  cores: Pick<CoresDaCena, "ouroDaLegenda">;
+}> = ({ frase, linha, gancho, ganchoEm = 0, botao, cores }) => {
   const t = useCurrentFrame();
   const ouro = cores.ouroDaLegenda;
   const tamanho = frase.length > 110 ? 58 : frase.length > 70 ? 66 : 76;
@@ -113,6 +121,9 @@ export const FraseNaLuzDaSilhueta: React.FC<{ frase: string; linha?: string; bot
           <div style={sobe(30)}>
             <Versal texto={linha} cor={ouro} fio={ouro} tamanho={30} />
           </div>
+        )}
+        {gancho && (
+          <div style={{ ...sobe(Math.max(30, ganchoEm)), fontFamily: SERIFA, fontWeight: 600, fontSize: 40, lineHeight: 1.2, color: "#FBF4E6", textAlign: "center", textShadow: "0 2px 16px rgba(0,0,0,0.75)" }}>{gancho}</div>
         )}
         {/* O logo do canal, se houver, entre a referência e o botão (a luz não tem o cartão do fim) */}
         {marca.logo && (

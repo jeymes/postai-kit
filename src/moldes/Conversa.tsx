@@ -20,7 +20,7 @@ import { OBJETOS_DA_SOMBRA, Sombra, topoDoDesenho } from "../componentes/persona
 import { CelularAceso } from "../componentes/personagens/Boneco";
 import { LuzDoAviso } from "../componentes/efeitos/LuzDoAviso";
 import { FraseNaLuz, VozDoFinal } from "../componentes/cenas/FraseNaLuz";
-import { CONVERSA, estimarPalavras, falaDoNarrador, FPS, quadrosDaFalaConversa, quadrosDoFinal, quadrosDoVideoDoApp } from "./tempos";
+import { CONVERSA, estimarPalavras, falaDoNarrador, FPS, quadrosDaFalaConversa, quadroDoGancho, quadrosDoFinal, quadrosDoVideoDoApp } from "./tempos";
 import { useConferirTexto } from "../componentes/conferir";
 import { PoltronaNaFrente, TODOS_ATRAS_DA_FRENTE } from "../componentes/cenarios/Cenarios";
 import { TestaContexto } from "../componentes/personagens/MarcaNaTesta";
@@ -282,6 +282,7 @@ export const conversaSchema = z.object({
       frase: z.string().max(180).describe("A frase grande (versículo, citação, lição)"),
       linha: z.string().max(60).optional().describe("A linha menor embaixo: autor, referência, fonte"),
       botao: z.string().max(30).optional().describe("Texto do botão (sem ele: o botaoFinal do roteiro)"),
+      gancho: z.string().max(120).optional().describe("Fala curta lida DEPOIS da frase (não é o versículo): puxa o próximo vídeo ou faz uma pergunta, ex.: \"Amanhã: o homem que viveu 969 anos.\" Aparece embaixo, menor, quando o narrador chega nela"),
       narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()
@@ -1230,6 +1231,8 @@ export const Conversa: React.FC<ConversaProps> = (props) => {
             <FraseNaLuz
               frase={props.final.frase}
               linha={props.final.linha}
+              gancho={props.final.gancho}
+              ganchoEm={quadroDoGancho(props.final)}
               botao={props.final.botao ?? props.botaoFinal ?? textosDoIdioma(props.idioma).linkNaBio}
               figura={(() => {
                 // A pessoa do episódio, pequena, de pé embaixo do feixe de luz

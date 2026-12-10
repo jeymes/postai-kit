@@ -133,6 +133,7 @@ export const silhuetaSchema = z.object({
       frase: z.string().max(180),
       linha: z.string().max(60).optional(),
       botao: z.string().max(30).optional(),
+      gancho: z.string().max(120).optional().describe("Fala curta lida DEPOIS da frase (não é o versículo): puxa o próximo vídeo ou faz uma pergunta, ex.: \"Amanhã: o homem que viveu 969 anos.\" Aparece embaixo, menor, quando o narrador chega nela"),
       narracao: narracaoSchema.optional().describe("A voz do narrador lendo a frase (preenchido pelo npm run narrar)"),
     })
     .optional()

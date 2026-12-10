@@ -47,7 +47,11 @@ type Conteudo = {
 };
 
 type CenaNarrada = { fala?: string; narracao?: { duracaoSeg: number } };
-type FinalNaLuz = { frase?: string; narracao?: { duracaoSeg: number } };
+type FinalNaLuz = { frase?: string; gancho?: string; narracao?: { duracaoSeg: number } };
+
+/** O que o narrador lê no fim na luz: a frase e, depois, o gancho (10/12/2026) */
+export const textoLidoNoFinal = (final: { frase?: string; gancho?: string }) =>
+  [final.frase ?? "", final.gancho ?? ""].map((t) => t.trim()).filter(Boolean).join(" ");
 
 /** Cena do Narrado: o tempo da fala; antes do `npm run narrar`, uma estimativa pelo texto */
 export function quadrosDaFala(cena: CenaNarrada) {
@@ -113,7 +117,7 @@ export const FINAL_NA_LUZ = { quadros: 150, antesDaVoz: 12, depoisDaVoz: 36 } as
  */
 export function quadrosDoFinal(final: FinalNaLuz | null | undefined, estimar = false) {
   if (!final) return 0;
-  const palavras = !final.narracao && estimar ? estimarPalavras(final.frase ?? "") : [];
+  const palavras = !final.narracao && estimar ? estimarPalavras(textoLidoNoFinal(final)) : [];
   const voz = final.narracao ? Math.ceil(final.narracao.duracaoSeg * FPS) : palavras.length ? palavras[palavras.length - 1].fim : 0;
   return voz ? Math.max(FINAL_NA_LUZ.quadros, FINAL_NA_LUZ.antesDaVoz + voz + FINAL_NA_LUZ.depoisDaVoz) : FINAL_NA_LUZ.quadros;
 }
@@ -247,3 +251,17 @@ export const MOLDES_DE_VIDEO = [
 
 /** Moldes do kit com 3D: o renderizar prepara a fonte 3D e usa a placa de vídeo */
 export const MOLDES_3D = ["Vitrine3D", "Mundo3D"];
+
+/**
+ * Em que quadro da cena do fim o gancho aparece: quando o narrador chega nele
+ * (a parte da voz proporcional às palavras da frase). Sem voz, pela estimativa.
+ */
+export function quadroDoGancho(final: FinalNaLuz) {
+  if (!final.gancho?.trim()) return 0;
+  const naFrase = estimarPalavras(final.frase ?? "");
+  const tudo = estimarPalavras(textoLidoNoFinal(final));
+  const fimDaFrase = naFrase.length ? naFrase[naFrase.length - 1].fim : 0;
+  const total = tudo.length ? tudo[tudo.length - 1].fim : 1;
+  const voz = final.narracao ? Math.ceil(final.narracao.duracaoSeg * FPS) : total;
+  return FINAL_NA_LUZ.antesDaVoz + Math.round((voz * fimDaFrase) / total);
+}

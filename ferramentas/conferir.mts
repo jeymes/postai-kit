@@ -180,8 +180,8 @@ function resultado(): never {
   {
     const doCanal = existsSync(".postai-idioma") ? readFileSync(".postai-idioma", "utf8").trim() : "";
     const idioma = String((peca as Record<string, unknown>).idioma ?? (doCanal || "pt"));
-    const final = (peca as { final?: { frase?: string } }).final;
-    const falas = [...((peca.cenas ?? []) as Array<{ fala?: string }>).map((c) => c.fala ?? ""), final?.frase ?? ""].filter(Boolean);
+    const final = (peca as { final?: { frase?: string; gancho?: string } }).final;
+    const falas = [...((peca.cenas ?? []) as Array<{ fala?: string }>).map((c) => c.fala ?? ""), final?.frase ?? "", final?.gancho ?? ""].filter(Boolean);
     const dificeis = palavrasDificeis(falas, pronunciasDoVideo((peca as Record<string, unknown>).pronuncia as Record<string, string> | undefined, idioma), idioma);
     if (dificeis.length)
       aviso("roteirista", `a voz pode ler errado: ${dificeis.join(", ")}. Ponha em "pronuncia" como se lê (ex.: "splagchnizomai": "splanknízomai") ou troque por português`);
@@ -189,13 +189,15 @@ function resultado(): never {
   // A frase na luz sem a voz, com as cenas já narradas: o vídeo acabaria em silêncio na luz
   // (desde 08/12/2026 o narrar lê a frase quando o vídeo acaba na luz)
   {
-    const p = peca as { molde?: string; cenas?: Array<{ narracao?: unknown }>; final?: { frase?: string; narracao?: unknown } };
+    const p = peca as { molde?: string; cenas?: Array<{ narracao?: unknown }>; final?: { frase?: string; gancho?: string; narracao?: unknown } };
     const cenasDoVideo = p.cenas ?? [];
     if (["Conversa", "Mundo3D", "Silhueta"].includes(p.molde ?? "") && fimDoDono() === "luz" && p.final) {
       if (!p.final.narracao && cenasDoVideo.length > 0 && cenasDoVideo.every((c) => c.narracao))
         aviso("producao", "a frase do fim está sem voz (o vídeo acabaria em silêncio na luz): rode o narrar de novo, ele só narra o que falta");
       const palavrasDoFim = (p.final.frase ?? "").split(/\s+/).filter(Boolean).length;
       if (palavrasDoFim > 25) aviso("roteirista", `a frase do fim tem ${palavrasDoFim} palavras: o narrador lê a frase e o fim fica longo; deixe em até umas 25`);
+      const palavrasDoGancho = (p.final.gancho ?? "").split(/\s+/).filter(Boolean).length;
+      if (palavrasDoGancho > 15) aviso("roteirista", `o gancho do fim tem ${palavrasDoGancho} palavras: deixe em até umas 15 (uns 4 s), ele vem depois da frase`);
     }
   }
   for (const texto of avisos) console.log(`AVISO  ${texto}`);

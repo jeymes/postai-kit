@@ -40,3 +40,17 @@ test("Frase na luz: 5 s sem voz; com a voz do narrador, o tempo dela e o respiro
     assert.equal(com - sem, FINAL_NA_LUZ.antesDaVoz + 8 * FPS + FINAL_NA_LUZ.depoisDaVoz - FINAL_NA_LUZ.quadros, molde);
   }
 });
+
+test("o gancho do fim na luz: lido depois da frase e na tela quando o narrador chega nele", async () => {
+  const { quadroDoGancho, quadrosDoFinal, textoLidoNoFinal, FINAL_NA_LUZ } = await import("./tempos.ts");
+  const final = { frase: "Deus o tomou para si.", gancho: "Amanhã: o homem que viveu 969 anos." };
+  assert.equal(textoLidoNoFinal(final), "Deus o tomou para si. Amanhã: o homem que viveu 969 anos.");
+  assert.equal(textoLidoNoFinal({ frase: "Só a frase." }), "Só a frase.");
+  assert.equal(quadroDoGancho({ frase: "Só a frase." }), 0);
+  // Com a voz de 6 s: o gancho entra depois do começo e antes do fim da voz
+  const comVoz = { ...final, narracao: { duracaoSeg: 6 } };
+  const em = quadroDoGancho(comVoz);
+  assert.ok(em > FINAL_NA_LUZ.antesDaVoz + 30 && em < FINAL_NA_LUZ.antesDaVoz + 6 * 30, `entrou em ${em}`);
+  // Sem voz, a estimativa conta o gancho também (o fim fica mais longo)
+  assert.ok(quadrosDoFinal(final, true) > quadrosDoFinal({ frase: final.frase }, true));
+});
