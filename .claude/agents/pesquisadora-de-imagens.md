@@ -95,6 +95,8 @@ a câmera aproxima e afasta em volta do meio. Quando o que importa não está no
 deitada, a figura num canto), olhe a imagem e ponha `"foco": [x, y]` (em % da imagem, 0,0 = canto de cima à esquerda,
 ex.: `[50, 20]` para rostos no alto) ou `"foco": "topo"` (também `"base"`, `"esquerda"`, `"direita"`): o corte e o
 zoom ficam em volta dele. Confira na prévia que o rosto ficou inteiro.
+Foto em pé (mais alta que larga) de torre, farol, igreja, broch, árvore, estátua ou pessoa de corpo inteiro: ponha
+sempre `"foco": "topo"` (sem ele, o zoom e o deslize descem pela foto e cortam o alto da torre ou a cabeça).
 
 **Bordas:** o `buscar-fotos` corta sozinho a borda lisa (cinza, branca ou preta) e a faixa com a legenda do arquivo
 que vêm nas gravuras de museu, e diz quanto cortou. Margem de papel velho, manchado ou rasgado ele não corta (não dá

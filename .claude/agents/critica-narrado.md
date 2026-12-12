@@ -52,7 +52,7 @@ música cobrindo a voz. Se um quadro levantar dúvida, tire só esse de novo sem
 - imagem errada para o que a fala diz (pessoa, lugar ou época errada), anacrônica, com marca d'água ou borda (o
   `buscar-fotos` já corta a borda lisa e a faixa de legenda de museu; margem de papel velho ou rasgado não sai sozinha:
   peça à pesquisadora `npm run recortar-bordas -- <imagem> --corte esquerda,cima,direita,baixo` em %);
-- rosto ou figura principal cortado pelo quadro ou pelo zoom (pintura deitada mostra só o meio): a correção é o `foco`
+- rosto, figura principal ou o alto de uma torre, farol ou igreja cortado pelo quadro ou pelo zoom (pintura deitada mostra só o meio): a correção é o `foco`
   na cena (`[x, y]` em % da imagem, ou `"topo"`), para a pesquisadora;
 - legenda cobrindo o que importa na imagem (se for texto escrito embaixo da imagem, a correção é `"legendaNoAlto": true` na cena, para a pesquisadora), texto cortado ou com erro de escrita na língua do canal (a do roteiro; inglês e espanhol são normais);
 - cartão de capítulo ilegível ou com erro;

@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { clarearCor, escurecerCor } from "../../componentes/personagens/figurino";
 import { useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import type { Traje, Variacao } from "./ambientes";
@@ -189,29 +190,82 @@ function sobrancelha(ctx: CanvasRenderingContext2D, x: number, y: number, lado: 
   ctx.stroke();
 }
 
+/** A barba na textura do rosto: costeletas, queixo, fios, a pele em volta da boca e o bigode */
+function desenharBarba(ctx: CanvasRenderingContext2D, cor: string, T: number) {
+  const escura = escurecerCor(cor, 0.28);
+  const clara = clarearCor(cor, 0.3);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(4, 4, T - 8, T - 8, 140);
+  ctx.clip();
+  // A massa da barba: sobe pelas costeletas (x 0 e 512, y ~200) e desce pelas bochechas até o queixo,
+  // com a borda de cima em pontas (tufos), não uma linha reta
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.moveTo(-10, 190);
+  const borda: Array<[number, number]> = [
+    [40, 196], [62, 236], [84, 268], [112, 292], [146, 306], [184, 312], [220, 318],
+    [256, 320], [292, 318], [328, 312], [366, 306], [400, 292], [428, 268], [450, 236], [472, 196],
+  ];
+  borda.forEach(([x, y], i) => {
+    const [px, py] = i === 0 ? [-10, 190] : borda[i - 1];
+    // Cada trecho faz um tufo: a curva desce um pouco entre um ponto e o outro
+    ctx.quadraticCurveTo((px + x) / 2, (py + y) / 2 + 10, x, y);
+  });
+  ctx.quadraticCurveTo(496, 190, 522, 190);
+  ctx.lineTo(522, 522);
+  ctx.lineTo(-10, 522);
+  ctx.closePath();
+  ctx.fill();
+  // Os fios: traços curtos, uns mais escuros e uns mais claros, seguindo para baixo (sempre os mesmos)
+  ctx.lineCap = "round";
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 70; i++) {
+    const x = 20 + ((i * 97) % 472);
+    const y = 300 + ((i * 53) % 200) - (Math.abs(x - 256) > 150 ? 70 : 0);
+    const inclina = (x - 256) / 40;
+    ctx.strokeStyle = i % 3 === 0 ? clara : escura;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + inclina * 0.5, y + 14, x + inclina, y + 28);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // A pele em volta da boca (a boca não fica mais em cima do pelo)
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.ellipse(256, 362, 74, 44, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  // O bigode: duas metades caindo dos lados do nariz até os cantos da boca
+  ctx.fillStyle = cor;
+  for (const lado of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(256, 318);
+    ctx.quadraticCurveTo(256 + lado * 46, 306, 256 + lado * 92, 344);
+    ctx.quadraticCurveTo(256 + lado * 100, 360, 256 + lado * 86, 362);
+    ctx.quadraticCurveTo(256 + lado * 50, 340, 256, 342);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = escura;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(256, 322);
+  ctx.lineTo(256, 340);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function desenharRosto(ctx: CanvasRenderingContext2D, r: Rosto) {
   const T = 512;
   ctx.clearRect(0, 0, T, T);
-  // Barba: a parte de baixo do rosto na cor do cabelo (cantos redondos como a cabeça); a boca vai por cima
-  if (r.barba) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(4, 4, T - 8, T - 8, 140);
-    ctx.clip();
-    ctx.fillStyle = r.barba;
-    ctx.strokeStyle = TRACO;
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(-10, 250);
-    ctx.quadraticCurveTo(120, 330, 256, 312);
-    ctx.quadraticCurveTo(392, 330, 522, 250);
-    ctx.lineTo(522, 522);
-    ctx.lineTo(-10, 522);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
+  // Barba (11/12/2026): era uma máscara lisa com contorno escuro atravessando o rosto ("lembra
+  // pano", crítica). Agora: borda irregular subindo pelas costeletas, fios desenhados, a pele
+  // aparecendo em volta da boca e um bigode por cima; sem o traço escuro.
+  if (r.barba) desenharBarba(ctx, r.barba, T);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.strokeStyle = TRACO;

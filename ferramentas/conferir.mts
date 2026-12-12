@@ -418,7 +418,8 @@ if (peca.molde === "Documentario") {
   }
   const capitulos = longas.filter((c) => c.capitulo);
   if (!longas[0]?.capitulo) erro("roteirista-narrado", "a cena 1 precisa abrir um capítulo (vira o 00:00 da descrição)");
-  if (capitulos.length < 4 || capitulos.length > 8) erro("roteirista-narrado", `${capitulos.length} capítulos (de 4 a 8)`);
+  // Até 12 (11/12/2026): lista "Top 10" pede um cartão para cada item, mais a abertura e o fechamento
+  if (capitulos.length < 4 || capitulos.length > 12) erro("roteirista-narrado", `${capitulos.length} capítulos (de 4 a 12)`);
   let desdeOTexto = 99;
   longas.forEach((c, i) => {
     const n = i + 1;

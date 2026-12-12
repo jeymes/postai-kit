@@ -90,7 +90,7 @@ narre tudo. Depois prévia, crítica na prévia, renderize, crítica no vídeo p
   prévia avisam quando o vídeo passa de 120% da duração do canal; aí corte ou junte cenas antes do render.
 - **Cenas:** cada `fala` com 1 a 3 frases (uns 8 a 20 segundos). Frases faladas, curtas, do jeito que se conta uma
   história em voz alta. Números e datas como se fala ("mil oitocentos e oito" pode ficar "1808": a voz lê certo).
-- **Capítulos:** de 4 a 8, o primeiro na cena 1 (vira o "00:00" da descrição do YouTube). Título de capítulo com até
+- **Capítulos:** de 4 a 12 (lista "Top 10": um capítulo para cada item, ex.: "Nº 10 · O farol", mais a abertura e o fim), o primeiro na cena 1 (vira o "00:00" da descrição do YouTube). Título de capítulo com até
   40 caracteres. O cartão do 1º capítulo entra uns 3 s depois do começo (o vídeo abre com a imagem e o gancho); os
   outros entram no começo da cena. A legenda fica por cima do cartão, sempre legível.
 - **Gancho:** os primeiros 30 segundos dizem do que é o vídeo e por que ficar até o fim, com uma pergunta ou uma
