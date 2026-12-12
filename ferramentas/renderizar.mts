@@ -19,7 +19,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { cpus, totalmem } from "node:os";
+import { cpus, freemem, totalmem } from "node:os";
 import { basename, join } from "node:path";
 import { arquivosDaPeca, comCreditos, fontesDosArquivos, linhaDeCreditos } from "./creditos-das-imagens.ts";
 import { duracaoDoMolde, FPS, iniciosDasCenas, MOLDES_3D, MOLDES_DE_VIDEO, QUADROS_DA_IMAGEM, quadrosDaPrevia } from "../src/moldes/tempos.ts";
@@ -161,7 +161,21 @@ let navegadorDoRemotion = naNuvem && !args.includes("--navegador-da-maquina");
 // (no começo, sem fazer nada; ou no fim, depois de fazer o bloco inteiro)
 let fingirNavegadorFechado = false;
 let fingirFechouNoFim = false;
+
+/**
+ * Onde o render estava (11/12/2026): o "Target closed" do Canal dark chegava à Saúde do
+ * kit como erro solto, sem o "Falhou: npx remotion" e sem dizer a etapa (prévia, bloco,
+ * capa). Agora um erro solto escreve a etapa e a memória livre antes de o processo sair.
+ */
+let etapa = "começo";
+let bloco = "";
+const gb = (bytes: number) => (bytes / 2 ** 30).toFixed(1);
+process.on("uncaughtExceptionMonitor", (_erro, origem) => {
+  console.error(`Etapa do render: ${bloco ? `${bloco}, ` : ""}${etapa} (${origem}; memória livre ${gb(freemem())} de ${gb(totalmem())} GB)`);
+});
+
 function rodarRemotion(comando: string[]): SpawnSyncReturns<string> {
+  etapa = `npx remotion ${comando.filter((parte) => !parte.startsWith("--") || parte.startsWith("--frames") || parte.startsWith("--concurrency")).join(" ")}`;
   if (fingirNavegadorFechado) {
     fingirNavegadorFechado = false;
     const erro = "ProtocolError: Protocol error (Target.closeTarget): Target closed (falha de teste, KIT_TESTE_FALHA_BLOCO)";
@@ -264,6 +278,7 @@ function imagem(composicao: string, dados: unknown, destino: string, quadro = QU
 }
 
 async function tirarOuUmaPorVez(composicao: string, lista: Imagem[]) {
+  etapa = `${lista.length} imagens de ${composicao} no mesmo navegador`;
   try {
     await tirarImagens(composicao, lista, gl[0]?.replace("--gl=", ""));
   } catch (erro) {
@@ -531,6 +546,11 @@ function blocoPronto(bloco: Bloco) {
   return contar(bloco.video, "v") === quadros && contar(bloco.som, "a") === Math.round((quadros / FPS) * AMOSTRAS_POR_SEG);
 }
 
+// O nome "bloco" é usado como variável dentro de renderizarBlocos
+const marcarBloco = (texto: string) => {
+  bloco = texto;
+};
+
 /** Renderiza os blocos que faltam; devolve as abas que funcionaram */
 function renderizarBlocos(blocos: Bloco[], abas: number, qualidade: string[]): number {
   const deVideo = qualidade.filter((q) => !q.startsWith("--audio-bitrate"));
@@ -546,6 +566,7 @@ function renderizarBlocos(blocos: Bloco[], abas: number, qualidade: string[]): n
     if (blocosDeTeste.delete(bloco.numero)) fingirNavegadorFechado = true;
     if (blocosQueFechamNoFim.delete(bloco.numero)) fingirFechouNoFim = true;
     blocoInteiro = () => blocoPronto({ ...bloco, video: parcialV, som: parcialA });
+    marcarBloco(`bloco ${bloco.numero} de ${blocos.length}`);
     // Se um bloco precisou de menos abas, os seguintes já começam com menos
     atual = renderComReserva(
       atual,
@@ -553,6 +574,7 @@ function renderizarBlocos(blocos: Bloco[], abas: number, qualidade: string[]): n
       `--frames=${bloco.de}-${bloco.ate}`, `--separate-audio-to=${parcialA}`, "--enforce-audio-track",
     );
     blocoInteiro = null;
+    marcarBloco("");
     renameSync(parcialV, bloco.video);
     renameSync(parcialA, bloco.som);
     if (!blocoPronto(bloco)) {
