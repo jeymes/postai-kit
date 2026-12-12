@@ -770,7 +770,7 @@ const MusicaEmLoop: React.FC<{ src: string; volume: number }> = ({ src, volume }
 // ---- Capa do YouTube (1280×720) ----
 
 /** Os modelos de capa do vídeo longo (Configurar > Capa dos vídeos escolhe quais a equipe usa) */
-export const MODELOS_DE_CAPA = ["classico", "circulo", "seta", "zoom", "dois-lados", "selo", "cinema"] as const;
+export const MODELOS_DE_CAPA = ["classico", "circulo", "seta", "zoom", "dois-lados", "selo", "cinema", "mapa"] as const;
 const VERMELHO = "#FF2B2B";
 
 /**
@@ -801,6 +801,38 @@ const MarcasDaCapa: React.FC<{ capa: CapaDocumentario; fotoSrc: string | null; n
         <ellipse cx={cx + 4} cy={cy - 3} rx={r * 1.24} ry={r * 1.05} fill="none" stroke={VERMELHO} strokeWidth={6} strokeOpacity={0.85} transform={`rotate(-4 ${cx} ${cy})`} />
       </svg>
     );
+  if (modelo === "mapa") {
+    // Mapa (11/12/2026, pedido do dono): a foto é um mapa da região; a área do mistério sai
+    // pintada de vermelho (contorno torto, como marcador), um "?" amarelo enorme em cima e a
+    // seta apontando para ela, como nas capas de mistério dos canais grandes
+    const rx = r * 1.35;
+    const ry = r * 1.05;
+    return (
+      <>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={VERMELHO} fillOpacity={0.42} stroke="#000" strokeOpacity={0.45} strokeWidth={20} transform={`rotate(-12 ${cx} ${cy})`} />
+          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={VERMELHO} strokeWidth={12} transform={`rotate(-12 ${cx} ${cy})`} />
+          <ellipse cx={cx + 5} cy={cy - 4} rx={rx * 1.05} ry={ry * 1.06} fill="none" stroke={VERMELHO} strokeWidth={5} strokeOpacity={0.8} transform={`rotate(-6 ${cx} ${cy})`} />
+          <text
+            x={cx}
+            y={cy + r * 0.62}
+            textAnchor="middle"
+            fontFamily={fontes.titulo}
+            fontWeight={900}
+            fontSize={r * 1.9}
+            fill={AMARELO_DA_CAPA}
+            stroke="#000"
+            strokeWidth={Math.max(8, r * 0.12)}
+            paintOrder="stroke fill"
+            transform={`rotate(8 ${cx} ${cy})`}
+          >
+            ?
+          </text>
+        </svg>
+        <MarcasDaCapa capa={{ ...capa, modelo: "seta", marca: { x: marca.x, y: marca.y, raio: (marca.raio ?? 12) * 1.25 } }} fotoSrc={null} naDireita={naDireita} filtroDaFoto={filtroDaFoto} />
+      </>
+    );
+  }
   if (modelo === "seta") {
     // Seta curta e grossa (como nas capas dos canais grandes): sai de perto do
     // detalhe, do lado que tem mais espaço (rumo ao meio da capa), e aponta o
@@ -965,7 +997,7 @@ export const capaDocumentarioSchema = z.object({
     .enum(MODELOS_DE_CAPA)
     .optional()
     .describe(
-      'O modelo da capa: classico (só o título), circulo (círculo vermelho no detalhe), seta (seta do título até o detalhe), zoom (lupa com o detalhe ampliado), dois-lados (foto e foto2 lado a lado, com VS) ou selo (carimbo inclinado, ex.: PROIBIDO)',
+      'O modelo da capa: classico (só o título), circulo (círculo vermelho no detalhe), seta (seta do título até o detalhe), zoom (lupa com o detalhe ampliado), dois-lados (foto e foto2 lado a lado, com VS), selo (carimbo inclinado, ex.: PROIBIDO) ou mapa (a foto é um mapa: a área da marca em vermelho, um ? amarelo e a seta)',
     ),
   marca: z
     .object({
@@ -974,7 +1006,7 @@ export const capaDocumentarioSchema = z.object({
       raio: z.number().min(3).max(40).optional(),
     })
     .optional()
-    .describe("O detalhe que a capa marca (circulo, seta, zoom, selo): a posição em % da CAPA (0,0 = canto de cima à esquerda), olhando a capa.jpg; raio em % da altura (padrão 12)"),
+    .describe("O detalhe que a capa marca (circulo, seta, zoom, selo, mapa): a posição em % da CAPA (0,0 = canto de cima à esquerda), olhando a capa.jpg; raio em % da altura (padrão 12)"),
   foto2: z.string().optional().describe("dois-lados: a segunda foto (a da direita)"),
   rotulos: z.tuple([z.string().max(14), z.string().max(14)]).optional().describe('dois-lados: o rótulo de cada foto, ex.: ["1957", "HOJE"]'),
   selo: z.string().max(14).optional().describe('selo: o texto do carimbo, ex.: "PROIBIDO", "SEGREDO", "REAL"'),

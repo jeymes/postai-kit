@@ -220,7 +220,8 @@ do modelo ou em amarelo, quando a cor da marca não lê bem no fundo escuro; sem
   `canal-postai.md` permite (sem a seção, qualquer um): `classico` (só o título), `circulo` (círculo vermelho no
   detalhe), `seta` (seta do título até o detalhe), `zoom` (lupa com o detalhe ampliado), `dois-lados` (`foto` e
   `foto2` lado a lado com VS e `rotulos`, ex.: antes e depois), `selo` (carimbo inclinado com `selo`, ex.:
-  "PROIBIDO") ou `cinema` (só se a seção "Capa dos vídeos" permitir: ele gasta 1 imagem de IA). **Cinema:** o
+  "PROIBIDO"), `mapa` (a `foto` é um mapa da região, do acervo: a área da `marca` sai pintada de vermelho com um "?"
+  amarelo enorme e a seta; para mistério de lugar, sumiço, "onde fica") ou `cinema` (só se a seção "Capa dos vídeos" permitir: ele gasta 1 imagem de IA). **Cinema:** o
   personagem principal em close, feito com IA para a capa, e o título dourado de filme (2 a 4 palavras, o `destaque`
   sai maior). Gere o retrato com `npm run buscar-fotos -- --pasta <a pasta do vídeo> --capa --rosto direita
   capa="<descrição em inglês>"` e use `capa.foto` = essa imagem e `capa.lado` = o lado oposto ao rosto

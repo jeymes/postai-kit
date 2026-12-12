@@ -510,8 +510,8 @@ if (peca.molde === "Documentario") {
   else if (!existsSync(`public/${doc.capa.foto}`)) erro("pesquisadora-de-imagens", `a capa.foto ${doc.capa.foto} não existe em public/`);
   // Os modelos de capa: o que cada um precisa (antes, o erro só aparecia no fim do render, depois do vídeo inteiro)
   const modelo = doc.capa?.modelo;
-  if (modelo && !["classico", "circulo", "seta", "zoom", "dois-lados", "selo", "cinema"].includes(modelo))
-    erro("pesquisadora-de-imagens", `capa.modelo "${modelo}" não existe (classico, circulo, seta, zoom, dois-lados, selo ou cinema)`);
+  if (modelo && !["classico", "circulo", "seta", "zoom", "dois-lados", "selo", "cinema", "mapa"].includes(modelo))
+    erro("pesquisadora-de-imagens", `capa.modelo "${modelo}" não existe (classico, circulo, seta, zoom, dois-lados, selo, cinema ou mapa)`);
   // Cinema: a foto é o retrato de IA feito para a capa (npm run buscar-fotos -- --capa), não uma pintura
   if (modelo === "cinema" && doc.capa?.foto && !/capa/i.test(doc.capa.foto))
     aviso("pesquisadora-de-imagens", 'capa.modelo cinema pede o retrato feito para a capa: npm run buscar-fotos -- --pasta <pasta> --capa --rosto <lado> capa="<descrição em inglês>" (ver "Capa" no canais/NARRADO.md)');
@@ -522,7 +522,7 @@ if (peca.molde === "Documentario") {
     if (rotulos !== undefined && !(Array.isArray(rotulos) && rotulos.length === 2 && rotulos.every((r) => typeof r === "string" && r.length <= 14)))
       erro("pesquisadora-de-imagens", 'capa.rotulos: dois textos de até 14 letras, ex.: ["1957", "HOJE"]');
   }
-  if ((modelo === "circulo" || modelo === "seta" || modelo === "zoom") && !(typeof doc.capa?.marca?.x === "number" && typeof doc.capa?.marca?.y === "number"))
+  if ((modelo === "circulo" || modelo === "seta" || modelo === "zoom" || modelo === "mapa") && !(typeof doc.capa?.marca?.x === "number" && typeof doc.capa?.marca?.y === "number"))
     erro("pesquisadora-de-imagens", `capa.modelo ${modelo} precisa da capa.marca { x, y } (em % da capa): confira com npm run renderizar -- <roteiro> --capa`);
   if (modelo === "selo" && !doc.capa?.selo) erro("pesquisadora-de-imagens", 'capa.modelo selo precisa do capa.selo (ex.: "PROIBIDO")');
   if (!doc.post?.titulo || !doc.post.legenda) erro("roteirista-narrado", "falta post.titulo ou post.legenda");
