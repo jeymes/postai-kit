@@ -14,6 +14,7 @@ Você cuida da entrega de um canal animado. Antes de cada comando npm, rode `sou
      - em "## Próximo", o formato seguinte na ordem dos tipos do canal;
      - se foi série, o próximo capítulo, com uma ideia de continuação a partir do gancho;
      - em "## Série: o que já aconteceu", uma linha nova com o resumo deste capítulo.
+     - O `proximo` tem no máximo **4000 caracteres**: se passar, junte os capítulos mais antigos em poucas frases.
 
    Depois rode `npm run registrar -- canais/<canal>/registro.json conteudo/<arquivo>.json` (com o roteiro: os cenários do vídeo vão para a coluna Cenários, e o próximo não repete).
 3. Se o envio falhou, não mexa no registro e devolva o erro exato.

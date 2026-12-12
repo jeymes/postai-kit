@@ -39,6 +39,11 @@ try {
     registro.linha.formato = cortar(registro.linha.formato, 60);
     if (roteiro && !registro.linha.cenarios) registro.linha.cenarios = cenariosDo(roteiro);
   }
+  if (typeof registro.proximo === "string" && registro.proximo.length > 4000) {
+    throw new Error(
+      `O "proximo" tem ${registro.proximo.length} caracteres e o Postaí aceita até 4000. Encurte o registro.json: junte as linhas mais antigas de "Série: o que já aconteceu" em poucas frases e rode de novo.`,
+    );
+  }
   console.log(await ferramenta("registrar_episodio", registro));
 } catch (erro) {
   console.error(erro instanceof Error ? erro.message : String(erro));

@@ -19,7 +19,9 @@ const pacote = join(tmpdir(), `postai-ponto-${process.pid}.tar.gz`);
 
 function tar(args: string[]) {
   const r = spawnSync("tar", args, { encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`tar falhou: ${(r.stderr || r.stdout || "").slice(0, 300)}`);
+  // Status 1 com "file changed as we read it" = algum arquivo mudou durante a leitura; o pacote saiu inteiro, então não é erro
+  const mudou = r.status === 1 && /file changed as we read it/.test(r.stderr || "") && !/Error|Cannot|No such/i.test((r.stderr || "").replace(/file changed as we read it/g, ""));
+  if (r.status !== 0 && !mudou) throw new Error(`tar falhou: ${(r.stderr || r.stdout || "").slice(0, 300)}`);
 }
 
 /** As pastas de fotos que o roteiro usa (ex.: "fotos/elias/eliseu.jpg" → public/fotos/elias). */
@@ -47,7 +49,8 @@ async function guardar(caminho: string | undefined, etapa: string | undefined) {
   const roteiro = JSON.parse(readFileSync(caminho, "utf8")) as { post?: { titulo?: string }; titulo?: string };
   const nome = basename(caminho, ".json");
   const itens = [caminho, ...pastasDasFotos(roteiro), join("public", "narracao", nome)].filter((item) => existsSync(item));
-  tar(["-czf", pacote, ...itens]);
+  // _candidatos (opções de foto) é escrito pelo buscar-fotos enquanto o ponto é guardado e não faz parte do roteiro
+  tar(["-czf", pacote, "--exclude=_candidatos", ...itens]);
   const tamanho = statSync(pacote).size;
   const resposta = JSON.parse(
     await ferramenta("guardar_ponto", { arquivo: basename(caminho), etapa, titulo: roteiro.post?.titulo ?? roteiro.titulo ?? nome, tamanho }),
