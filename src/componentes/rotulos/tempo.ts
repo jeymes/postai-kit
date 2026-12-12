@@ -126,3 +126,16 @@ export function conferirRotulos(
   if (rotulos.filter((r) => r.tipo === "lugarEData").length > 1) avisos.push("mais de uma etiqueta de lugar e data na cena: use uma só");
   return avisos;
 }
+
+/** A largura da faixa de TV do nome (estimada pelas letras): a tarja amarela, o nome e o papel */
+export const larguraDaFaixa = (nome: string, papel?: string) => 12 + Math.max(nome.length * 62 * 0.66, (papel?.length ?? 0) * 38 * 0.55) + 48;
+
+/**
+ * Onde a faixa de TV começa (11/12/2026): ficava sempre à esquerda, e com 3 personagens lado a
+ * lado o nome da Sarai, no meio, aparecia embaixo do Abrão. Quando o molde sabe onde está a
+ * cabeça de quem fala, a faixa fica embaixo dela, sem sair da tela; sem isso, à esquerda.
+ */
+export function inicioDaFaixa(largura: number, x?: number | null, larguraDaTela = 1080) {
+  if (x === undefined || x === null || x < 0 || x > larguraDaTela) return 60;
+  return Math.round(Math.min(Math.max(x - largura / 2, 60), Math.max(60, larguraDaTela - 60 - largura)));
+}

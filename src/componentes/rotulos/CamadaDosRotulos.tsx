@@ -18,7 +18,7 @@ import { Som } from "../audio/Som";
 import { fontes } from "../../nucleo/marca";
 import type { PalavraNoTempo } from "../ilustracao/tempo";
 import type { Rotulo, RotuloNaTela } from "./schema";
-import { planejarRotulos, TEMPO_DO_ROTULO, type RotuloPlanejado } from "./tempo";
+import { inicioDaFaixa, larguraDaFaixa, planejarRotulos, TEMPO_DO_ROTULO, type RotuloPlanejado } from "./tempo";
 
 const { fontFamily: CAVEAT } = carregarCaveat("normal", { subsets: ["latin"], weights: ["600", "700"] });
 const { fontFamily: MAQUINA } = carregarSpecialElite("normal", { subsets: ["latin"] });
@@ -125,13 +125,14 @@ const NomeNaCabeca: React.FC<{ p: RotuloPlanejado; t: number; cabeca: { x: numbe
   );
 };
 
-/** A faixa de TV, embaixo à esquerda, acima da legenda: o nome em cima, o papel na tarja escura */
-const NomeEmbaixo: React.FC<{ p: RotuloPlanejado; t: number; base: number }> = ({ p, t, base }) => {
+/** A faixa de TV, acima da legenda (embaixo de quem fala, ou à esquerda): o nome em cima, o papel na tarja escura */
+const NomeEmbaixo: React.FC<{ p: RotuloPlanejado; t: number; base: number; x?: number | null }> = ({ p, t, base, x }) => {
   const r = p.rotulo as Extract<RotuloNaTela, { tipo: "nome" }>;
+  const esquerda = inicioDaFaixa(larguraDaFaixa(r.nome, r.papel), x);
   const { e, s } = presenca(p, t);
   const abre = interpolate(t - p.entra, [4, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   return (
-    <div style={{ position: "absolute", left: 60, top: base - (r.papel ? 156 : 94), display: "flex", opacity: 1 - s, translate: `${-(1 - e) * 40}px 0` }}>
+    <div style={{ position: "absolute", left: esquerda, top: base - (r.papel ? 156 : 94), display: "flex", opacity: 1 - s, translate: `${-(1 - e) * 40}px 0` }}>
       <div style={{ width: 12, background: AMARELO, borderRadius: 4, scale: `1 ${e}`, transformOrigin: "50% 100%" }} />
       <div style={{ clipPath: `inset(0 ${(1 - abre) * 100}% 0 0)` }}>
         <div style={{ background: "#FFFFFF", padding: "6px 24px 4px", fontFamily: fontes.titulo, fontWeight: 800, fontSize: 62, lineHeight: 1.1, textTransform: "uppercase", color: ESCURO, whiteSpace: "nowrap" }}>
@@ -312,7 +313,7 @@ export const CamadaDosRotulos: React.FC<PropsDosRotulos> = ({ rotulos, palavras,
         const r = p.rotulo;
         const cabeca = cabecas?.[r.quem];
         if (r.lugar !== "embaixo" && cabeTalvez(cabeca, r.papel)) return <NomeNaCabeca key={p.indice} p={p} t={t} cabeca={cabeca} />;
-        return <NomeEmbaixo key={p.indice} p={p} t={t} base={legenda - 24} />;
+        return <NomeEmbaixo key={p.indice} p={p} t={t} base={legenda - 24} x={cabeca?.x} />;
       })}
     </AbsoluteFill>
   );

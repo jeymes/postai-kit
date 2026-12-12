@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PalavraNoTempo } from "../ilustracao/tempo.ts";
 import { rotulosSchema, type Rotulo } from "./schema.ts";
-import { conferirRotulos, planejarRotulos, presencaDoRotulo, TEMPO_DO_ROTULO } from "./tempo.ts";
+import { conferirRotulos, inicioDaFaixa, larguraDaFaixa, planejarRotulos, presencaDoRotulo, TEMPO_DO_ROTULO } from "./tempo.ts";
 
 const fala = (texto: string, passo = 10, de = 0): PalavraNoTempo[] => texto.split(" ").map((t, i) => ({ texto: t, inicio: de + i * passo, fim: de + i * passo + passo - 2 }));
 
@@ -90,4 +90,18 @@ test("o conferir avisa palavra que falta, nome de quem não está, dois bilhetes
   assert.ok(avisos.some((a) => a.includes("2 bilhetes")));
   assert.ok(avisos.some((a) => a.includes("no Conversa ela não aparece")));
   assert.deepEqual(conferirRotulos([{ tipo: "lugarEData", texto: "Japão", em: "Japão" }], "No Japão é assim", { molde: "Mundo3D" }), []);
+});
+
+test("faixa do nome: sem saber onde está a pessoa, fica à esquerda", () => {
+  assert.equal(inicioDaFaixa(400), 60);
+  assert.equal(inicioDaFaixa(400, null), 60);
+  assert.equal(inicioDaFaixa(400, -50), 60);
+});
+
+test("faixa do nome: com 3 lado a lado, a de quem está no meio fica embaixo dela, sem sair da tela", () => {
+  assert.equal(inicioDaFaixa(400, 540), 340);
+  assert.equal(inicioDaFaixa(400, 100), 60);
+  assert.equal(inicioDaFaixa(400, 1000), 1080 - 60 - 400);
+  assert.equal(inicioDaFaixa(1200, 540), 60);
+  assert.ok(larguraDaFaixa("SARAI", "mulher de Abrão") > 300);
 });
