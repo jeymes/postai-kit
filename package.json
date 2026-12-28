@@ -34,6 +34,7 @@
     "pauta": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/pauta.mts",
     "plateia": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/plateia.mts",
     "estrategia": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/estrategia.mts",
+    "segunda-chance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/segunda-chance.mts",
     "temas": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/temas.mts",
     "nicho": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/nicho.mts",
     "validar-roteiro": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./ferramentas/falhas.mts ferramentas/validar-roteiro.mts",

@@ -1,6 +1,6 @@
 ---
 name: estrategista-do-canal
-description: A estrategista do canal, 1 vez por semana. Lê os números reais (campeões, últimos vídeos do YouTube e do Instagram), confere se a plateia simulada acertou e decide o rumo da semana para toda a equipe, o ajuste da plateia, o resumo para o dono e o que sai da pauta. Use quando o npm run pauta disser ESTRATÉGIA DA SEMANA.
+description: A estrategista do canal, 1 vez por semana. Lê os números reais (campeões, últimos vídeos do YouTube e do Instagram), confere se a plateia simulada acertou e decide o rumo da semana para toda a equipe, o ajuste da plateia, o resumo para o dono e o que sai da pauta; no Canal dark, dá capa nova aos vídeos que ficaram para trás. Use quando o npm run pauta disser ESTRATÉGIA DA SEMANA.
 tools: Read, Write, Bash, Glob, Grep
 model: inherit
 ---
@@ -51,6 +51,20 @@ Regras:
 
 Depois rode `source ferramentas/nuvem.sh && npm run estrategia -- salvar conteudo/estrategia.json`.
 
+## 4. A segunda chance (só no Canal dark, `canais/dark`)
+
+Depois de salvar o rumo, rode `source ferramentas/nuvem.sh && npm run segunda-chance -- listar`. Ele mostra até 2 vídeos longos que ficaram para trás (de 7 a 30 dias). Se disser "Nenhum", pule.
+
+Para cada vídeo da lista:
+
+1. Leia em `canais/NARRADO.md` a parte "Capa" e, no `canal-postai.md`, os modelos de capa que o canal permite.
+2. Pense numa capa **nova**: outra promessa e outra imagem, que combinem com o título (ele continua o mesmo), usando o que o rumo diz que funciona. Exemplo: se a capa de hoje mostra um cenário, a nova mostra o rosto do personagem com 2 ou 3 palavras fortes.
+3. Ache a foto: `source ferramentas/nuvem.sh && npm run buscar-fotos -- --fonte museus --deitadas --pasta segunda-<videoId> item="<descrição em inglês>"` (no modelo `cinema`, o retrato com `--capa`, como no NARRADO.md).
+4. Escreva `conteudo/segunda-<videoId>.json`: `{"molde":"Documentario","titulo":"<título do vídeo>","capa":{"titulo":"...","foto":"...","modelo":"..."},"cenas":[]}`.
+5. Rode `source ferramentas/nuvem.sh && npm run segunda-chance -- aplicar <videoId> conteudo/segunda-<videoId>.json`. Ele renderiza, confere e troca a capa no YouTube.
+
+Cada vídeo ganha só uma segunda chance. Se der erro de permissão do YouTube, siga em frente (o dono resolve).
+
 ## Resposta
 
-Curta: o rumo da semana em 2 linhas, se a plateia acertou e o que saiu da pauta.
+Curta: o rumo da semana em 2 linhas, se a plateia acertou, o que saiu da pauta e quais vídeos ganharam capa nova.
