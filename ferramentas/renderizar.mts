@@ -185,6 +185,21 @@ let fingirFechouNoFim = false;
 let etapa = "começo";
 let bloco = "";
 const gb = (bytes: number) => (bytes / 2 ** 30).toFixed(1);
+// O "Target closed" (111 vezes no Canal dark até 28/12/2026, quase sempre na prévia): o Remotion
+// fecha uma aba que o Chrome já fechou e essa promessa rejeita SOLTA, sem ninguém esperar por
+// ela. O Node derrubava o processo inteiro, até no meio do "uma por vez", que já estava salvando
+// a prévia. Ela é só a sobra de uma aba fechada: avisa e segue. A falha de verdade de uma imagem
+// chega pela promessa do renderStill (e o "uma por vez" refaz) ou pelo código de saída do npx.
+// Qualquer outra rejeição solta continua parando, como antes.
+const ABA_JA_FECHADA = /Target closed|Session closed|Target\.closeTarget/i;
+process.on("unhandledRejection", (erro) => {
+  const texto = erro instanceof Error ? erro.message : String(erro);
+  if (ABA_JA_FECHADA.test(texto)) {
+    console.log(`(o navegador fechou uma aba que já estava fechada; sigo: ${texto.split("\n")[0].slice(0, 120)})`);
+    return;
+  }
+  throw erro;
+});
 process.on("uncaughtExceptionMonitor", (_erro, origem) => {
   console.error(`Etapa do render: ${bloco ? `${bloco}, ` : ""}${etapa} (${origem}; memória livre ${gb(freemem())} de ${gb(totalmem())} GB)`);
 });
@@ -294,11 +309,16 @@ function imagem(composicao: string, dados: unknown, destino: string, quadro = QU
 
 async function tirarOuUmaPorVez(composicao: string, lista: Imagem[]) {
   etapa = `${lista.length} imagens de ${composicao} no mesmo navegador`;
+  const feitas = new Set<string>();
   try {
-    await tirarImagens(composicao, lista, gl[0]?.replace("--gl=", ""));
+    await tirarImagens(composicao, lista, gl[0]?.replace("--gl=", ""), feitas);
   } catch (erro) {
-    console.log(`As imagens de uma vez falharam (${erro instanceof Error ? erro.message.split("\n")[0] : erro}); tirando uma por vez.`);
-    for (const { dados, quadro, destino } of lista) imagem(composicao, dados, destino, quadro);
+    const faltam = lista.filter(({ destino }) => !feitas.has(destino) || !existsSync(destino));
+    console.log(`As imagens de uma vez falharam (${erro instanceof Error ? erro.message.split("\n")[0] : erro}); tirando uma por vez as ${faltam.length} que faltam.`);
+    for (const [i, { dados, quadro, destino }] of faltam.entries()) {
+      etapa = `uma por vez: ${i + 1} de ${faltam.length} imagens de ${composicao}`;
+      imagem(composicao, dados, destino, quadro);
+    }
   }
 }
 

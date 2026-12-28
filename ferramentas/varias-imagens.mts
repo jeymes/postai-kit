@@ -8,7 +8,11 @@ import { openBrowser, renderStill, selectComposition, type ChromiumOptions } fro
 
 export type Imagem = { dados: Record<string, unknown>; quadro: number; destino: string };
 
-export async function tirarImagens(composicao: string, imagens: Imagem[], gl?: string) {
+/**
+ * `feitas` recebe o destino de cada imagem pronta: se algo falhar no meio, quem chamou
+ * refaz só as que faltam (28/12/2026: refazia as 60 do começo).
+ */
+export async function tirarImagens(composicao: string, imagens: Imagem[], gl?: string, feitas?: Set<string>) {
   if (!imagens.length) return;
   const serveUrl = await bundle({ entryPoint: "src/index.ts" });
   const chromiumOptions: ChromiumOptions = gl ? { gl: gl as ChromiumOptions["gl"] } : {};
@@ -24,6 +28,7 @@ export async function tirarImagens(composicao: string, imagens: Imagem[], gl?: s
   // Algumas abas ao mesmo tempo (cada uma gasta uns 450 MB)
   const abas = Math.max(1, Math.min(4, cpus().length, Math.floor((totalmem() / 2 ** 30 - 1.5) / 0.45)));
   const fila = [...imagens];
+  let prontas = 0;
   const trabalhar = async () => {
     for (let item = fila.shift(); item; item = fila.shift()) {
       const { dados, quadro, destino } = item;
@@ -41,6 +46,9 @@ export async function tirarImagens(composicao: string, imagens: Imagem[], gl?: s
         browserExecutable,
         logLevel: "error",
       });
+      feitas?.add(destino);
+      // Teste da falha do "Target closed" (KIT_TESTE_TARGET_CLOSED=1): uma rejeição solta, como a do Remotion ao fechar a aba
+      if (process.env.KIT_TESTE_TARGET_CLOSED && ++prontas === 1) void Promise.reject(new Error("ProtocolError: Protocol error (Target.closeTarget): Target closed. (teste)"));
     }
   };
   try {
