@@ -33,8 +33,10 @@ if (indice !== -1) {
     console.error("Uso: npm run pauta -- --propor <arquivo.json>");
     process.exit(1);
   }
+  // O Postaí aceita resumo de até 400 letras: corta com "…" em vez de falhar (16/12/2026)
+  const cortar = (texto: string, max: number) => (texto.length > max ? `${texto.slice(0, max - 1).trimEnd()}…` : texto);
   const propostos = (JSON.parse(readFileSync(arquivo, "utf8")) as Array<{ titulo: string; resumo?: string; porque?: string }>).map(
-    ({ titulo, resumo, porque }) => ({ titulo, resumo: resumo ?? "", ...(porque ? { porque: porque.slice(0, 400) } : {}) }),
+    ({ titulo, resumo, porque }) => ({ titulo, resumo: cortar(resumo ?? "", 400), ...(porque ? { porque: porque.slice(0, 400) } : {}) }),
   );
   const atuais = (json(await ferramenta("ver_pauta", {})) as { itens: Array<{ id: string; titulo: string; resumo: string; porque?: string }> }).itens;
   const itens = [...atuais.map(({ id, titulo, resumo, porque }) => ({ id, titulo, resumo, ...(porque ? { porque } : {}) })), ...propostos].slice(0, 10);

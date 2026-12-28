@@ -29,10 +29,10 @@ const sombraDe = (tinta: string) =>
 const limpa = (p: string) => normalizarPalavra(p);
 
 /** Sobretítulo e rótulo: pequeno, em versal espaçada, entre dois fios */
-export const Versal: React.FC<{ texto: string; cor: string; fio?: string; opacidade?: number; tamanho?: number }> = ({ texto, cor, fio = cor, opacidade = 1, tamanho = 30 }) => (
+export const Versal: React.FC<{ texto: string; cor: string; fio?: string; opacidade?: number; tamanho?: number; sombra?: string }> = ({ texto, cor, fio = cor, opacidade = 1, tamanho = 30, sombra }) => (
   <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 22, opacity: opacidade }}>
     <div style={{ width: 46, height: 2, background: fio, opacity: 0.8 }} />
-    <div style={{ fontFamily: SERIFA, fontWeight: 700, fontSize: tamanho, letterSpacing: "0.32em", textTransform: "uppercase", color: cor, paddingLeft: "0.32em" }}>{texto}</div>
+    <div style={{ fontFamily: SERIFA, fontWeight: 700, fontSize: tamanho, letterSpacing: "0.32em", textTransform: "uppercase", color: cor, paddingLeft: "0.32em", textShadow: sombra }}>{texto}</div>
     <div style={{ width: 46, height: 2, background: fio, opacity: 0.8 }} />
   </div>
 );
@@ -90,7 +90,7 @@ export const Titulo: React.FC<{
   return (
     <div style={{ position: "absolute", top: y, left: 60, right: 60, display: "flex", flexDirection: "column", alignItems: "center", opacity: opacidade }}>
       <div style={{ transform: `scale(${escala})`, transformOrigin: "50% 0%", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 80px", margin: "-40px -80px", ...veuAtras(cores.veu, 0.38) }}>
-        {sobretitulo && <Versal texto={sobretitulo} cor={cores.tintaSuave} fio={cores.ouro} opacidade={entrar(t, 0, 12) * interpolate(grande, [0.4, 0.9], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />}
+        {sobretitulo && <Versal texto={sobretitulo} cor={cores.tintaSuave} fio={cores.ouro} sombra={sombra} opacidade={entrar(t, 0, 12) * interpolate(grande, [0.4, 0.9], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />}
         <div style={{ fontFamily: SERIFA, fontWeight: 600, fontSize: tamanho, lineHeight: 1.04, textAlign: "center", color: cores.tinta, textShadow: sombra, letterSpacing: "-0.005em" }}>
           {palavras.map((p, i) => {
             const dourada = marcadas[i];

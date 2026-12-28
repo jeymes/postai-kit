@@ -145,6 +145,20 @@ const acaoSchema = z.object({
   objeto: z.string().min(1).optional().describe("entregar: o objeto que passa de mão (sem isso, o que está na mão); um do kit ou um id de objetosProprios"),
 });
 
+function herdarFoco(v: unknown): unknown {
+  if (!Array.isArray(v)) return v;
+  let ultimo: unknown;
+  return v.map((c) => {
+    if (!c || typeof c !== "object") return c;
+    const foco = (c as { foco?: unknown }).foco;
+    if (typeof foco === "string" && foco) {
+      ultimo = foco;
+      return c;
+    }
+    return ultimo ? { ...c, foco: ultimo } : c;
+  });
+}
+
 export const mundo3dSchema = z.object({
   titulo: z.string().describe("Título grande no começo (maiúsculas)"),
   ctaInicial: z
@@ -160,7 +174,8 @@ export const mundo3dSchema = z.object({
     .describe('"palito" (estilo Mundo 3D, desenho de traço por cima do 3D) ou "pecas" (estilo Bonecos 3D: tudo em 3D, nas cores do elenco)'),
   multidao: z
     .object({
-      quantos: z.number().int().min(1).max(30),
+      // Acima de 30 a multidão vira 30 (o máximo que cabe); antes o vídeo parava com erro
+      quantos: z.preprocess((v) => (typeof v === "number" && v > 30 ? 30 : v), z.number().int().min(1).max(30)),
       roupa: z.string().default("#4A4F57"),
       veste: z.string().optional(),
       chapeu: z.enum(CHAPEUS).optional(),
@@ -169,13 +184,14 @@ export const mundo3dSchema = z.object({
     })
     .nullable()
     .optional(),
-  cenas: z
+  // Cena sem "foco" herda o da cena anterior (a câmera segue em quem já estava) em vez de parar o vídeo
+  cenas: z.preprocess(herdarFoco, z
     .array(
       z.object({
         fala: z.string().describe("O que o narrador (ou quem fala) diz nesta cena"),
         quem: z.string().optional().describe("Id de quem fala (a boca mexe); sem isso, é o narrador"),
         plano: z.enum(PLANOS),
-        foco: z.string().describe('Id de um personagem, "multidao", "ponte" ou o tipo de um objeto no chão (com onde ou perto): a câmera mostra o objeto inteiro'),
+        foco: z.string().default("multidao").describe('Id de um personagem, "multidao", "ponte" ou o tipo de um objeto no chão (com onde ou perto): a câmera mostra o objeto inteiro. Sem foco, a câmera mostra o grupo todo ("multidao")'),
         destaque: z.array(z.string()).default([]).describe("Palavras que saem em amarelo na legenda"),
         estados: z.record(z.string(), estadoSchema).optional(),
         multidao: estadoSchema.optional(),
@@ -202,6 +218,7 @@ export const mundo3dSchema = z.object({
           })
           .optional(),
         luz: z.boolean().optional().describe("A luz do céu sobre quem está no foco (ex.: Deus falando): um feixe dourado nesta cena"),
+        luzForca: z.number().min(0.5).max(2).optional().describe("Com luz: a intensidade do feixe, de 0,5 (suave) a 2 (forte). Padrão 1; um anjo ou milagre em cena escura pede 1,5"),
         testa: z
           .record(z.string(), z.enum(TIPOS_DE_TESTA))
           .optional()
@@ -226,7 +243,7 @@ export const mundo3dSchema = z.object({
         eventos: eventosDaCenaSchema,
       }),
     )
-    .min(1),
+    .min(1)),
   voz: z
     .string()
     .default("pm_alex")
@@ -272,7 +289,8 @@ export const mundo3dSchema = z.object({
         onde: z.tuple([z.number(), z.number()]).optional().describe("[x, z] no chão do mundo"),
         perto: z.string().optional().describe("Id do personagem: o objeto fica ao lado dele (segue quando ele anda)"),
         lado: z.enum(["esquerda", "direita"]).default("direita"),
-        escala: z.number().min(0.3).max(3).default(1),
+        // Tamanho acima de 3 fica em 3 (o máximo) em vez de parar o vídeo
+        escala: z.preprocess((v) => (typeof v === "number" && v > 3 ? 3 : v), z.number().min(0.3).max(3).default(1)),
         cenas: z.array(z.number().int().min(1)).optional().describe("Só nestas cenas (1 = a primeira); sem isso, em todas"),
         naMao: z
           .boolean()
@@ -1042,7 +1060,8 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
   const forcaDaLuz =
     Math.min(1, Math.max(0, desdeALuz / 14)) *
     (linha[indiceDaCena + 1]?.cena.luz ? 1 : Math.min(1, Math.max(0, (agora.fim - frame) / 12))) *
-    (0.9 + Math.sin(desdeALuz / 9) * 0.1);
+    (0.9 + Math.sin(desdeALuz / 9) * 0.1) *
+    (cena.luzForca ?? 1);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#9ED2F6" }}>
@@ -1277,8 +1296,9 @@ const CenaDoMundo3D: React.FC<Mundo3DProps & { fim: FimDo3D | null; inicioDoFim:
         texto={(naCapa && props.capa?.titulo) || props.titulo}
         destaque={(naCapa && props.capa?.destaque) || props.destaqueDoTitulo}
         fixo={naCapa}
-        // A chamada inicial embaixo do título, na coluna dele (antes só o Conversa desenhava)
-        balao={props.ctaInicial && !naCapa ? <BalaoDeChamada texto={props.ctaInicial} jaNaTela noFluxo /> : undefined}
+        // A chamada inicial embaixo do título, na coluna dele (antes só o Conversa desenhava).
+        // 12/12/2026: sai junto com o título (quadro ~70 a 90); aos 110 a câmera já fechou no rosto e o balão encolhia em cima da boca
+        balao={props.ctaInicial && !naCapa ? <BalaoDeChamada texto={props.ctaInicial} jaNaTela noFluxo sai={70} /> : undefined}
       />
     </AbsoluteFill>
   );

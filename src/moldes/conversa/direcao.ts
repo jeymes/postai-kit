@@ -2,7 +2,7 @@ import { Easing, interpolate, spring } from "remotion";
 import { z } from "zod";
 import type { Expressao, Momento, Palavra } from "../../componentes/personagens/Boneco";
 import { MAOS_OCUPADAS, type Momento2D, type Pose2D } from "../../componentes/personagens/movimento";
-import { ACOES, normalizar, PLANOS, POSES_DO_ROTEIRO, type Acao, type Troca } from "./regras2d";
+import { ACOES, normalizar, PLANOS, planoDoRoteiro, POSES_DO_ROTEIRO, type Acao, type Troca } from "./regras2d";
 export { ACOES, EXPRESSOES_DO_ROTEIRO, MINIMO_NO_CENARIO, normalizar, PLANOS, POSES_DO_ROTEIRO, trocasDeCenario, type Troca } from "./regras2d";
 import { expressaoSchema } from "../../componentes/personagens/expressoes";
 import { CAMERA_ABERTA, dentro, type Camera } from "./enquadramento";
@@ -33,7 +33,7 @@ export const camposDeDirecao = {
     .describe(
       'O personagem age DURANTE a fala, na palavra exata: [{ "quem": "bia", "em": "celular", "acao": "pegar-celular" }, { "quem": "lu", "em": "sério", "pose": "bracos-cruzados", "expressao": "brava" }]. A troca é suave (uns 9 quadros)',
     ),
-  camera: z.enum(PLANOS).optional().describe('O plano desta fala: "aberto" (todos), "medio" (perto de quem fala) ou "close" (o rosto). Sem isso, a câmera escolhe sozinha'),
+  camera: z.preprocess(planoDoRoteiro, z.enum(PLANOS)).optional().describe('O plano desta fala: "aberto" (todos), "medio" (perto de quem fala) ou "close" (o rosto). Sem isso, a câmera escolhe sozinha'),
   foco: z.string().optional().describe("Em quem a câmera fica no medio e no close (sem isso: quem fala)"),
 };
 

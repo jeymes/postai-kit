@@ -30,6 +30,16 @@ export const VozDoFinal: React.FC<{ narracao?: { audio: string; duracaoSeg: numb
   );
 };
 
+/** Mistura a cor do canal (35%) com o amarelo claro da luz: o feixe e as partículas combinam com a frase */
+const corDaLuz = (cor: string) => {
+  const m = /^#([0-9a-f]{6})/i.exec(cor);
+  if (!m) return "#FFF3C4";
+  const n = parseInt(m[1], 16);
+  const base = [255, 243, 196];
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return "#" + base.map((b, i) => Math.round(b * 0.65 + c[i] * 0.35).toString(16).padStart(2, "0")).join("");
+};
+
 export const FraseNaLuz: React.FC<{
   frase: string;
   linha?: string;
@@ -49,6 +59,7 @@ export const FraseNaLuz: React.FC<{
   cor = cores.destaque,
 }) => {
   const DOURADO = cor;
+  const luz = corDaLuz(cor);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   // O feixe acende rápido e a frase entra logo (23/11/2026: o feixe ficava ~0,6 s
@@ -63,8 +74,8 @@ export const FraseNaLuz: React.FC<{
       <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
         <defs>
           <linearGradient id="feixe" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFF3C4" stopOpacity={0.55 * feixe} />
-            <stop offset="1" stopColor="#FFF3C4" stopOpacity={0} />
+            <stop offset="0" stopColor={luz} stopOpacity={0.55 * feixe} />
+            <stop offset="1" stopColor={luz} stopOpacity={0} />
           </linearGradient>
         </defs>
         <polygon points="470,0 610,0 900,1920 180,1920" fill="url(#feixe)" />
@@ -74,7 +85,7 @@ export const FraseNaLuz: React.FC<{
             cx={330 + ((i * 97) % 420)}
             cy={(i * 173 + frame * (1.2 + (i % 3) * 0.4)) % 1920}
             r={3 + (i % 3)}
-            fill="#FFF3C4"
+            fill={luz}
             opacity={0.25 * feixe}
           />
         ))}

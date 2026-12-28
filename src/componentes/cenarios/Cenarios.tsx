@@ -184,9 +184,14 @@ export const Sala: React.FC = () => (
   <svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
     <rect width={1080} height={1920} fill="#E8DCCB" />
     <rect x={0} y={1180} width={1080} height={310} fill="#DCCDB7" />
-    <rect x={140} y={560} width={300} height={220} rx={10} fill="#9CC3B4" stroke={TRACO} strokeWidth={8} />
-    <path d="M170 740 L250 640 L310 700 L360 650 L410 740 Z" fill="#6F9E8C" />
-    <rect x={700} y={520} width={300} height={380} rx={14} fill="#2E3A66" stroke={TRACO} strokeWidth={8} />
+    {/* Quadro: moldura escura, céu, sol e montanhas fortes (antes saía lavado e parecia imagem vazia) */}
+    <rect x={140} y={560} width={300} height={220} rx={10} fill="#5FA3C9" stroke={TRACO} strokeWidth={10} />
+    <circle cx={365} cy={620} r={26} fill="#F5C842" />
+    <path d="M150 770 L240 640 L310 710 L365 655 L430 770 Z" fill="#2F6B58" />
+    <path d="M150 770 L215 700 L270 770 Z" fill="#1F4E40" />
+    <rect x={700} y={520} width={300} height={380} rx={14} fill="#2E3A66" stroke={TRACO} strokeWidth={10} />
+    <line x1={850} y1={520} x2={850} y2={900} stroke={TRACO} strokeWidth={8} />
+    <line x1={700} y1={710} x2={1000} y2={710} stroke={TRACO} strokeWidth={8} />
     <circle cx={900} cy={600} r={32} fill="#F3EBC8" />
     <rect x={0} y={1490} width={1080} height={430} fill="#B98F6A" />
     <rect x={0} y={1478} width={1080} height={22} fill="#FFFFFF" stroke={TRACO} strokeWidth={6} />

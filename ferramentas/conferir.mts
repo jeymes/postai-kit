@@ -581,6 +581,7 @@ if (peca.molde === "Mundo3D") {
     vozes?: Record<string, unknown>;
     multidao?: unknown;
     cenas?: Cena3D[];
+    capa?: { estados?: Record<string, { pose?: string; expressao?: string }> };
     objetos?: Array<{ tipo: string; perto?: string; naMao?: boolean; cenas?: number[]; onde?: [number, number]; lado?: string; escala?: number }>;
     objetosProprios?: unknown[];
     lugaresProprios?: unknown[];
@@ -637,6 +638,12 @@ if (peca.molde === "Mundo3D") {
   const elenco3d = m.personagens ?? [];
   if (elenco3d.length > 4)
     erro("roteirista", `${elenco3d.length} personagens: o Mundo 3D aceita até 4 (${elenco3d.map((p) => p.id).join(", ")}); quem sobra vira "multidao" ou sai da história`);
+  // A pose da capa (capa.estados) também só aceita as poses de estados: era o que parava o render (26/12/2026)
+  for (const [quem, e] of Object.entries(m.capa?.estados ?? {})) {
+    if (e?.pose && !POSES_3D.includes(e.pose))
+      erro("roteirista", `capa.estados.${quem}.pose "${e.pose}" não existe (vale só ${POSES_3D.join(", ")}; o resto é ação, em acoes)`);
+    if (e?.expressao && !expressaoDoRoteiro(e.expressao)) erro("roteirista", `capa.estados.${quem}: expressão "${e.expressao}" não existe (vale ${EXPRESSOES.join(", ")})`);
+  }
   cenas.forEach((c, i) => {
     for (const [quem, e] of Object.entries(c.estados ?? {}))
       if (e?.pose && !POSES_3D.includes(e.pose))

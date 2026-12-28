@@ -37,6 +37,8 @@ try {
   if (registro.linha) {
     registro.linha.tema = cortar(registro.linha.tema, 200);
     registro.linha.formato = cortar(registro.linha.formato, 60);
+    // Sem a data, o Postaí recusava ("Preencha: Data"): vale a de hoje, em Brasília (16/12/2026)
+    if (!registro.linha.data) registro.linha.data = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
     if (roteiro && !registro.linha.cenarios) registro.linha.cenarios = cenariosDo(roteiro);
   }
   if (typeof registro.proximo === "string" && registro.proximo.length > 4000) {

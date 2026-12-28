@@ -46,6 +46,19 @@ export type Acao = (typeof ACOES)[number];
 export const PLANOS = ["aberto", "medio", "close"] as const;
 export type Plano = (typeof PLANOS)[number];
 
+const PLANOS_PARECIDOS: Record<string, Plano> = {
+  aberta: "aberto", "plano-aberto": "aberto", geral: "aberto", amplo: "aberto", ampla: "aberto",
+  media: "medio", "médio": "medio", "média": "medio", "plano-medio": "medio",
+  "close-up": "close", closeup: "close", "primeiro-plano": "close", perto: "close", "plano-close": "close",
+};
+
+/** O plano do roteiro como o kit conhece ("aberta" → "aberto"); o valor igual se não há parecido */
+export function planoDoRoteiro(valor: unknown): unknown {
+  if (typeof valor !== "string") return valor;
+  const k = valor.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  return (PLANOS as readonly string[]).includes(k) ? k : (PLANOS_PARECIDOS[k] ?? valor);
+}
+
 /** As mãos ocupadas em cada pose (para o objeto de apoio não ir parar no rosto nem na cintura) */
 export const MAOS_OCUPADAS: Partial<Record<string, Array<"esq" | "dir">>> = {
   cintura: ["dir"],

@@ -620,23 +620,45 @@ const Meteoros: React.FC<{ ev: EventoNoTempo; quadro: number; camera: THREE.Pers
   );
 };
 
-const Estrelas: React.FC<{ forca: number; camera: THREE.PerspectiveCamera }> = ({ forca, camera }) => {
-  const geometria = useMemo(() => {
+const Estrelas: React.FC<{ forca: number; camera: THREE.PerspectiveCamera; quadro: number }> = ({ forca, camera, quadro }) => {
+  // 3 grupos de estrelas redondas (macias), de tamanhos diferentes; cada grupo pisca em um ritmo
+  const grupos = useMemo(() => {
     const r = sorteio(4242);
-    const pos: number[] = [];
-    for (let k = 0; k < 400; k++) {
-      const ang = r() * Math.PI * 2;
-      const alto = 0.06 + r() * 0.94;
-      const h = Math.sqrt(1 - alto * alto);
-      pos.push(Math.cos(ang) * h * 280, alto * 280, Math.sin(ang) * h * 280);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    return g;
+    return [0, 1, 2].map((g) => {
+      const pos: number[] = [];
+      for (let k = 0; k < (g === 0 ? 260 : 90); k++) {
+        const ang = r() * Math.PI * 2;
+        const alto = 0.06 + r() * 0.94;
+        const h = Math.sqrt(1 - alto * alto);
+        pos.push(Math.cos(ang) * h * 280, alto * 280, Math.sin(ang) * h * 280);
+      }
+      const geometria = new THREE.BufferGeometry();
+      geometria.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      const material = new THREE.PointsMaterial({
+        color: g === 2 ? "#FFF1C9" : "#FFFFFF",
+        map: texturaMacia(),
+        size: [9, 13, 18][g],
+        sizeAttenuation: false,
+        fog: false,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      return { geometria, material };
+    });
   }, []);
-  const material = useMemo(() => new THREE.PointsMaterial({ color: "#FFFFFF", size: 4, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }), []);
-  material.opacity = Math.min(1, forca);
-  return <points geometry={geometria} material={material} position={[camera.position.x, 0, camera.position.z]} renderOrder={1} frustumCulled={false} />;
+  grupos.forEach((g, i) => {
+    // o grupo 0 fica firme (só um leve brilho); os outros piscam devagar, cada um no seu ritmo
+    const pisca = i === 0 ? 0.9 + 0.1 * Math.sin(quadro * 0.05) : 0.7 + 0.3 * Math.sin(quadro * (0.11 + i * 0.07) + i * 2);
+    g.material.opacity = Math.min(1, forca) * pisca;
+  });
+  return (
+    <group position={[camera.position.x, 0, camera.position.z]}>
+      {grupos.map((g, i) => (
+        <points key={i} geometry={g.geometria} material={g.material} renderOrder={1} frustumCulled={false} />
+      ))}
+    </group>
+  );
 };
 
 // ---------- Tudo junto ----------
@@ -698,7 +720,7 @@ export const Eventos3D: React.FC<{
       })}
       <Agua altura={clima.agua} interior={interior} escuro={clima.escuro} quadro={quadro} />
       {!interior && clima.arco > 0.01 && <ArcoIris forca={clima.arco} camera={camera} />}
-      {!interior && clima.estrelas > 0.01 && <Estrelas forca={clima.estrelas} camera={camera} />}
+      {!interior && clima.estrelas > 0.01 && <Estrelas forca={clima.estrelas} camera={camera} quadro={quadro} />}
     </group>
   );
 };

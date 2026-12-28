@@ -58,8 +58,8 @@ type Foto = {
 };
 
 const args = process.argv.slice(2);
-// --help: o uso (antes dava "Item inválido: --help")
-if (args.includes("--help") || args.includes("-h")) {
+// --help e --ajuda: o uso (antes dava "Item inválido: --help" e "Item inválido: --ajuda")
+if (args.includes("--help") || args.includes("--ajuda") || args.includes("-h")) {
   const fonte = readFileSync(new URL(import.meta.url), "utf8");
   console.log(
     fonte
@@ -118,13 +118,22 @@ const itens = args.map((a) => {
         : [];
       if (outras.length)
         throw new Error(`Item inválido: ${a}. As opções de "${arquivo}" estão em --pasta ${outras[0]}: rode npm run buscar-fotos -- --pasta ${outras[0]} ${a}`);
-      throw new Error(`Item inválido: ${a}. Não há opções guardadas de "${arquivo}": rode antes com --candidatos ${arquivo}="termo em inglês", ou escreva ${arquivo}="termo"#${soEscolha[2]}`);
+      // Sem opções guardadas (28/12/2026: "psi#4", "mosaico#2" paravam o vídeo): em vez de recusar,
+      // busca pelo próprio nome do arquivo (sem número, _ e - viram espaço) e avisa
+      const termoDoNome = arquivo.replace(/[_-]+/g, " ").replace(/\d+$/, "").trim();
+      if (!termoDoNome) throw new Error(`Item inválido: ${a}. Não há opções guardadas de "${arquivo}": escreva ${arquivo}="termo em inglês"#${soEscolha[2]}`);
+      console.log(`(não havia opções guardadas de "${arquivo}": busco por "${termoDoNome}"; para outro termo escreva ${arquivo}="termo em inglês"#${soEscolha[2]})`);
+      return { arquivo, termo: termoDoNome, escolha: Number(soEscolha[2]) };
     }
     const { termo } = JSON.parse(readFileSync(guardadas, "utf8")) as { termo: string };
     return { arquivo, termo, escolha: Number(soEscolha[2]) };
   }
   const m = a.match(/^([\p{L}\p{N}_-]+)=(.+?)(?:#(\d+))?$/u);
-  if (!m) throw new Error(`Item inválido: ${a} (use arquivo="termo"#n, ou arquivo#n depois do --candidatos)`);
+  if (!m) {
+    // Diz o comando pronto para copiar (a agente só trocava o termo): nome limpo + termo em inglês
+    const nomeLimpo = a.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || "foto";
+    throw new Error(`Item inválido: ${a}. Escreva assim: npm run buscar-fotos -- ${nomeLimpo}="termo em inglês"#1 (ou ${nomeLimpo}#1 depois do --candidatos)`);
+  }
   // Aceita acento no nome, mas grava sem ele (poços → pocos.jpg): nome com acento
   // dava problema em link, no R2 e no pacote da refação
   const arquivo = m[1].normalize("NFD").replace(/\p{M}/gu, "");
@@ -810,7 +819,7 @@ async function baixar(foto: Foto, saida: string, pequena = false) {
         : "scale=1080:-2";
   // No mesmo comando sai uma amostra pequena (no stdout) para achar borda lisa de
   // acervo (margem cinza, branca ou preta e a faixa da legenda do museu, 26/11/2026)
-  const r = spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", escala, "-q:v", "3", saida, ...AMOSTRA_NO_STDOUT], {
+  const r = spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", escala, "-frames:v", "1", "-q:v", "3", saida, ...AMOSTRA_NO_STDOUT], {
     stdio: ["ignore", "pipe", "inherit"],
     maxBuffer: 64 * 1024 * 1024,
     shell: process.platform === "win32",
@@ -822,13 +831,13 @@ async function baixar(foto: Foto, saida: string, pequena = false) {
   // Com borda: converte de novo do original, cortando antes de escalar (a imagem fica nítida)
   const recorte = r.stdout?.length ? acharBordasNosPixels(new Uint8Array(r.stdout)) : null;
   if (recorte) {
-    const cortada = spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", filtroDoRecorte(recorte) + escala, "-q:v", "3", saida], {
+    const cortada = spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", filtroDoRecorte(recorte) + escala, "-frames:v", "1", "-q:v", "3", saida], {
       stdio: "inherit",
       shell: process.platform === "win32",
     });
     if (cortada.status === 0) console.log(`  (${basename(saida)}: ${descreverRecorte(recorte)})`);
     else
-      spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", escala, "-q:v", "3", saida], {
+      spawnSync("npx", ["remotion", "ffmpeg", "-y", "-loglevel", "error", "-i", bruto, "-vf", escala, "-frames:v", "1", "-q:v", "3", saida], {
         stdio: "inherit",
         shell: process.platform === "win32",
       });

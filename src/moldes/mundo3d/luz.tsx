@@ -44,7 +44,8 @@ const FRAGMENTO_DO_FEIXE = /* glsl */ `
   void main() {
     float t = abs(vLado / max(vMeia, 0.0001));
     float lados = 1.0 - smoothstep(0.45, 1.0, t);
-    float a = forca * mix(0.12, 0.85, vUv.y) * lados;
+    // O pé do feixe também aparece (antes só o alto se via); a força acima de 1 deixa mais intenso
+    float a = min(1.0, forca * mix(0.22, 0.85, vUv.y) * lados);
     vec3 cor = mix(vec3(1.0, 0.898, 0.541), vec3(1.0, 0.965, 0.812), vUv.y);
     gl_FragColor = vec4(cor * a, 1.0);
   }

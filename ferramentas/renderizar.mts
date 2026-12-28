@@ -39,7 +39,21 @@ if (!caminho) {
   process.exit(1);
 }
 
-const peca = JSON.parse(readFileSync(caminho, "utf8"));
+// JSON com vírgula sobrando, aspas faltando ou comentário dá um erro seco do Node; diz qual arquivo
+// é e onde olhar, para a agente consertar em vez de refazer o roteiro inteiro
+function lerPeca(arquivo: string) {
+  const texto = readFileSync(arquivo, "utf8");
+  try {
+    return JSON.parse(texto);
+  } catch (erro) {
+    const motivo = erro instanceof Error ? erro.message : String(erro);
+    const posicao = Number(/position (\d+)/.exec(motivo)?.[1]);
+    const trecho = Number.isFinite(posicao) ? ` Perto de: ${JSON.stringify(texto.slice(Math.max(0, posicao - 40), posicao + 20))}.` : "";
+    console.error(`O arquivo ${arquivo} não é um JSON válido (${motivo}).${trecho} Confira vírgula sobrando no fim de uma lista ou objeto, aspas duplas nos nomes dos campos e texto sem comentário; depois rode de novo.`);
+    process.exit(1);
+  }
+}
+const peca = lerPeca(caminho);
 const { molde, capa, post, ...props } = peca;
 
 // Como o vídeo termina: sem vinheta, na chamada; "luz" = só a frase na luz (com o
