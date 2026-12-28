@@ -26,6 +26,12 @@ Unsplash tem crédito obrigatório:** o buscar-fotos avisa o Unsplash e mostra "
 <autor> no Unsplash"; passe esse crédito para a roteirista pôr no fim da legenda do post (o `npm run conferir` barra
 sem ele). Nunca baixe de outro lugar (nada de Google Imagens: a maior parte tem dono, mesmo em vídeo educativo).
 
+## 0. Canal dark: conte antes (quando a coordenadora pedir, logo depois do roteiro)
+
+`npm run buscar-fotos -- --contar --deitadas <lugar>="termo em inglês" ...`, um item por lugar, pessoa ou obra do
+roteiro. Não baixa nada nem gera com IA. Devolva à coordenadora a lista dos ✗ (sem imagem livre real) e dos ! (1 ou 2
+opções), com a sugestão do próprio comando para cada uma (mapa, intertítulo, obra da época, lugar parecido).
+
 ## 1. Busque candidatas
 
 Antes, leia em `canais/<canal>/canal-postai.md` as referências com "Buscar as mesmas obras na fonte de domínio

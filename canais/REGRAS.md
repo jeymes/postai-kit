@@ -44,7 +44,7 @@ Sem a linha QUEM CONTA, siga o jeito do estilo: o Conversa (2D) com personagens,
 
 ## Conferência automática
 
-`npm run conferir -- conteudo/<arquivo>.json` confere as regras com número desta página (tamanhos, CTAs, @, movimento, capa e post) e diz quem corrige cada erro. Rode antes de renderizar.
+`npm run conferir -- conteudo/<arquivo>.json` confere as regras com número desta página (tamanhos, CTAs, @, movimento, capa e post) e diz quem corrige cada erro. Rode antes de renderizar. Desde 28/12/2026 ele (e também a prévia e o render, sozinhos, em menos de 1 segundo) confere o roteiro inteiro contra o molde: pose, plano, ação, tamanho de texto e campo faltando aparecem todos de uma vez, como `formato: campo: veio X; vale só …`. Corrija todos juntos antes de rodar de novo.
 
 ## Nunca
 

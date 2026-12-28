@@ -10,6 +10,7 @@
 // Uso: npm run conferir -- conteudo/<arquivo>.json
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
+import { validarRoteiro } from "./validar-roteiro.mts";
 import {
   CONVERSA,
   duracaoDoMolde,
@@ -83,6 +84,13 @@ const erros: string[] = [];
 const avisos: string[] = [];
 const erro = (quem: string, texto: string) => erros.push(`${quem}: ${texto}`);
 const aviso = (quem: string, texto: string) => avisos.push(`${quem}: ${texto}`);
+// O schema do molde (o mesmo do Remotion), campo por campo: pose, ação, plano, tamanho de texto e
+// campo faltando em QUALQUER lugar do roteiro, não só nos que este arquivo confere à mão (28/12/2026)
+{
+  const { molde: _molde, capa: _capa, post: _post, ...doMolde } = peca as Record<string, unknown>;
+  const doSchema = await validarRoteiro(String(peca.molde ?? ""), doMolde);
+  for (const problema of doSchema ?? []) erro(peca.molde === "Documentario" ? "roteirista-narrado" : "roteirista", `formato: ${problema}`);
+}
 // Ilustração da fala (27/11/2026): a palavra de cada item tem de estar na fala
 const conferirIlustracoes = (lista: ReadonlyArray<{ fala?: string; ilustra?: unknown }>) =>
   lista.forEach((c, i) => {

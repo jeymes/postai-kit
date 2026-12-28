@@ -28,6 +28,7 @@ import { avisoDeDuracao, corteDaDuracao, minutosDoCanal } from "./duracao-do-can
 import { fonte3dDesatualizada, prepararFonte3d } from "./fonte-3d.mts";
 import { quadrosQuebrados } from "./quadros-quebrados.mts";
 import { tirarImagens, type Imagem } from "./varias-imagens.mts";
+import { mensagemDosProblemas, validarRoteiro } from "./validar-roteiro.mts";
 
 const MOLDES = [...MOLDES_DE_VIDEO, "Carrossel"];
 
@@ -653,6 +654,15 @@ if (args.includes("--capa") && molde === "Documentario") {
   rmSync(arquivoDeProps, { force: true });
   console.log(`Capa pronta: ${destinoDaCapa} (abra e confira; o vídeo não foi renderizado)`);
   process.exit(0);
+}
+
+// O roteiro contra o schema do molde ANTES de o Remotion empacotar o projeto (28/12/2026):
+// todos os campos errados de uma vez, em menos de 1 segundo (ferramentas/validar-roteiro.mts)
+const problemas = await validarRoteiro(molde, props);
+if (problemas?.length) {
+  rmSync(arquivoDeProps, { force: true });
+  console.error(mensagemDosProblemas(molde, problemas));
+  process.exit(1);
 }
 
 if (molde === "Carrossel") {

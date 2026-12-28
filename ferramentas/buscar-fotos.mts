@@ -26,6 +26,10 @@
 //   principal com IA, deitado, o rosto no lado pedido; o termo é a descrição em inglês, sem nome; fora do banco),
 //   --fonte pixabay (fotos e ilustrações modernas do Pixabay, uso comercial sem crédito; passa pelo
 //   Postaí, que tem a chave: precisa do passe da rotina ou da POSTAI_CHAVE)
+//   --contar (Canal dark, 28/12/2026): só CONTA quantas imagens livres reais cada item tem no banco e em todos os
+//   acervos, sem baixar nem gerar com IA. Rode logo depois do roteiro, antes de narrar, com um item por lugar,
+//   pessoa ou obra: o que vier com 0 vira mapa, intertítulo ou outro lugar ANTES de gastar voz e imagens.
+//   Ex.: npm run buscar-fotos -- --contar --deitadas st_kilda="St Kilda island" broch="Mousa broch Shetland"
 // As opções de cada item ficam em _candidatos/<item>.json: a escolha (#n) pega exatamente a que
 // foi vista, sem buscar de novo. Limite do Openverse sem chave: 20 buscas por minuto, 200 por dia.
 import { spawnSync } from "node:child_process";
@@ -93,6 +97,7 @@ const rostoDaCapa = opcao("rosto") === "esquerda" ? "esquerda" : "direita";
 const fontePedida = opcao("fonte");
 const fonte = paraCapa ? "ia" : fontePedida;
 const candidatos = flag("candidatos");
+const contar = flag("contar");
 const deitadas = flag("deitadas") || paraCapa;
 // Estas opções saem de args antes de os itens serem lidos (senão "--sem-banco" vira "item inválido")
 const semBanco = flag("sem-banco");
@@ -143,7 +148,7 @@ const itens = args.map((a) => {
 
 const destino = join("public", pasta);
 const pastaCandidatos = join(destino, "_candidatos");
-mkdirSync(candidatos ? pastaCandidatos : destino, { recursive: true });
+if (!contar) mkdirSync(candidatos ? pastaCandidatos : destino, { recursive: true });
 
 const AGENTE = "postai-estudio/1.0 (https://github.com/jeymes/postai-kit)";
 
@@ -843,6 +848,35 @@ async function baixar(foto: Foto, saida: string, pequena = false) {
       });
   }
   rmSync(bruto, { force: true });
+}
+
+// --contar: quantas imagens livres REAIS cada item tem (banco + todos os acervos), sem baixar
+// e sem IA. Sai sempre com 0: é um relatório para a equipe decidir, não uma falha do kit
+if (contar) {
+  const semFoto: string[] = [];
+  const poucas: string[] = [];
+  for (const item of itens) {
+    const doBanco = usarBanco ? await buscarNoBanco(item.termo).catch(() => [] as Foto[]) : [];
+    const reais = doBanco.filter((f) => f.source !== "banco-ia");
+    const dosAcervos = reais.length >= 4 ? [] : await buscarNosMuseus(item.termo).catch(() => [] as Foto[]);
+    const total = new Set([...reais, ...dosAcervos].map((f) => f.foreign_landing_url)).size;
+    const marca = total === 0 ? "✗" : total < 3 ? "!" : "✓";
+    const quantas = total === 0 ? "nenhuma imagem livre real" : total === 1 ? "1 imagem livre real" : `${total >= 10 ? "10 ou mais" : total} imagens livres reais`;
+    console.log(`${marca} ${item.arquivo}: ${quantas} para "${item.termo}"`);
+    if (total === 0) semFoto.push(item.arquivo);
+    else if (total < 3) poucas.push(item.arquivo);
+    await espera(300);
+  }
+  console.log("");
+  if (!semFoto.length && !poucas.length) console.log(`Todos os ${itens.length} itens têm imagem livre real: pode seguir.`);
+  else {
+    if (semFoto.length)
+      console.log(`SEM imagem livre real (${semFoto.length} de ${itens.length}): ${semFoto.join(", ")}. Antes de narrar, troque essas cenas por mapa ("rota" ou insert "mapa"), intertítulo, uma obra de museu da mesma época ou um lugar parecido que tenha foto; ou tente um termo mais geral em inglês (o lugar, o objeto, a época, sem nome raro).`);
+    if (poucas.length) console.log(`Poucas opções (1 ou 2): ${poucas.join(", ")}. Dá, mas a mesma imagem pode repetir: alterne com detalhe (zoom) ou mapa.`);
+    if (semFoto.length * 3 >= itens.length)
+      console.log("Um terço ou mais sem imagem: se o canal não aceita imagem de IA, troque o tema hoje (pegue outro da pauta) em vez de gastar a voz e parar no fim.");
+  }
+  process.exit(0);
 }
 
 const creditos: { arquivo: string; foto: Foto }[] = [];

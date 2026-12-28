@@ -39,6 +39,12 @@ Conte o andamento de cada agente como sempre (`npm run andamento`). Antes de cad
 1. **roteirista-narrado:** escrever o vídeo de hoje. Ela responde com o caminho do arquivo e o resumo.
 2. **checadora:** conferir (ela começa pelo `npm run conferir`, que confere a forma por código, e cuida dos fatos).
    Se vier CORRIGIR, volte para a roteirista com a lista (no máximo 3 voltas). Só siga com APROVADO.
+   **Antes de narrar, conte as imagens** (28/12/2026: vídeos pararam no fim, depois de roteiro e voz prontos, por
+   não haver foto livre de St Kilda, Edimburgo, Valcamonica): a pesquisadora-de-imagens roda
+   `npm run buscar-fotos -- --contar --deitadas <lugar>="termo em inglês" ...` com um item por lugar, pessoa ou obra
+   do roteiro (uns 10 a 15 s, não baixa nada nem gasta IA). O que vier com ✗ volta para a roteirista agora: a cena
+   vira mapa (`rota` ou insert `mapa`), intertítulo, obra de museu da mesma época ou um lugar parecido com foto. Se um
+   terço ou mais vier ✗ e o canal não aceita imagem de IA, troque o tema de hoje pela pauta em vez de narrar.
 3. **Ao mesmo tempo** (a narração não depende das imagens; assim o vídeo sai uns 10 minutos antes):
    - **producao:** comece a narrar (`npm run narrar`) **em segundo plano** (ver `producao.md`: o vídeo longo passa
      dos 10 minutos que um comando pode durar);
