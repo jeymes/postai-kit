@@ -14,7 +14,7 @@
 // No canal de carrosséis (.postai-canal = carrossel, 24/11/2026), a pauta é a
 // dos próximos carrosséis e as mensagens falam de carrossel.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resumirDesempenho, type VideoDaRetencao } from "./desempenho.ts";
+import { resumirComeco, resumirDesempenho, type VideoDaRetencao } from "./desempenho.ts";
 import { exigirChave, ferramenta } from "./postai.ts";
 
 exigirChave();
@@ -25,6 +25,41 @@ const carrossel = canal === "carrossel";
 
 function json(resposta: unknown) {
   return JSON.parse(typeof resposta === "string" ? resposta : JSON.stringify(resposta));
+}
+
+// Os números das redes do canal (28/12/2026): os últimos vídeos do YouTube (com o
+// começo de cada um) e, na Animação, os do Instagram. Se falhar, segue sem.
+async function contasDaRotina() {
+  try {
+    const rotina = json(await ferramenta("ver_rotina", { tipo: canal === "dark" ? "dark" : "animacao" })) as { contas?: string[] };
+    return rotina.contas ?? [];
+  } catch {
+    return [];
+  }
+}
+async function videosDoYouTube(contas: string[]): Promise<VideoDaRetencao[]> {
+  try {
+    if (carrossel) return [];
+    const contaId = contas.find((c) => c.startsWith("youtube"));
+    const resposta = json(await ferramenta("ver_retencao", { ultimos: 10, ...(contaId ? { contaId } : {}) })) as { videos?: VideoDaRetencao[] };
+    return resposta.videos ?? [];
+  } catch {
+    return [];
+  }
+}
+async function videosDoInstagram(contas: string[]): Promise<VideoDaRetencao[]> {
+  try {
+    // O Canal dark (vídeo longo) não vai para o Instagram; o carrossel não é vídeo
+    if (carrossel || canal === "dark") return [];
+    const contaId = contas.find((c) => c.startsWith("instagram"));
+    const resposta = json(await ferramenta("ver_views_do_instagram", { ultimos: 10, ...(contaId ? { contaId } : {}) })) as {
+      videos?: Array<{ titulo: string | null; visualizacoes: number | null }>;
+    };
+    // Reels do Instagram são curtos: a duração entra só para o filtro do formato
+    return (resposta.videos ?? []).map((v) => ({ ...v, duracaoSeg: 60 }));
+  } catch {
+    return [];
+  }
 }
 
 const indice = args.indexOf("--propor");
@@ -65,25 +100,22 @@ if (!item) {
   } catch {
     // sem o nicho, a pauta sai só da bíblia do canal
   }
-  // O que já deu certo no canal (28/12/2026): os últimos vídeos do YouTube, do
-  // melhor para o pior, para a caçadora repetir o jeito dos que foram bem. Se
-  // falhar (sem YouTube, sem a permissão da retenção), segue sem.
+  // O que já deu certo no canal (28/12/2026): os últimos vídeos do YouTube (e do
+  // Instagram, na Animação), do melhor para o pior, para a caçadora repetir o
+  // jeito dos que foram bem. Se falhar (sem a rede, sem a permissão), segue sem.
   let desempenho = "";
-  try {
-    if (carrossel) throw new Error("o carrossel não vai para o YouTube");
-    const rotina = json(await ferramenta("ver_rotina", { tipo: canal === "dark" ? "dark" : "animacao" })) as { contas?: string[] };
-    const contaId = (rotina.contas ?? []).find((c) => c.startsWith("youtube"));
-    const resposta = json(await ferramenta("ver_retencao", { ultimos: 10, ...(contaId ? { contaId } : {}) })) as {
-      videos?: VideoDaRetencao[];
-    };
-    const texto = resumirDesempenho(resposta.videos ?? [], canal === "dark" ? "longo" : "curto");
-    if (texto) {
-      mkdirSync(pasta, { recursive: true });
-      writeFileSync(`${pasta}/desempenho.md`, texto);
-      desempenho = ` Antes, a cacadora-de-temas lê ${pasta}/desempenho.md (os últimos vídeos do canal, do que foi melhor para o pior) e segue o jeito dos que foram bem.`;
-    }
-  } catch {
-    // sem o desempenho, a caçadora segue só pela pesquisa
+  const contas = await contasDaRotina();
+  const formato = canal === "dark" ? "longo" : "curto";
+  const texto = [
+    resumirDesempenho(await videosDoYouTube(contas), formato),
+    resumirDesempenho(await videosDoInstagram(contas), "curto", "Instagram"),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  if (texto) {
+    mkdirSync(pasta, { recursive: true });
+    writeFileSync(`${pasta}/desempenho.md`, texto);
+    desempenho = ` Antes, a cacadora-de-temas lê ${pasta}/desempenho.md (os últimos vídeos do canal, do que foi melhor para o pior) e segue o jeito dos que foram bem.`;
   }
   const tipo = carrossel ? "carrossel" : canal === "dark" ? "Canal dark (vídeo longo)" : "Animação (vídeo curto)";
   const reserva = carrossel
@@ -114,8 +146,10 @@ if (carrossel) {
   console.log(`CARROSSEL DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
   process.exit(0);
 }
+// O começo dos últimos vídeos (o que prendeu e o que perdeu gente), para o gancho de hoje
+const comeco = resumirComeco(await videosDoYouTube(await contasDaRotina()), canal === "dark" ? "longo" : "curto");
 writeFileSync(
   `${pasta}/pauta-de-hoje.md`,
-  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este vídeo: o título pode melhorar, mas o assunto é este.\n`,
+  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este vídeo: o título pode melhorar, mas o assunto é este.\n${comeco ? `\n${comeco}` : ""}`,
 );
 console.log(`VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);

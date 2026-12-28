@@ -74,3 +74,44 @@ test("avisa quando o YouTube quase não mostra nenhum", () => {
   assert.match(texto, /- FOI BEM: Vídeo 0/);
   assert.match(texto, /- FOI FRACO: Vídeo 4.*quase não mostrou/);
 });
+
+test("começo: os que prenderam e os que perderam gente, sem números", async () => {
+  const { resumirComeco } = await import("./desempenho.ts");
+  const v = (titulo: string, perda: number, fala: string) => ({
+    titulo,
+    duracaoSeg: 540,
+    visualizacoes: 100,
+    saiuNoGancho: `${perda}% nos 30 s iniciais`,
+    falaDoGancho: [fala],
+  });
+  const texto = resumirComeco(
+    [
+      v("Diná", 20, "Ninguém conta o que aconteceu depois."),
+      v("Lia", 45, "Olá, hoje vamos falar de Lia."),
+      v("Enoque", 30, "Ele andou com Deus e sumiu."),
+      { ...v("Curto", 10, "x"), duracaoSeg: 60 },
+    ],
+    "longo",
+  );
+  assert.ok(
+    texto.includes("Diná") && texto.indexOf("Diná") < texto.indexOf("PERDERAM"),
+  );
+  assert.ok(!texto.includes("Curto"));
+  assert.ok(texto.indexOf("Lia") > texto.indexOf("PERDERAM"));
+  assert.ok(!/\d+%/.test(texto));
+  assert.equal(resumirComeco([v("A", 1, "a"), v("B", 2, "b")], "longo"), "");
+});
+
+test("desempenho do Instagram: o nome da rede no título", () => {
+  const texto = resumirDesempenho(
+    [
+      { titulo: "A", duracaoSeg: 60, visualizacoes: 900 },
+      { titulo: "B", duracaoSeg: 60, visualizacoes: 300 },
+      { titulo: "C", duracaoSeg: 60, visualizacoes: 50 },
+    ],
+    "curto",
+    "Instagram",
+  );
+  assert.ok(texto.includes("do Instagram"));
+  assert.ok(texto.indexOf("FOI BEM: A") !== -1);
+});

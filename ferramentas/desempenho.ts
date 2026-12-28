@@ -10,6 +10,10 @@ export type VideoDaRetencao = {
   duracaoSeg: number | null;
   visualizacoes: number | null;
   comparadoAParecidos?: string;
+  // "35% nos 30 s iniciais" (ver_retencao)
+  saiuNoGancho?: string;
+  // O que estava sendo falado no gancho (vídeos feitos pela equipe)
+  falaDoGancho?: string[];
 };
 
 // Mais de 3 minutos é vídeo longo (o do Canal dark); até 3, curto (Shorts)
@@ -18,6 +22,7 @@ const LIMITE_DO_CURTO = 180;
 export function resumirDesempenho(
   videos: VideoDaRetencao[],
   formato: "longo" | "curto",
+  rede: "YouTube" | "Instagram" = "YouTube",
 ): string {
   const doFormato = videos.filter(
     (
@@ -62,19 +67,69 @@ export function resumirDesempenho(
     return `- ${rotulo}: ${v.titulo}${extra.length ? ` (${extra.join("; ")})` : ""}`;
   });
   return [
-    `# O que já deu certo neste canal (os últimos vídeos ${formato === "longo" ? "longos" : "curtos"} do YouTube, do melhor para o pior)`,
+    `# O que já deu certo neste canal (os últimos vídeos ${formato === "longo" ? "longos" : "curtos"} do ${rede}, do melhor para o pior)`,
     "",
     "Comparação do canal com ele mesmo, pelas views e pela retenção (os números ficam fora, regra do dono).",
     "",
     ...(mediana < 10
       ? [
-          "ATENÇÃO: quase todos estes vídeos estão sendo pouco mostrados pelo YouTube. Não repita o jeito de agora: mude o tipo de história, o ângulo e a promessa do título, dentro do tema do canal.",
+          `ATENÇÃO: quase todos estes vídeos estão sendo pouco mostrados pelo ${rede}. Não repita o jeito de agora: mude o tipo de história, o ângulo e a promessa do título, dentro do tema do canal.`,
           "",
         ]
       : []),
     ...linhas,
     "",
     "Como usar: ache o que os FOI BEM têm em comum (o tipo de história, o ângulo, a promessa e a pergunta do título, o personagem pouco contado ou famoso) e o que os FOI FRACO têm em comum. As 5 ideias novas seguem o jeito dos que foram bem e fogem do jeito dos fracos. Nunca repita o tema de um vídeo que já saiu.",
+    "",
+  ].join("\n");
+}
+
+// O começo dos vídeos (28/12/2026): os vídeos longos perdiam de 25% a 45% do
+// público nos 30 s iniciais. Todo dia, a roteirista recebe na pauta-de-hoje.md
+// os começos que mais prenderam e os que mais perderam gente (a fala do gancho
+// de cada um), para escrever o gancho de hoje no jeito dos que prenderam.
+// Sem números do YouTube: só a ordem.
+export function resumirComeco(
+  videos: VideoDaRetencao[],
+  formato: "longo" | "curto",
+): string {
+  const comFala = videos
+    .map((v) => ({
+      v,
+      perda: Number(
+        /^(\d+(?:[.,]\d+)?)%/
+          .exec(v.saiuNoGancho ?? "")?.[1]
+          ?.replace(",", "."),
+      ),
+      fala: (v.falaDoGancho ?? []).join(" ").replace(/\s+/g, " ").trim(),
+    }))
+    .filter(
+      (x) =>
+        !!x.v.titulo &&
+        typeof x.v.duracaoSeg === "number" &&
+        (formato === "longo"
+          ? x.v.duracaoSeg > LIMITE_DO_CURTO
+          : x.v.duracaoSeg <= LIMITE_DO_CURTO) &&
+        Number.isFinite(x.perda) &&
+        !!x.fala,
+    )
+    .sort((a, b) => a.perda - b.perda);
+  // Com menos de 3 começos não há comparação que preste
+  if (comFala.length < 3) return "";
+  const quantos = comFala.length >= 6 ? 2 : 1;
+  const linha = (x: (typeof comFala)[number]) =>
+    `- "${x.v.titulo}": começava com "${x.fala.slice(0, 300)}"`;
+  const segundos = formato === "longo" ? "30 s" : "3 s";
+  return [
+    `## O começo dos últimos vídeos (o que prendeu e o que perdeu gente nos ${segundos} iniciais, pelo YouTube)`,
+    "",
+    "PRENDERAM MAIS:",
+    ...comFala.slice(0, quantos).map(linha),
+    "",
+    "PERDERAM MAIS GENTE:",
+    ...comFala.slice(-quantos).reverse().map(linha),
+    "",
+    `Como usar: compare os dois grupos (promessa logo na primeira frase? pergunta? fato forte? rodeio ou apresentação antes do assunto?) e escreva o gancho de hoje no jeito dos que prenderam. Nos ${segundos} iniciais, nada de apresentar o canal nem de contexto antes do assunto.`,
     "",
   ].join("\n");
 }
