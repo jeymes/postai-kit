@@ -115,3 +115,20 @@ test("desempenho do Instagram: o nome da rede no título", () => {
   assert.ok(texto.includes("do Instagram"));
   assert.ok(texto.indexOf("FOI BEM: A") !== -1);
 });
+
+test("campeões: só os do formato, com o começo, sem números", async () => {
+  const { resumirCampeoes } = await import("./desempenho.ts");
+  const campeoes = [
+    {
+      titulo: "Lúcifer: o que a Bíblia diz de verdade",
+      formato: "longo" as const,
+      comeco: ["Ele já foi o mais brilhante de todos."],
+    },
+    { titulo: "Um short", formato: "curto" as const },
+  ];
+  const texto = resumirCampeoes(campeoes, "longo", "caçadora");
+  assert.ok(texto.includes("Lúcifer") && texto.includes("Começava assim"));
+  assert.ok(!texto.includes("Um short"));
+  assert.ok(texto.includes("IRMÃO DE CAMPEÃO"));
+  assert.equal(resumirCampeoes(campeoes.slice(1), "longo", "roteirista"), "");
+});

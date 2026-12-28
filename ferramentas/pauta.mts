@@ -14,7 +14,7 @@
 // No canal de carrosséis (.postai-canal = carrossel, 24/11/2026), a pauta é a
 // dos próximos carrosséis e as mensagens falam de carrossel.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resumirComeco, resumirDesempenho, type VideoDaRetencao } from "./desempenho.ts";
+import { resumirCampeoes, resumirComeco, resumirDesempenho, type Campeao, type VideoDaRetencao } from "./desempenho.ts";
 import { exigirChave, ferramenta } from "./postai.ts";
 
 exigirChave();
@@ -43,6 +43,16 @@ async function videosDoYouTube(contas: string[]): Promise<VideoDaRetencao[]> {
     const contaId = contas.find((c) => c.startsWith("youtube"));
     const resposta = json(await ferramenta("ver_retencao", { ultimos: 10, ...(contaId ? { contaId } : {}) })) as { videos?: VideoDaRetencao[] };
     return resposta.videos ?? [];
+  } catch {
+    return [];
+  }
+}
+async function campeoesDoYouTube(contas: string[]): Promise<Campeao[]> {
+  try {
+    if (carrossel) return [];
+    const contaId = contas.find((c) => c.startsWith("youtube"));
+    const resposta = json(await ferramenta("ver_campeoes", contaId ? { contaId } : {})) as { campeoes?: Campeao[] };
+    return resposta.campeoes ?? [];
   } catch {
     return [];
   }
@@ -80,7 +90,9 @@ if (indice !== -1) {
   process.exit(0);
 }
 
-const { item } = json(await ferramenta("pegar_da_pauta", {})) as { item: { titulo: string; resumo: string; porque?: string } | null };
+const { item } = json(await ferramenta("pegar_da_pauta", {})) as {
+  item: { titulo: string; resumo: string; porque?: string; jeito?: { videoId: string; titulo: string; texto: string } } | null;
+};
 if (!item) {
   // O que está em alta no nicho (aba Nicho do Postaí), para a roteirista propor
   // a partir do que funciona no YouTube. Se falhar, segue sem.
@@ -112,10 +124,17 @@ if (!item) {
   ]
     .filter(Boolean)
     .join("\n");
+  // Os campeões de todos os tempos: 2 das 5 ideias são irmãs deles
+  const campeoes = resumirCampeoes(await campeoesDoYouTube(contas), formato, "caçadora");
+  if (campeoes) {
+    mkdirSync(pasta, { recursive: true });
+    writeFileSync(`${pasta}/campeoes.md`, campeoes);
+    desempenho += ` Antes, a cacadora-de-temas lê ${pasta}/campeoes.md (os campeões do canal): 2 das 5 ideias são irmãs deles, com tema novo.`;
+  }
   if (texto) {
     mkdirSync(pasta, { recursive: true });
     writeFileSync(`${pasta}/desempenho.md`, texto);
-    desempenho = ` Antes, a cacadora-de-temas lê ${pasta}/desempenho.md (os últimos vídeos do canal, do que foi melhor para o pior) e segue o jeito dos que foram bem.`;
+    desempenho += ` Antes, a cacadora-de-temas lê ${pasta}/desempenho.md (os últimos vídeos do canal, do que foi melhor para o pior) e segue o jeito dos que foram bem.`;
   }
   const tipo = carrossel ? "carrossel" : canal === "dark" ? "Canal dark (vídeo longo)" : "Animação (vídeo curto)";
   const reserva = carrossel
@@ -146,10 +165,28 @@ if (carrossel) {
   console.log(`CARROSSEL DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
   process.exit(0);
 }
-// O começo dos últimos vídeos (o que prendeu e o que perdeu gente), para o gancho de hoje
-const comeco = resumirComeco(await videosDoYouTube(await contasDaRotina()), canal === "dark" ? "longo" : "curto");
+// O começo dos campeões e dos últimos vídeos (o que prendeu e o que perdeu gente), para o gancho de hoje
+const contasDeHoje = await contasDaRotina();
+const formatoDeHoje = canal === "dark" ? "longo" : "curto";
+const comeco = [
+  resumirCampeoes(await campeoesDoYouTube(contasDeHoje), formatoDeHoje, "roteirista"),
+  resumirComeco(await videosDoYouTube(contasDeHoje), formatoDeHoje),
+]
+  .filter(Boolean)
+  .join("\n");
+// Irmão de campeão ("Fazer outro assim" no Postaí): o tema ainda não existe, a equipe escolhe
+const irmao = item.porque?.startsWith("IRMÃO DE CAMPEÃO (o dono escolheu)") ?? false;
+const pedido = irmao
+  ? "Este é um IRMÃO DE CAMPEÃO: escolha primeiro um tema NOVO, nunca feito no canal (confira o Registro do episodios.md), do mesmo tipo e com a mesma promessa do campeão. O título é seu, no mesmo formato do campeão; o começo segue o jeito dele. Nunca refaça o tema do campeão."
+  : "Faça exatamente este vídeo: o título pode melhorar, mas o assunto é este.";
+// Vídeo salvo para engenharia reversa (aba Salvos): este vídeo sai no jeito daquele
+const jeito = item.jeito
+  ? `\n## O jeito deste vídeo (o dono salvou "${item.jeito.titulo}", https://www.youtube.com/watch?v=${item.jeito.videoId})\n\nSiga o mesmo tipo de gancho, a estrutura e a duração das partes, o ritmo, o jeito da narração, as imagens, o texto na tela, a música e a chamada, com uma história do canal. Nunca copie o título, o roteiro, as frases nem as imagens. Vale só para este vídeo.\n\n${item.jeito.texto}\n`
+  : "";
 writeFileSync(
   `${pasta}/pauta-de-hoje.md`,
-  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este vídeo: o título pode melhorar, mas o assunto é este.\n${comeco ? `\n${comeco}` : ""}`,
+  `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\n${pedido}\n${jeito}${comeco ? `\n${comeco}` : ""}`,
 );
-console.log(`VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
+console.log(
+  `VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md${irmao ? " (IRMÃO DE CAMPEÃO: a roteirista escolhe o tema novo; leia o arquivo inteiro)" : ""}${item.jeito ? " (com o jeito de um vídeo salvo: leia o arquivo inteiro)" : ""}.`,
+);

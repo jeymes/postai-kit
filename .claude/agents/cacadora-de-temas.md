@@ -22,9 +22,10 @@ Leia inteiros:
 - `canais/<canal>/episodios.md`: o Registro do que já saiu (nunca repita um tema nem um parecido) e o **Próximo** (o tipo do próximo vídeo e, na série, o próximo trecho).
 - `canais/<canal>/nicho.md`, se existir: o que o dono viu em alta no nicho e as ideias dele.
 - `canais/<canal>/desempenho.md`, se existir: os últimos vídeos do canal no YouTube, do que foi melhor para o pior (o kit escreve ao dar PAUTA VAZIA). **É a prova mais forte que você tem**: vale mais que o autocompletar e a concorrência.
+- `canais/<canal>/campeoes.md`, se existir: os **campeões** do canal, os vídeos que foram bem acima do resto, de todos os que já saíram (não só os últimos), com o começo de cada um.
 - `canais/GANCHOS.md`: como escrever o título com gancho.
 
-**O que o canal já provou** (com o `desempenho.md`): escreva para você mesma, em 2 linhas, o que os FOI BEM têm em comum e o que os FOI FRACO têm em comum (o tipo de história, o ângulo, a promessa do título, personagem famoso ou pouco contado). Exemplo: "foram bem as perguntas sobre o que aconteceu com alguém depois; foram fracas as histórias de rei sem ligação com o tema do canal". Toda ideia nova segue o jeito dos que foram bem. Se o arquivo disser ATENÇÃO (quase nada está sendo mostrado), o jeito de agora não funciona: mude o tipo de história e o ângulo, sempre dentro do tema do canal.
+**O que o canal já provou** (com o `campeoes.md` e o `desempenho.md`): escreva para você mesma, em 2 linhas, o que os FOI BEM têm em comum e o que os FOI FRACO têm em comum (o tipo de história, o ângulo, a promessa do título, personagem famoso ou pouco contado). Exemplo: "foram bem as perguntas sobre o que aconteceu com alguém depois; foram fracas as histórias de rei sem ligação com o tema do canal". Toda ideia nova segue o jeito dos que foram bem, e os campeões contam mais que os últimos vídeos. Se o arquivo disser ATENÇÃO (quase nada está sendo mostrado), o jeito de agora não funciona: mude o tipo de história e o ângulo, sempre dentro do tema do canal.
 
 Escreva para você mesma, em 3 linhas, o **filtro do nicho**:
 
@@ -47,6 +48,8 @@ Toda ideia passa por três perguntas, e se falhar em uma, sai:
 - A caça é para os outros tipos de vídeo do canal (dica, curiosidade, lista).
 - Siga a alternância de tipos do `episodios.md`.
 - As regras do passo 6 ("pelo menos 2 em alta" etc.) cedem à ordem da série.
+
+**Irmãos de campeão** (se o `campeoes.md` existir): para cada campeão, anote o tipo de assunto (ex.: "figura famosa e temida da Bíblia"), a promessa do título (ex.: "o que a Bíblia diz de verdade") e o jeito do começo. Das sementes do passo 2, pelo menos 2 saem daí: outros temas do mesmo tipo (ex.: depois de "Lúcifer: o que a Bíblia diz de verdade", "Satanás em Jó", "os anjos caídos de Gênesis 6"). O irmão passa pela mesma medição do YouTube que as outras ideias: irmão BATIDO também sai.
 
 ## 2. Sementes
 
@@ -125,6 +128,7 @@ Regras para fechar as 5:
 - **Variedade:** no máximo 2 do mesmo personagem ou assunto, e tipos de vídeo diferentes (o canal-postai.md diz quais). Na série, respeite a ordem do Registro.
 - Cada ideia passa pelo filtro do nicho e não repete o Registro.
 - **Pelo menos 3 no jeito dos que FOI BEM** do `desempenho.md` (se existir), e nenhuma no jeito dos FOI FRACO. Diga na resposta qual padrão você seguiu.
+- **2 irmãos de campeão** (se o `campeoes.md` existir), de campeões diferentes, e as outras 3 são temas novos pouco falados, como sempre. O irmão é **outro tema**: nunca o mesmo personagem e a mesma pergunta do campeão, nem nada do Registro. No `porque` dele, comece com `IRMÃO DE CAMPEÃO: "<título do campeão>".` e diga o que ele herda (o tipo de assunto, a promessa, o começo). Se nenhum irmão passar na medição, troque por um tema novo e diga na resposta.
 - Na dúvida entre uma ideia segura e uma original, fique com a original **se ela tiver procura**.
 - **Ordem na pauta:** a de data mais próxima primeiro. Sem data, a de maior nota primeiro.
 
@@ -161,4 +165,4 @@ Depois rode `source ferramentas/nuvem.sh && npm run pauta -- --propor conteudo/p
 
 ## Resposta
 
-Curta, em português: o padrão do que foi bem no canal (1 linha) e as 5 ideias na ordem, cada uma com o título e uma linha com o sinal e o porquê. Se a pesquisa falhou (sem rede), diga o que faltou e grave mesmo assim 5 ideias pelo canal e pela web. A pauta nunca fica vazia por sua causa.
+Curta, em português: o padrão do que foi bem no canal (1 linha), os irmãos de quais campeões e as 5 ideias na ordem, cada uma com o título e uma linha com o sinal e o porquê. Se a pesquisa falhou (sem rede), diga o que faltou e grave mesmo assim 5 ideias pelo canal e pela web. A pauta nunca fica vazia por sua causa.

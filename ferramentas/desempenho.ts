@@ -133,3 +133,35 @@ export function resumirComeco(
     "",
   ].join("\n");
 }
+
+// Os campeões do canal (28/12/2026): os vídeos que foram bem acima do resto, de
+// todos os que já saíram (ver_campeoes). A caçadora faz irmãos deles e a
+// roteirista copia o jeito do começo. Sem números do YouTube no arquivo.
+export type Campeao = {
+  titulo: string;
+  formato: "longo" | "curto";
+  comeco?: string[];
+};
+
+export function resumirCampeoes(
+  campeoes: Campeao[],
+  formato: "longo" | "curto",
+  para: "caçadora" | "roteirista",
+): string {
+  const doFormato = campeoes.filter((c) => c.formato === formato);
+  if (doFormato.length === 0) return "";
+  const linhas = doFormato.map(
+    (c, i) =>
+      `${i + 1}. "${c.titulo}"${c.comeco?.length ? `\n   Começava assim: "${c.comeco.join(" ").replace(/\s+/g, " ").slice(0, 400)}"` : ""}`,
+  );
+  return [
+    `${para === "caçadora" ? "#" : "##"} Os campeões do canal (os vídeos ${formato === "longo" ? "longos" : "curtos"} que foram bem acima do resto, de todos os que já saíram, do melhor para o pior)`,
+    "",
+    ...linhas,
+    "",
+    para === "caçadora"
+      ? 'Como usar: veja o tipo de assunto, a promessa do título e o jeito do começo de cada campeão. 2 das 5 ideias são irmãs de campeões diferentes: outro tema, nunca feito no canal, com o mesmo tipo de assunto e a mesma promessa. No "porque", comece com IRMÃO DE CAMPEÃO: "<título>".'
+      : "Como usar: o começo de hoje segue o jeito dos campeões (a imagem, o fato que surpreende, a pergunta), com o assunto de hoje. Nunca copie as frases.",
+    "",
+  ].join("\n");
+}
