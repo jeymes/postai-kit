@@ -94,9 +94,16 @@ if (indice !== -1) {
 // números reais e decide o rumo. A marca do dia evita pedir de novo se ela falhar.
 const hoje = new Date().toISOString().slice(0, 10);
 let ajusteDaPlateia = "";
+// A plateia só roda se o dono não desligou no Postaí (ausente = ligada)
+let plateiaLigada = true;
 try {
-  const e = json(await ferramenta("ver_estrategia", {})) as { precisa?: boolean; estrategia?: { ajustePlateia?: string } | null };
+  const e = json(await ferramenta("ver_estrategia", {})) as {
+    precisa?: boolean;
+    plateiaLigada?: boolean;
+    estrategia?: { ajustePlateia?: string } | null;
+  };
   ajusteDaPlateia = e.estrategia?.ajustePlateia ?? "";
+  plateiaLigada = e.plateiaLigada !== false;
   const marca = `${pasta}/.estrategia-pedida`;
   const jaPediu = existsSync(marca) && readFileSync(marca, "utf8").trim() === hoje;
   if (e.precisa && !carrossel && !jaPediu) {
@@ -118,7 +125,9 @@ writeFileSync(
 );
 // A plateia (28/12/2026): antes de escrever, pessoas simuladas escolhem o título e o começo
 const plateia = (quem: string, oque: string) =>
-  `PLATEIA (antes de ${quem} escrever): (1) rode source ferramentas/nuvem.sh && npm run andamento -- plateia-do-canal trabalhando "Testando o título e o começo"; ` +
+  !plateiaLigada
+    ? ""
+    : `PLATEIA (antes de ${quem} escrever): (1) rode source ferramentas/nuvem.sh && npm run andamento -- plateia-do-canal trabalhando "Testando o título e o começo"; ` +
   `(2) chame ${quem} SÓ para escrever conteudo/versoes.json com 3 versões bem diferentes (de ângulo e de promessa) do título e da primeira frase ${oque}, a partir de ${pasta}/pauta-de-hoje.md: [{"versao":"A","titulo":"...","comeco":"..."}, ...]; ` +
   `(3) chame a plateia-do-canal 4 vezes AO MESMO TEMPO, uma por grupo (fas, morno, fora, busca), dizendo o grupo e o canal ${pasta}: cada uma grava conteudo/plateia-<grupo>.json; ` +
   `(4) rode source ferramentas/nuvem.sh && npm run plateia e siga o que ele disser; (5) npm run andamento -- plateia-do-canal feito "<a versão que venceu, em poucas palavras>". ` +
