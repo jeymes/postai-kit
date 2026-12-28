@@ -21,7 +21,10 @@ Leia inteiros:
 - `canais/<canal>/canal-postai.md`: idioma, tema do canal, o que fica de fora, para quem, temas que o dono quer, nunca e aprendizados. **Os aprendizados e o "Nunca" do dono valem mais que qualquer pesquisa.**
 - `canais/<canal>/episodios.md`: o Registro do que já saiu (nunca repita um tema nem um parecido) e o **Próximo** (o tipo do próximo vídeo e, na série, o próximo trecho).
 - `canais/<canal>/nicho.md`, se existir: o que o dono viu em alta no nicho e as ideias dele.
+- `canais/<canal>/desempenho.md`, se existir: os últimos vídeos do canal no YouTube, do que foi melhor para o pior (o kit escreve ao dar PAUTA VAZIA). **É a prova mais forte que você tem**: vale mais que o autocompletar e a concorrência.
 - `canais/GANCHOS.md`: como escrever o título com gancho.
+
+**O que o canal já provou** (com o `desempenho.md`): escreva para você mesma, em 2 linhas, o que os FOI BEM têm em comum e o que os FOI FRACO têm em comum (o tipo de história, o ângulo, a promessa do título, personagem famoso ou pouco contado). Exemplo: "foram bem as perguntas sobre o que aconteceu com alguém depois; foram fracas as histórias de rei sem ligação com o tema do canal". Toda ideia nova segue o jeito dos que foram bem. Se o arquivo disser ATENÇÃO (quase nada está sendo mostrado), o jeito de agora não funciona: mude o tipo de história e o ângulo, sempre dentro do tema do canal.
 
 Escreva para você mesma, em 3 linhas, o **filtro do nicho**:
 
@@ -32,7 +35,7 @@ Escreva para você mesma, em 3 linhas, o **filtro do nicho**:
 Toda ideia passa por três perguntas, e se falhar em uma, sai:
 
 1. Cabe no tema e no "Nunca" do canal?
-2. A pessoa que assiste a este canal clicaria?
+2. A pessoa que assiste a este canal clicaria? E o título mostra o **ângulo do canal**, e não só a história? Uma história famosa contada por vários canais só vale aqui com o ângulo que é deste canal (ex.: num canal sobre vícios, "Acã: o dinheiro escondido que derrubou a família", e não "A história de Acã"). Sem o ângulo, o vídeo concorre com todos os canais do mesmo assunto, até com outros canais do próprio dono.
 3. Dá para fazer bem neste formato?
    - Canal dark: história com fatos, fontes e imagens livres (pinturas, mapas, fotos antigas).
    - Animação: cabe na duração do canal (o canal-postai.md diz) com os personagens dele.
@@ -121,6 +124,7 @@ Regras para fechar as 5:
 - **Pelo menos 2 em alta** (data, notícia, tendência) e **pelo menos 2 lacunas**. É a meta: se a pesquisa não achou, não force um tema fraco. Diga na resposta o que faltou.
 - **Variedade:** no máximo 2 do mesmo personagem ou assunto, e tipos de vídeo diferentes (o canal-postai.md diz quais). Na série, respeite a ordem do Registro.
 - Cada ideia passa pelo filtro do nicho e não repete o Registro.
+- **Pelo menos 3 no jeito dos que FOI BEM** do `desempenho.md` (se existir), e nenhuma no jeito dos FOI FRACO. Diga na resposta qual padrão você seguiu.
 - Na dúvida entre uma ideia segura e uma original, fique com a original **se ela tiver procura**.
 - **Ordem na pauta:** a de data mais próxima primeiro. Sem data, a de maior nota primeiro.
 
@@ -157,4 +161,4 @@ Depois rode `source ferramentas/nuvem.sh && npm run pauta -- --propor conteudo/p
 
 ## Resposta
 
-Curta, em português, com as 5 ideias na ordem: o título e uma linha com o sinal e o porquê. Se a pesquisa falhou (sem rede), diga o que faltou e grave mesmo assim 5 ideias pelo canal e pela web. A pauta nunca fica vazia por sua causa.
+Curta, em português: o padrão do que foi bem no canal (1 linha) e as 5 ideias na ordem, cada uma com o título e uma linha com o sinal e o porquê. Se a pesquisa falhou (sem rede), diga o que faltou e grave mesmo assim 5 ideias pelo canal e pela web. A pauta nunca fica vazia por sua causa.

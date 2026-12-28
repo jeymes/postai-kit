@@ -14,6 +14,7 @@
 // No canal de carrosséis (.postai-canal = carrossel, 24/11/2026), a pauta é a
 // dos próximos carrosséis e as mensagens falam de carrossel.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resumirDesempenho, type VideoDaRetencao } from "./desempenho.ts";
 import { exigirChave, ferramenta } from "./postai.ts";
 
 exigirChave();
@@ -64,6 +65,26 @@ if (!item) {
   } catch {
     // sem o nicho, a pauta sai só da bíblia do canal
   }
+  // O que já deu certo no canal (28/12/2026): os últimos vídeos do YouTube, do
+  // melhor para o pior, para a caçadora repetir o jeito dos que foram bem. Se
+  // falhar (sem YouTube, sem a permissão da retenção), segue sem.
+  let desempenho = "";
+  try {
+    if (carrossel) throw new Error("o carrossel não vai para o YouTube");
+    const rotina = json(await ferramenta("ver_rotina", { tipo: canal === "dark" ? "dark" : "animacao" })) as { contas?: string[] };
+    const contaId = (rotina.contas ?? []).find((c) => c.startsWith("youtube"));
+    const resposta = json(await ferramenta("ver_retencao", { ultimos: 10, ...(contaId ? { contaId } : {}) })) as {
+      videos?: VideoDaRetencao[];
+    };
+    const texto = resumirDesempenho(resposta.videos ?? [], canal === "dark" ? "longo" : "curto");
+    if (texto) {
+      mkdirSync(pasta, { recursive: true });
+      writeFileSync(`${pasta}/desempenho.md`, texto);
+      desempenho = ` Antes, a cacadora-de-temas lê ${pasta}/desempenho.md (os últimos vídeos do canal, do que foi melhor para o pior) e segue o jeito dos que foram bem.`;
+    }
+  } catch {
+    // sem o desempenho, a caçadora segue só pela pesquisa
+  }
   const tipo = carrossel ? "carrossel" : canal === "dark" ? "Canal dark (vídeo longo)" : "Animação (vídeo curto)";
   const reserva = carrossel
     ? "a redatora-de-carrossel propõe 5 carrosséis que sigam o canal e os modelos ligados, com um resumo que diga o modelo"
@@ -73,7 +94,8 @@ if (!item) {
       `(canal ${pasta}, tipo ${tipo}): ela pesquisa o que está em alta e o que as pessoas perguntam e quase ninguém respondeu, dentro do nicho, e grava 5 ideias com ` +
       `npm run pauta -- --propor conteudo/pauta-temas.json. Depois rode npm run andamento -- cacadora-de-temas feito "<os 5 temas em poucas palavras>" e npm run pauta de novo. ` +
       `Só se ela falhar (não gravou nada em uns 25 minutos): ${reserva}, grave em conteudo/pauta.json como [{"titulo", "resumo"}] e rode npm run pauta -- --propor conteudo/pauta.json.` +
-      nicho.replace("a roteirista lê", "a cacadora-de-temas lê"),
+      nicho.replace("a roteirista lê", "a cacadora-de-temas lê") +
+      desempenho,
   );
   process.exit(0);
 }
