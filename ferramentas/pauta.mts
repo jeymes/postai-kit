@@ -90,6 +90,40 @@ if (indice !== -1) {
   process.exit(0);
 }
 
+// A estrategista (28/12/2026): 1 vez por semana, antes do vídeo, ela olha os
+// números reais e decide o rumo. A marca do dia evita pedir de novo se ela falhar.
+const hoje = new Date().toISOString().slice(0, 10);
+let ajusteDaPlateia = "";
+try {
+  const e = json(await ferramenta("ver_estrategia", {})) as { precisa?: boolean; estrategia?: { ajustePlateia?: string } | null };
+  ajusteDaPlateia = e.estrategia?.ajustePlateia ?? "";
+  const marca = `${pasta}/.estrategia-pedida`;
+  const jaPediu = existsSync(marca) && readFileSync(marca, "utf8").trim() === hoje;
+  if (e.precisa && !carrossel && !jaPediu) {
+    mkdirSync(pasta, { recursive: true });
+    writeFileSync(marca, hoje);
+    console.log(
+      `ESTRATÉGIA DA SEMANA (antes do vídeo de hoje): rode source ferramentas/nuvem.sh && npm run andamento -- estrategista-do-canal trabalhando "Olhando os números da semana" e chame a estrategista-do-canal (canal ${pasta}). ` +
+        `Ela roda npm run estrategia -- dados, decide o rumo e grava com npm run estrategia -- salvar conteudo/estrategia.json. Depois rode npm run andamento -- estrategista-do-canal feito "<o rumo em poucas palavras>" e npm run pauta de novo. Se ela falhar, siga mesmo assim: rode npm run pauta de novo (não pede outra vez hoje).`,
+    );
+    process.exit(0);
+  }
+} catch {
+  // sem a estrategista, segue
+}
+mkdirSync(pasta, { recursive: true });
+writeFileSync(
+  `${pasta}/plateia-ajuste.md`,
+  ajusteDaPlateia ? `# O ajuste da plateia (a estrategista, pelos números reais)\n\n${ajusteDaPlateia}\n` : "# O ajuste da plateia\n\nNenhum ainda.\n",
+);
+// A plateia (28/12/2026): antes de escrever, pessoas simuladas escolhem o título e o começo
+const plateia = (quem: string, oque: string) =>
+  `PLATEIA (antes de ${quem} escrever): (1) rode source ferramentas/nuvem.sh && npm run andamento -- plateia-do-canal trabalhando "Testando o título e o começo"; ` +
+  `(2) chame ${quem} SÓ para escrever conteudo/versoes.json com 3 versões bem diferentes (de ângulo e de promessa) do título e da primeira frase ${oque}, a partir de ${pasta}/pauta-de-hoje.md: [{"versao":"A","titulo":"...","comeco":"..."}, ...]; ` +
+  `(3) chame a plateia-do-canal 4 vezes AO MESMO TEMPO, uma por grupo (fas, morno, fora, busca), dizendo o grupo e o canal ${pasta}: cada uma grava conteudo/plateia-<grupo>.json; ` +
+  `(4) rode source ferramentas/nuvem.sh && npm run plateia e siga o que ele disser; (5) npm run andamento -- plateia-do-canal feito "<a versão que venceu, em poucas palavras>". ` +
+  `Se algo da plateia falhar, siga sem ela: nunca pare por causa da plateia.\n`;
+
 const { item } = json(await ferramenta("pegar_da_pauta", {})) as {
   item: { titulo: string; resumo: string; porque?: string; jeito?: { videoId: string; titulo: string; texto: string } } | null;
 };
@@ -162,7 +196,9 @@ if (carrossel) {
     `${pasta}/pauta-de-hoje.md`,
     `# O carrossel de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\nFaça exatamente este carrossel: o título pode melhorar, mas o tema é este.\n`,
   );
-  console.log(`CARROSSEL DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`);
+  console.log(
+    `${plateia("a redatora-de-carrossel", "do carrossel (o texto da capa)")}CARROSSEL DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md.`,
+  );
   process.exit(0);
 }
 // O começo dos campeões e dos últimos vídeos (o que prendeu e o que perdeu gente), para o gancho de hoje
@@ -188,5 +224,5 @@ writeFileSync(
   `# O vídeo de hoje (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n${porqueDo(item)}\n${pedido}\n${jeito}${comeco ? `\n${comeco}` : ""}`,
 );
 console.log(
-  `VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md${irmao ? " (IRMÃO DE CAMPEÃO: a roteirista escolhe o tema novo; leia o arquivo inteiro)" : ""}${item.jeito ? " (com o jeito de um vídeo salvo: leia o arquivo inteiro)" : ""}.`,
+  `${plateia(canal === "dark" ? "a roteirista-narrado" : "a roteirista", "do vídeo")}VÍDEO DE HOJE (da pauta): ${item.titulo}\n${item.resumo}\nGravado em ${pasta}/pauta-de-hoje.md${irmao ? " (IRMÃO DE CAMPEÃO: a roteirista escolhe o tema novo; leia o arquivo inteiro)" : ""}${item.jeito ? " (com o jeito de um vídeo salvo: leia o arquivo inteiro)" : ""}.`,
 );

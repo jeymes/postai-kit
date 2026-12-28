@@ -38,6 +38,10 @@ const FERRAMENTAS_DOS_CANAIS = new Set([
   "pegar_da_pauta",
   "guardar_ponto",
   "retomar_ponto",
+  "ver_estrategia",
+  "salvar_estrategia",
+  "registrar_plateia",
+  "adiar_na_pauta",
 ]);
 
 export function exigirChave() {
