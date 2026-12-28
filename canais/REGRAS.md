@@ -53,4 +53,4 @@ Sem a linha QUEM CONTA, siga o jeito do estilo: o Conversa (2D) com personagens,
 - Citar outras marcas, apps ou famosos.
 - Música famosa.
 - Copiar personagens ou roteiros de outros criadores.
-- Repetir um tema dos últimos 15 episódios do registro.
+- Repetir um tema dos últimos 15 episódios do registro. Nos canais da Bíblia, repetir um trecho (o campo `trecho`) já postado ou na fila, em qualquer data: o `conferir` acusa sozinho (28/12/2026).

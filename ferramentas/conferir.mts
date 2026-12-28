@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cenariosFaltando } from "./cenarios-do-roteiro.ts";
 import { validarRoteiro } from "./validar-roteiro.mts";
+import { linhasDoRegistro, repeticoesDoTrecho, trechosDoTexto } from "./trechos-biblicos.ts";
 import {
   CONVERSA,
   duracaoDoMolde,
@@ -182,7 +183,27 @@ function fimDoDono(): string | undefined {
   }
 }
 
+// Trecho da Bíblia repetido (28/12/2026): nos canais cujo registro cita trechos ("Gênesis 16:13"),
+// o "trecho" do roteiro (ou o versículo do fim) é comparado com tudo o que já saiu ou está na fila
+// (o registro anota cada vídeo quando ele é feito). Vale para todos os moldes: roda no resultado().
+// Ver ferramentas/trechos-biblicos.ts
+function conferirTrechoDaBiblia() {
+  const i = process.argv.indexOf("--canal");
+  const comRegistro = existsSync("canais") ? readdirSync("canais").filter((p) => existsSync(`canais/${p}/episodios.md`)) : [];
+  const pasta = i > 0 && process.argv[i + 1] ? process.argv[i + 1] : comRegistro.length === 1 ? `canais/${comRegistro[0]}` : "";
+  const registro = pasta && existsSync(`${pasta}/episodios.md`) ? readFileSync(`${pasta}/episodios.md`, "utf8") : "";
+  if (trechosDoTexto(registro).length < 3) return;
+  const p = peca as { trecho?: unknown; ctaInicial?: string; final?: { linha?: string }; formato?: string };
+  const temTrecho = typeof p.trecho === "string" && trechosDoTexto(p.trecho).length > 0;
+  const doRoteiro = trechosDoTexto(temTrecho ? (p.trecho as string) : (p.final?.linha ?? ""));
+  const ehDica = /^\s*dica\b/i.test(p.ctaInicial ?? "") || /dica/i.test(p.formato ?? "");
+  if (!temTrecho)
+    aviso("roteirista", 'ponha no topo do roteiro o trecho que o vídeo conta, ex.: "trecho": "Gênesis 19:17–22" (o conferir compara com o registro para não repetir história)');
+  for (const r of repeticoesDoTrecho(doRoteiro, ehDica, linhasDoRegistro(registro))) (r.grave ? erro : aviso)("roteirista", r.texto);
+}
+
 function resultado(): never {
+  conferirTrechoDaBiblia();
   // Palavra estrangeira ou difícil sem "pronuncia" (26/11/2026: "splagchnizomai" saiu
   // entrecortado num vídeo postado; a conferência da voz não pega palavra estrangeira)
   {
