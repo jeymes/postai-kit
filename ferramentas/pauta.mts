@@ -133,9 +133,24 @@ const plateia = (quem: string, oque: string) =>
   `(4) rode source ferramentas/nuvem.sh && npm run plateia e siga o que ele disser; (5) npm run andamento -- plateia-do-canal feito "<a versão que venceu, em poucas palavras>". ` +
   `Se algo da plateia falhar, siga sem ela: nunca pare por causa da plateia.\n`;
 
-const { item } = json(await ferramenta("pegar_da_pauta", {})) as {
-  item: { titulo: string; resumo: string; porque?: string; jeito?: { videoId: string; titulo: string; texto: string } } | null;
+const { item, soTraducoes } = json(await ferramenta("pegar_da_pauta", {})) as {
+  item: {
+    titulo: string;
+    resumo: string;
+    porque?: string;
+    jeito?: { videoId: string; titulo: string; texto: string };
+    traducao?: { videoId: string; titulo: string; idioma: string };
+  } | null;
+  soTraducoes?: boolean;
 };
+// Canal em outra língua (a Linguista, 29/12/2026): só publica as traduções que
+// ela põe na pauta; sem nenhuma, não há vídeo hoje (nada de cacadora-de-temas)
+if (!item && soTraducoes) {
+  console.log(
+    "SEM VÍDEO HOJE: este canal só publica as traduções que a Linguista põe na pauta, e hoje não há nenhuma. Termine a execução sem fazer vídeo (não proponha temas).",
+  );
+  process.exit(0);
+}
 if (!item) {
   // O que está em alta no nicho (aba Nicho do Postaí), para a roteirista propor
   // a partir do que funciona no YouTube. Se falhar, segue sem.
@@ -200,6 +215,40 @@ function porqueDo(i: { porque?: string }) {
     : "";
 }
 mkdirSync(pasta, { recursive: true });
+// A tradução de um vídeo de outro canal (a Linguista): o MESMO vídeo na língua
+// deste canal, a partir do roteiro guardado no Postaí
+if (item.traducao) {
+  const t = item.traducao;
+  let original: unknown = null;
+  try {
+    const r = json(await ferramenta("ver_roteiro_do_video", { videoId: t.videoId })) as { roteiro?: unknown };
+    original = r.roteiro ?? null;
+  } catch {
+    original = null;
+  }
+  if (!original) {
+    console.log(
+      `SEM VÍDEO HOJE: a tradução de "${t.titulo}" não achou o roteiro guardado no Postaí (ver_roteiro_do_video). Termine sem fazer vídeo e diga isso no fim.`,
+    );
+    process.exit(0);
+  }
+  writeFileSync(`${pasta}/roteiro-original.json`, `${JSON.stringify(original, null, 2)}\n`);
+  writeFileSync(
+    `${pasta}/pauta-de-hoje.md`,
+    `# O vídeo de hoje: uma TRADUÇÃO (da pauta que o dono vê no Postaí)\n\n**${item.titulo}**\n\n${item.resumo}\n\n` +
+      `O vídeo "${t.titulo}" (https://www.youtube.com/watch?v=${t.videoId}) foi bem no canal de origem. Hoje ele sai de novo, IGUAL, na língua deste canal (o IDIOMA do canal-postai.md).\n\n` +
+      `## Como fazer\n\n` +
+      `1. Não escreva roteiro novo. Copie ${pasta}/roteiro-original.json para conteudo/<nome>.json e mude só o texto: falas, título, capa, texto na tela, cartões, capítulos e o post (título, legenda e hashtags), na língua do canal. Ponha "idioma" com a língua do canal.\n` +
+      `2. Traduza como um nativo falaria (expressões, ritmo e humor do lugar), não palavra por palavra. A fala traduzida deve ter mais ou menos o mesmo tamanho da original (a cena tem o mesmo tempo).\n` +
+      `3. Mantenha as cenas, a ordem, os personagens, o molde, o estilo e as imagens. Se o roteiro apontar para fotos ou arquivos que não estão aqui, busque ou gere de novo imagens iguais pela mesma descrição.\n` +
+      `4. Tire do roteiro o que for da narração antiga (áudio, tempos das legendas), se houver: o narrar faz de novo na língua.\n` +
+      `5. Daí para frente, tudo igual a um vídeo normal: revisora, elenco (se o molde usa), narrar, renderizar, crítica e aprovar.\n`,
+  );
+  console.log(
+    `TRADUÇÃO DE HOJE (da pauta): "${t.titulo}" na língua deste canal. A roteirista NÃO escreve roteiro novo: traduz ${pasta}/roteiro-original.json como diz ${pasta}/pauta-de-hoje.md (leia o arquivo inteiro). Sem plateia hoje. Depois, o resto segue igual.`,
+  );
+  process.exit(0);
+}
 if (carrossel) {
   writeFileSync(
     `${pasta}/pauta-de-hoje.md`,
