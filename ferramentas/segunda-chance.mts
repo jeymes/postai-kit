@@ -8,8 +8,9 @@
 //       renderiza só a capa do roteiro (molde Documentario, com "capa" e "cenas": []),
 //       sobe e troca a capa do vídeo no YouTube. Cada vídeo ganha só uma segunda chance.
 //
-// Só a capa: o título continua o mesmo (trocar o título pede uma permissão do Google
-// que o Postaí ainda não tem). Shorts não entram: o YouTube não deixa trocar a capa deles.
+// Até 2 recentes (7 a 30 dias) e 1 antigo (mais de 30 dias) por semana. O título só
+// muda se a conta tiver a permissão de edição do YouTube (podeTrocarTitulo).
+// Shorts não entram: o YouTube não deixa trocar a capa deles.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -23,6 +24,7 @@ interface Candidato {
   videoId: string;
   titulo: string;
   publicadoEm: string;
+  antigo?: boolean;
   enviarCapaPara: string;
 }
 
@@ -42,7 +44,7 @@ async function youtubeDoDark() {
 if (args[0] === "listar") {
   const contaId = await youtubeDoDark();
   const resposta = await ferramenta("ver_segunda_chance", contaId ? { contaId } : {});
-  let dados: { candidatos?: Candidato[] };
+  let dados: { candidatos?: Candidato[]; podeTrocarTitulo?: boolean };
   try {
     dados = json(resposta);
   } catch {
@@ -56,9 +58,12 @@ if (args[0] === "listar") {
     process.exit(0);
   }
   console.log(`SEGUNDA CHANCE: ${candidatos.length} vídeo(s) ficaram para trás. Para cada um, faça uma capa nova:`);
-  for (const c of candidatos) console.log(`- ${c.videoId}: "${c.titulo}" (de ${c.publicadoEm.slice(0, 10)})`);
+  for (const c of candidatos)
+    console.log(`- ${c.videoId}: "${c.titulo}" (de ${c.publicadoEm.slice(0, 10)}${c.antigo ? ", antigo: vive da busca" : ""})`);
   console.log(
-    'O título fica o mesmo: a capa nova traz OUTRA promessa e OUTRA imagem, que combinem com ele. Escreva conteudo/segunda-<videoId>.json ({"molde":"Documentario","titulo":"<título do vídeo>","capa":{...},"cenas":[]}) e rode npm run segunda-chance -- aplicar <videoId> conteudo/segunda-<videoId>.json',
+    dados.podeTrocarTitulo
+      ? 'Capa e título novos: a capa traz OUTRA promessa e OUTRA imagem, e o "tituloNovo" (até 100 letras) conta a mesma história com a promessa da capa nova. Escreva conteudo/segunda-<videoId>.json ({"molde":"Documentario","titulo":"<título novo>","tituloNovo":"<título novo>","capa":{...},"cenas":[]}) e rode npm run segunda-chance -- aplicar <videoId> conteudo/segunda-<videoId>.json'
+      : 'O título fica o mesmo: a capa nova traz OUTRA promessa e OUTRA imagem, que combinem com ele. Escreva conteudo/segunda-<videoId>.json ({"molde":"Documentario","titulo":"<título do vídeo>","capa":{...},"cenas":[]}) e rode npm run segunda-chance -- aplicar <videoId> conteudo/segunda-<videoId>.json',
   );
   process.exit(0);
 }
@@ -79,7 +84,7 @@ if (args[0] === "aplicar") {
     console.error(`O vídeo ${videoId} não está na lista da segunda chance.`);
     process.exit(1);
   }
-  const peca = JSON.parse(readFileSync(roteiro, "utf8")) as { molde?: string; capa?: unknown };
+  const peca = JSON.parse(readFileSync(roteiro, "utf8")) as { molde?: string; capa?: unknown; tituloNovo?: string };
   if (peca.molde !== "Documentario" || !peca.capa) {
     console.error('O roteiro da capa precisa de "molde": "Documentario" e da "capa".');
     process.exit(1);
@@ -103,7 +108,13 @@ if (args[0] === "aplicar") {
     console.error(`A capa não subiu (${envio.status}). O link vale 1 hora: rode o listar de novo e tente outra vez.`);
     process.exit(1);
   }
-  console.log(await ferramenta("aplicar_capa_nova", { videoId, ...(lista.contaId ? { contaId: lista.contaId } : {}) }));
+  console.log(
+    await ferramenta("aplicar_capa_nova", {
+      videoId,
+      ...(peca.tituloNovo ? { tituloNovo: peca.tituloNovo } : {}),
+      ...(lista.contaId ? { contaId: lista.contaId } : {}),
+    }),
+  );
   process.exit(0);
 }
 
