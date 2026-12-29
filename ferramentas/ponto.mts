@@ -89,6 +89,7 @@ try {
   if (acao === "guardar") await guardar(resto[0], resto[1]);
   else if (acao === "retomar") await retomar();
   else {
+    console.error(`Ponto não guardado: ${acao ? `a ação "${acao}" não existe` : "falta dizer a ação (guardar ou retomar)"}.`);
     console.error(`Uso: npm run ponto -- guardar conteudo/<arquivo>.json <${ETAPAS.join(" | ")}>\n     npm run ponto -- retomar`);
     process.exit(1);
   }

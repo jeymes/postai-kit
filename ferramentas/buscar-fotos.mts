@@ -103,7 +103,9 @@ const deitadas = flag("deitadas") || paraCapa;
 const semBanco = flag("sem-banco");
 const nichoPedido = opcao("nicho");
 if (args.length === 0) {
+  console.error("Faltou dizer quais fotos buscar: nenhum item foi passado.");
   console.error('Uso: npm run buscar-fotos -- [--candidatos] arquivo="termo em inglês"[#n] ...');
+  console.error('Exemplo: npm run buscar-fotos -- --candidatos farol="lighthouse coast"');
   process.exit(1);
 }
 const itens = args.map((a) => {

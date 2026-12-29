@@ -97,6 +97,7 @@ npm run dev                                   # Remotion Studio, para ajustar à
 npm run lint                                  # confere o código
 npm run objetos -- conteudo/<nome>.json       # Mundo 3D e Conversa: traz da biblioteca do Postaí os objetos que o roteiro pede e o kit não tem
 npm run objeto -- objetos-novos/<id>.json     # a ficha de um objeto novo feito de peças (+ --gravar: guarda na biblioteca)
+npm run ebook -- --conteudo ebook.md --marca marca.json --saida out/ebook/ebook.pdf --folha   # ebook em PDF com o desenho pronto (ver ferramentas/ebook/README.md)
 ```
 
 Objeto, bicho ou construção que o Mundo 3D não tem (camelo, arca, pomba...) não é limite do kit: a
