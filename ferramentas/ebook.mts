@@ -7,6 +7,7 @@
 //   opções: --previas 1,3,8-10 (ou todas)   PNG das páginas em <saida>-previas/
 //           --folha                          todas as páginas numa imagem só (<saida>-folha.png)
 //           --capa                           a capa em PNG grande, para a página de venda (<saida>-capa.png)
+//           --produto                        imagem quadrada 1200x1200 (JPG) do produto na loja (<saida>-produto.jpg)
 //           --html                           guarda o HTML usado (<saida>.html), para depurar
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,10 +16,10 @@ import { pathToFileURL } from "node:url";
 import { lerDocumento } from "./ebook/markdown.ts";
 import { montarHtml, type Marca } from "./ebook/montar.ts";
 import { contarPaginas, Navegador } from "./ebook/navegador.ts";
-import { derivarPaleta } from "./ebook/paleta.ts";
+import { derivarPaleta, rgba } from "./ebook/paleta.ts";
 import { gerarPrevias, lerPaginas, limparPrevias } from "./ebook/previas.ts";
 
-const USO = "Uso: npm run ebook -- --conteudo ebook.md --marca marca.json [--saida ebook.pdf] [--previas 1,3,5-8|todas] [--folha] [--capa] [--html]";
+const USO = "Uso: npm run ebook -- --conteudo ebook.md --marca marca.json [--saida ebook.pdf] [--previas 1,3,5-8|todas] [--folha] [--capa] [--produto] [--html]";
 
 function argumento(nome: string): string | undefined {
   const i = process.argv.indexOf(`--${nome}`);
@@ -158,8 +159,8 @@ try {
   console.log(`✓ ${saida} (${total} páginas, A5)`);
   if (tem("html")) console.log(`  HTML: ${arquivoHtml}`);
 
-  // ---------- Capa em PNG ----------
-  if (tem("capa")) {
+  // ---------- Capa em PNG (e a imagem do produto, que usa a capa) ----------
+  if (tem("capa") || tem("produto")) {
     await navegador.enviar("Emulation.setEmulatedMedia", { media: "screen" });
     await navegador.avaliar(`(() => {
       document.body.dataset.so = "1";
@@ -171,8 +172,29 @@ try {
     await navegador.enviar("Emulation.setDeviceMetricsOverride", { width: Math.ceil(largura), height: Math.ceil(altura), deviceScaleFactor: 2.6, mobile: false });
     await new Promise((r) => setTimeout(r, 300));
     const foto = (await navegador.enviar("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: largura, height: altura, scale: 1 } })) as { data: string };
-    writeFileSync(`${base}-capa.png`, Buffer.from(foto.data, "base64"));
-    console.log(`  Capa: ${base}-capa.png`);
+    const arquivoDaCapa = tem("capa") ? `${base}-capa.png` : join(pastaTemp, "capa.png");
+    writeFileSync(arquivoDaCapa, Buffer.from(foto.data, "base64"));
+    if (tem("capa")) console.log(`  Capa: ${arquivoDaCapa}`);
+
+    if (tem("produto")) {
+      // O livro em pé, com sombra, sobre um fundo nas cores da marca (sem texto: o nome vai na loja)
+      const fundo = paleta.tinta;
+      const luz = paleta.principal.cor;
+      const produtoHtml = `<!doctype html><html><body style="margin:0;width:1200px;height:1200px;overflow:hidden;background:radial-gradient(circle at 50% 38%, ${rgba(luz, 0.55)} 0%, ${rgba(luz, 0.18)} 38%, ${fundo} 72%), ${fundo};display:flex;align-items:center;justify-content:center">
+<div style="position:absolute;left:50%;bottom:120px;width:620px;height:60px;transform:translateX(-50%);background:radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,0) 70%);filter:blur(6px)"></div>
+<div style="position:relative;perspective:1800px">
+<div style="position:relative;width:640px;height:${Math.round((640 * 210) / 148)}px;transform:rotateY(-14deg) rotateX(2deg);transform-origin:left center;box-shadow:30px 40px 70px rgba(0,0,0,.5), 6px 8px 18px rgba(0,0,0,.35);border-radius:2px 6px 6px 2px;overflow:hidden">
+<img src="${pathToFileURL(arquivoDaCapa).href}" style="width:100%;height:100%;display:block">
+<div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(255,255,255,.18) 1.6%, rgba(0,0,0,.12) 3.2%, rgba(0,0,0,0) 6%, rgba(255,255,255,.06) 60%, rgba(0,0,0,.08) 100%)"></div>
+</div></div></body></html>`;
+      const arquivoProduto = join(pastaTemp, "produto.html");
+      writeFileSync(arquivoProduto, produtoHtml);
+      await navegador.enviar("Emulation.setDeviceMetricsOverride", { width: 1200, height: 1200, deviceScaleFactor: 1, mobile: false });
+      await navegador.abrirPagina(pathToFileURL(arquivoProduto).href);
+      const imagem = (await navegador.enviar("Page.captureScreenshot", { format: "jpeg", quality: 90, clip: { x: 0, y: 0, width: 1200, height: 1200, scale: 1 } })) as { data: string };
+      writeFileSync(`${base}-produto.jpg`, Buffer.from(imagem.data, "base64"));
+      console.log(`  Produto (1200x1200): ${base}-produto.jpg`);
+    }
   }
 
   // ---------- Prévias ----------

@@ -11,7 +11,7 @@ Nunca escreva HTML nem CSS para o ebook.
 ## Comando
 
 ```bash
-npm run ebook -- --conteudo ebook.md --marca marca.json --saida out/ebook/ebook.pdf --folha --capa
+npm run ebook -- --conteudo ebook.md --marca marca.json --saida out/ebook/ebook.pdf --folha --capa --produto
 ```
 
 | Opção | O que faz |
@@ -22,6 +22,7 @@ npm run ebook -- --conteudo ebook.md --marca marca.json --saida out/ebook/ebook.
 | `--folha` | todas as páginas numa imagem só (`<saida>-folha.png`): o jeito mais rápido de conferir |
 | `--previas 1,3,8-10` | PNG de páginas escolhidas em `<saida>-previas/` (`todas` = todas) |
 | `--capa` | a capa em PNG grande (`<saida>-capa.png`), para a página de venda (Cakto, Kiwify) |
+| `--produto` | a imagem do produto na loja: JPG quadrado 1200x1200 (`<saida>-produto.jpg`), o livro em pé sobre a cor da marca |
 | `--html` | guarda o HTML usado (`<saida>.html`), só para depurar |
 
 No fim, o comando lista **avisos** (imagem que faltou, capítulo sem promessa, caixa com nome errado,
