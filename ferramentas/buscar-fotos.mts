@@ -934,7 +934,13 @@ for (const [n, item] of itens.entries()) {
       }
       if (opcoes.length === 0) {
         const resumo = resumoDosMotivos(motivos);
-        throw new Error(`nenhuma opção baixou para "${item.termo}"${resumo ? ` (${resumo})` : ""}`);
+        // Todas as opções deram "muitos pedidos" (429): o acervo está bloqueando esta máquina. Dizer o
+        // que fazer evita a agente repetir a mesma busca agora (30/12/2026: pixabay 429 ×12)
+        const bloqueado = motivos.length > 0 && motivos.every((m) => /429/.test(m));
+        const dica = bloqueado
+          ? ". O acervo está pedindo calma: não repita a mesma busca agora. Use outro termo ou outro acervo (--fonte museus) ou troque esta cena por mapa, intertítulo ou uma foto que já tem"
+          : "";
+        throw new Error(`nenhuma opção baixou para "${item.termo}"${resumo ? ` (${resumo})` : ""}${dica}`);
       }
       writeFileSync(guardadas, JSON.stringify({ termo: item.termo, fotos: opcoes }, null, 2));
       // O nome da obra (ou do arquivo no Commons) ajuda a saber quem é (ex.: Napoleon_I_of_France_by_...)

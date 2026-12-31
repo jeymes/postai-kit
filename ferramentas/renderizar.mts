@@ -54,7 +54,16 @@ function lerPeca(arquivo: string) {
     process.exit(1);
   }
 }
-const peca = lerPeca(caminho);
+// Caminho sem "conteudo/" ou sem ".json" (ex.: "ajuste-abc") dava um ENOENT seco: tenta os jeitos
+// certos e, se não achar, diz qual arquivo faltou
+function acharPeca(dado: string) {
+  for (const candidato of [dado, `${dado}.json`, join("conteudo", dado), join("conteudo", `${dado}.json`)]) {
+    if (existsSync(candidato) && statSync(candidato).isFile()) return candidato;
+  }
+  console.error(`Não achei o arquivo "${dado}". Use o caminho completo, por exemplo: npm run renderizar -- conteudo/<nome>.json (os roteiros ficam na pasta conteudo/).`);
+  process.exit(1);
+}
+const peca = lerPeca(acharPeca(caminho));
 const { molde, capa, post, ...props } = peca;
 
 // Como o vídeo termina: sem vinheta, na chamada; "luz" = só a frase na luz (com o
