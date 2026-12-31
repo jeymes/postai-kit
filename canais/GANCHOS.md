@@ -50,11 +50,20 @@ qual ficou.
 A retenção de todos os canais do Postaí (09/12/2026) mostrou o mesmo ponto: o gancho segura, e quem sai, sai
 **entre os segundos 4 e 7**, logo na frase depois do gancho. Por isso a segunda frase vale tanto quanto a primeira:
 
-- **Ela aumenta a vontade, não explica.** Nada de contexto ("Era dinheiro de família…", "Os discípulos de João
+- **Ela entrega, não explica.** A 2ª frase já dá o **primeiro pedaço da resposta**: o número, o primeiro passo, o
+  fato estranho, o primeiro item da promessa. Nada de contexto ("Era dinheiro de família…", "Os discípulos de João
   enterraram o corpo…") nem de repetir o gancho com outras palavras ("Lista vaga vira óbvio…" depois de "O culpado?
-  A lista."). Ela traz a coisa mais forte que o vídeo tem: o conflito, o detalhe estranho, o número, o primeiro item
-  da promessa, a consequência.
-- **Ruim → bom:** "O que Jesus fez quando recebeu a pior notícia? / João Batista estava morto." → "… / Ele entrou num
+  A lista.").
+- **O que mais derrubou (retenção de 25 a 28/12/2026, todos os canais), e o conferir agora barra:**
+  - **anunciar** o que vem: "Depende do desconto. Vou fazer uma conta de exemplo." perdeu mais da metade do público
+    em 3 segundos; "Já vou mostrar quais. Primeiro, o que entra na conta." perdeu um terço;
+  - **"depende"** e **preparar** ("pra entender…", "primeiro, o que entra…");
+  - **repetir o problema com mais drama** ("Sem aviso, o convidado alérgico fica sem comer.", "O time descobre pelo
+    corredor. Vira mágoa, vira fofoca."): o público já entendeu o problema no gancho; a 2ª frase tem de andar.
+  - O que segurou: "Depois do dilúvio, a Bíblia não conta obra nenhuma. Conta um nascimento…" (o fato estranho
+    logo de cara) e citação curta da Bíblia com a resposta.
+- **Ruim → bom:** "Dá para pagar mil de dívida por seiscentos? / Depende do desconto. Vou fazer uma conta." → "… /
+  Com quarenta por cento de desconto, sim: seiscentos, à vista." · "O que Jesus fez quando recebeu a pior notícia? / João Batista estava morto." → "… / Ele entrou num
   barco e foi para longe de todo mundo. Mas a multidão chegou antes dele." · "Três jogos de panela iguais num chá. O
   culpado? A lista. / Lista vaga vira óbvio." → "… / Primeiro: escreva a cor e o tamanho de cada item."
 - **Lista e passo a passo:** o 1º item entra até o 5º segundo.

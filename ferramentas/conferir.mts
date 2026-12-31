@@ -174,6 +174,36 @@ function conferirVoz(quem: string, onde: string, fala = "") {
   if (travessoes >= 2) aviso(quem, `${onde}: ${travessoes} travessões (—) na mesma fala soam como IA`);
 }
 
+// O começo do vídeo curto (31/12/2026): na retenção de 25 a 28/12 de todos os
+// canais, quem sai, sai na 2ª e na 3ª frase (segundos 4 a 8), e as que mais
+// derrubaram foram as que ANUNCIAM ("Vou fazer uma conta de exemplo": -51% em
+// 3 s; "Já vou mostrar quais"), as que DEPENDEM ("Depende do desconto") e as que
+// só repetem o problema com mais drama. Viram erro para a roteirista reescrever.
+const ANUNCIOS_NO_COMECO: Array<[RegExp, string]> = [
+  [/\b(vou|vamos|deixa eu|deixe-me)\s+(te\s+|lhe\s+)?(fazer|mostrar|explicar|contar|ver|entender|falar|dar)\b|\bj[aá] vou\b|\bjá te (mostro|conto|explico)\b|\bagora (vou|vamos)\b|\blet me\b|\blet'?s (see|look|talk)\b|\bI'?ll (show|explain)\b|\bvoy a (mostrar|explicar|hacer|contar)\b|\bvamos a ver\b/i, "anuncia o que vem (\"vou mostrar\", \"já vou\", \"vamos ver\")"],
+  [/^\s*depende\b|\bdepende d[eoa]s?\b|\bit depends\b|\bdepende de\b/i, "começa com \"depende\""],
+  [/\bprimeiro,? (o que|vamos|entenda|é preciso entender)\b|\bantes de (tudo|mais nada)\b|\bpra (começar|entender)\b|\bpara (começar|entender)\b/i, "prepara em vez de entregar (\"primeiro, o que…\", \"pra entender\")"],
+];
+/**
+ * A 2ª e a 3ª frase do vídeo curto (depois do gancho): nada de anúncio, de
+ * "depende" nem de preparação. Elas entregam o primeiro pedaço da resposta
+ * (canais/GANCHOS.md, 2b).
+ */
+function conferirComeco(quem: string, falas: Array<string | undefined>) {
+  const frases = falas
+    .filter((f): f is string => Boolean(f?.trim()))
+    .join(" ")
+    .split(/(?<=[.!?…])\s+/)
+    .filter((f) => f.trim());
+  frases.slice(1, 3).forEach((frase, i) => {
+    // Citação (versículo, fala de alguém) fica como está
+    if (/[:"“”«»]/.test(frase)) return;
+    for (const [padrao, nome] of ANUNCIOS_NO_COMECO)
+      if (padrao.test(frase))
+        erro(quem, `${i + 2}ª frase do vídeo ("${frase.slice(0, 60)}"): ${nome}. É nos segundos 4 a 8 que mais gente sai: troque pelo primeiro pedaço da resposta (canais/GANCHOS.md, 2b)`);
+  });
+}
+
 /** Como o dono escolheu terminar o vídeo (public/marca/fim.json): "luz" é a frase na luz */
 function fimDoDono(): string | undefined {
   try {
@@ -836,6 +866,7 @@ if (peca.molde === "Mundo3D") {
   // O selo de objeto que não é do kit (09/12/2026): o objeto 2D criado, em objetosProprios2d
   conferirObjetos2d(m as Record<string, unknown>, cenas as Array<Record<string, unknown>>);
   conferirTextoNaCena(cenas as Array<Cena3D & { rotulos?: unknown; ilustra?: unknown[] }>, "Mundo3D", ids);
+  conferirComeco("roteirista", cenas.map((c) => c.fala));
   cenas.forEach((cena, i) => {
     const n = i + 1;
     if (!cena.fala?.trim()) erro("roteirista", `cena ${n} sem fala`);
@@ -1026,6 +1057,7 @@ if (peca.molde === "Silhueta") {
   };
   const cenas = (peca.cenas ?? []) as unknown as CenaS[];
   const titulo = String(peca.titulo ?? "");
+  conferirComeco("roteirista", cenas.map((c) => c.fala));
   if (cenas.length < 4 || cenas.length > 12) erro("roteirista", `${cenas.length} cenas: o Silhueta pede de ${L.cenasMin} a ${L.cenasMax}`);
   else if (cenas.length < L.cenasMin || cenas.length > L.cenasMax) aviso("roteirista", `${cenas.length} cenas: o formato pede de ${L.cenasMin} a ${L.cenasMax}`);
   cenas.forEach((c, i) => {
@@ -1225,6 +1257,7 @@ const idsDoElenco = peca.elenco?.length ? peca.elenco.map((p) => p.id) : ["noiva
 const doNarrador = (cena: Cena) => falaDoNarrador(cena.quem, idsDoElenco);
 conferirIlustracoes(cenas);
 conferirTextoNaCena(cenas as Array<Cena & { ilustra?: unknown[] }>, "Conversa", idsDoElenco);
+conferirComeco("roteirista", cenas.map((c) => c.fala));
 // A coluna do título já cheia (hora + notificação, ou uma delas com o balão do começo): a ilustração no alto fica espremida
 cenas.forEach((cena, i) => {
   const c = cena as Cena & { hora?: string; notificacao?: unknown; ilustra?: Array<{ lugar?: string }> };

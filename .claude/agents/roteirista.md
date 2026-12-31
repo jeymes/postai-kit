@@ -137,7 +137,7 @@ Valem para os dois estilos 3D (campos no `mundo3dSchema` de `src/moldes/Mundo3D.
 ## O que faz um bom roteiro
 
 - **Gancho:** a primeira fala prende em 2 segundos. Escreva 5 ganchos de fórmulas diferentes, dê nota e use o melhor (7 ou mais), como manda o `canais/GANCHOS.md`.
-- **A segunda frase:** é nela (segundos 4 a 7) que mais gente sai, em todos os canais. Ela traz o mais forte da história (conflito, detalhe estranho, número, o 1º item da lista), nunca contexto nem o gancho repetido: siga a seção 2b do `canais/GANCHOS.md`. Gancho + segunda frase em até uns 6 s; não trave a câmera nas 3 primeiras falas (o kit corta sozinho a cada ~1,8 s no começo).
+- **A segunda frase:** é nela (segundos 4 a 8) que mais gente sai, em todos os canais. Ela entrega o primeiro pedaço da resposta (o número, o 1º passo, o fato estranho), nunca contexto, nunca anúncio ("vou mostrar", "já vou", "vou fazer uma conta"), nunca "depende" e nunca o problema repetido com mais drama: siga a seção 2b do `canais/GANCHOS.md` (o conferir barra anúncio, "depende" e preparação na 2ª e na 3ª frase). Gancho + segunda frase em até uns 6 s; não trave a câmera nas 3 primeiras falas (o kit corta sozinho a cada ~1,8 s no começo).
 - **Re-gancho:** a cada 6 a 8 segundos acontece algo novo (pergunta, virada, revelação, troca de cena ou de pose).
 - **Sem cara de IA:** nada dos vícios do `canais/VOZ.md`; frases de até umas 20 palavras, na ordem direta.
 - **Final:** a última fala é a virada, a piada ou o gancho do próximo capítulo.
