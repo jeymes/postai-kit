@@ -53,7 +53,8 @@ test("o formato aceita os exemplos e recusa o que não existe", () => {
   assert.ok(eventoSchema.safeParse({ tipo: "explosao", em: "explosão", onde: "noe" }).success);
   assert.equal(eventoSchema.parse({ tipo: "chuva" }).forca, 0.6);
   assert.ok(!eventoSchema.safeParse({ tipo: "furacao" }).success);
-  assert.ok(!eventoSchema.safeParse({ tipo: "chuva", forca: 1.5 }).success);
+  assert.equal(eventoSchema.parse({ tipo: "chuva", forca: 1.5 }).forca, 1); // acima de 1 vira 1
+  assert.ok(!eventoSchema.safeParse({ tipo: "chuva", forca: -0.5 }).success);
   assert.ok(!eventoSchema.safeParse({ tipo: "fumaca", cor: "vermelho" }).success);
   assert.ok(!eventosDaCenaSchema.safeParse(Array.from({ length: 5 }, () => ({ tipo: "chuva" }))).success);
 });

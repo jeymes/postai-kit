@@ -62,7 +62,8 @@ export const eventoSchema = z.object({
     ),
   em: palavraOuSegundos.optional().describe("A palavra da fala em que começa (ou os segundos desde o começo da cena); sem isso, no começo da cena"),
   ate: palavraOuSegundos.optional().describe("A palavra (ou os segundos) em que acaba, sumindo em 20 quadros; sem isso, no fim da cena"),
-  forca: z.number().min(0).max(1).default(0.6).describe("0,1 a 1 (0 para o mesmo tipo que vinha de antes: a chuva para, a água baixa)"),
+  forca: z
+    .preprocess((v) => (typeof v === "number" && v > 1 ? 1 : v), z.number().min(0).max(1).default(0.6)).describe("0,1 a 1 (0 para o mesmo tipo que vinha de antes: a chuva para, a água baixa)"),
   onde: z
     .union([z.tuple([z.number(), z.number()]), z.string().min(1)])
     .optional()
