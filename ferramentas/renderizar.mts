@@ -312,6 +312,16 @@ function remotion(...comando: string[]) {
 }
 
 function imagem(composicao: string, dados: unknown, destino: string, quadro = QUADROS_DA_IMAGEM - 1) {
+  // Foto da capa que não existe em public/: diz qual é, em vez de um 404 do navegador do Remotion
+  if (composicao === "CapaDoDocumentario" || composicao === "Capa") {
+    const d = dados as { foto?: unknown; foto2?: unknown };
+    const faltando = [d?.foto, d?.foto2].filter((f): f is string => typeof f === "string" && f !== "" && !/^https?:/.test(f) && !existsSync(join("public", f)));
+    if (faltando.length) {
+      console.error(`A foto da capa não existe: ${faltando.map((f) => `public/${f}`).join(", ")}. Baixe a foto de novo (npm run buscar-fotos) ou troque o campo "foto" da capa por uma que esteja em public/fotos/; depois rode de novo.`);
+      console.error(`\nFalhou: a capa do vídeo (foto que não existe)`);
+      process.exit(1);
+    }
+  }
   writeFileSync(arquivoDeProps, JSON.stringify(dados));
   remotion("still", composicao, destino, `--frame=${quadro}`, "--image-format=jpeg", "--jpeg-quality=90");
 }
